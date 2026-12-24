@@ -384,3 +384,26 @@ end
   @test from_rpy(UnitQuaternion{Float32}, 1, 2, 3) isa UnitQuaternion{Float32}
   @test_throws ArgumentError from_rpy(UnitQuaternion, 1, 2, 3; order = :abc)
 end
+
+@testset "unit quaternions from angle and vector" begin
+  v = normalize([1, 2, 3])
+  # from spatialmath-python
+  @test vec(from_angvec(UnitQuaternion, 0.7, [1, 2, 3])) ≈
+        [0.9393727128473789, 0.0916432938695913, 0.1832865877391826, 0.2749298816087739]
+  @test vec(from_eulervec(UnitQuaternion, [0.3, -0.2, 0.5])) ≈
+        [0.9528748528860296, 0.14763625576652625, -0.09842417051101751, 0.2460604262775438]
+  for θ in (0.2, -0.2, 3, 1e-10)
+    q = from_angvec(UnitQuaternion, θ, v)
+    @test rotation(q) ≈ exp(θ * Matrix(skew(v)))
+    @test from_angvec(UnitQuaternion, -θ, -v) ≈ q
+    @test from_eulervec(UnitQuaternion, θ * v) ≈ q
+    @test vec3(q) ≈ sin(θ / 2) * v rtol = 1e-14
+    @test vec3(from_eulervec(UnitQuaternion, θ * v)) ≈ sin(θ / 2) * v rtol = 1e-14
+  end
+  @test from_angvec(UnitQuaternion, 90, (2, 0, 0); unit = :deg) ≈ UnitQuaternion(HALFPI.Rx)
+  @test from_angvec(UnitQuaternion, 0, [1, 2, 3]) == one(UnitQuaternion)
+  @test from_angvec(UnitQuaternion, 0, [0, 0, 0]) == one(UnitQuaternion)
+  @test from_eulervec(UnitQuaternion, [0, 0, 0]) == one(UnitQuaternion)
+  @test_throws DomainError from_angvec(UnitQuaternion, 1, [0, 0, 0])
+  @test_throws DimensionMismatch from_eulervec(UnitQuaternion, [1, 2])
+end

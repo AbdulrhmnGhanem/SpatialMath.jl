@@ -395,3 +395,33 @@ Unit quaternion from the orientation vector `o` and approach vector `a`, which a
 directions of the rotated y- and z-axes.
 """
 from_oa(::Type{Q}, o, a) where {Q<:UnitQuaternion} = Q(_fromR(Transforms3D.oa2r(o, a)))
+
+"""
+    from_angvec(UnitQuaternion, θ, v; unit = :rad)
+
+Unit quaternion of a rotation by `θ` about the direction of `v`. The scalar part is
+`cos(θ/2)`. `v` can only be zero if `θ` is.
+"""
+function from_angvec(
+  ::Type{Q},
+  θ::Real,
+  v;
+  unit::Symbol = :rad,
+) where {Q<:UnitQuaternion}
+  s, c = Transforms3D._sincos(θ / 2, unit)
+  w = Quaternions._svec(Val(3), v)
+  u = iszero(θ) && iszero(w) ? w / one(s) : Vector.unitvec(w)
+  return Q(UnitQuaternion(vcat(SA[c], s * u), unchecked))
+end
+
+"""
+    from_eulervec(UnitQuaternion, ω)
+
+Unit quaternion of a rotation by the angle `norm(ω)` about the direction of `ω`.
+Inverse of [`eulervec`](@ref) for angles up to π.
+"""
+function from_eulervec(::Type{Q}, ω) where {Q<:UnitQuaternion}
+  h = float(Quaternions._svec(Val(3), ω)) / 2
+  c, k = _cossinc(dot(h, h))
+  return Q(UnitQuaternion(vcat(SA[c], k * h), unchecked))
+end
