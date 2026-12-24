@@ -1,0 +1,44 @@
+using SpatialMath
+using LinearAlgebra
+using StaticArrays
+using Random: Xoshiro
+
+quat(::Type{Q}, s, x, y, z) where {Q} = Q{Float64}(s, SA[x, y, z], SpatialMath.unchecked)
+
+# Rotation by θ around the unit vector along `axis`, then a translation.
+function pose(θ, axis, t)
+  a = normalize(SVector{3,Float64}(axis))
+  K = SA[0 -a[3] a[2]; a[3] 0 -a[1]; -a[2] a[1] 0]
+  R = I + sin(θ) * K + (1 - cos(θ)) * K * K
+  return SE3(vcat(hcat(R, SVector{3}(t)), SA[0 0 0 1.0]))
+end
+randpose(rng) = pose(2π * rand(rng) - π, randn(rng, 3), 5 * randn(rng, 3))
+
+# the pose used for the values computed with spatialmath-python: Rx(0.3) * Rz(-1.1)
+const TREF = pose(0, [1, 0, 0], [1, 2, 3]) * pose(0.3, [1, 0, 0], zeros(3)) *
+             pose(-1.1, [0, 0, 1], zeros(3))
+const DQ1 = DualQuaternion(1.0:8.0)
+const DQ2 = DualQuaternion([4, 3, 2, 1, 5, 6, 7, 8])
+
+@testset "construct dual quaternions" begin
+  r, d = quat(Quaternion, 1, 2, 3, 4), quat(Quaternion, 5, 6, 7, 8)
+  dq = DualQuaternion(r, d)
+  @test vec(dq) === SVector{8}(1.0:8.0)
+  @test (dq.real, dq.dual) === (r, d)
+  @test vec(DQ1) == vec(DualQuaternion((1, 2, 3, 4, 5, 6, 7, 8))) == 1:8
+  @test vec(DualQuaternion([1, 2, 3])) == [1, 0, 0, 0, 0, 1, 2, 3]
+  @test DualQuaternion(1:8) isa DualQuaternion{Float64}
+  @test_throws DimensionMismatch DualQuaternion(1:7)
+end
+
+@testset "construct unit dual quaternions" begin
+  u, d = quat(UnitQuaternion, 1, 0, 0, 0), quat(Quaternion, 0, 1, 2, 3)
+  dq = UnitDualQuaternion(u, d)
+  @test (dq.real, dq.dual) === (u, d)
+  @test vec(UnitDualQuaternion([1, 0, 0, 0, 0, 1, 2, 3])) == vec(dq)
+  @test vec(UnitDualQuaternion(DualQuaternion([1, 2, 3]))) == vec(dq)
+  @test_throws DomainError UnitDualQuaternion(DQ1)
+  @test_throws DomainError UnitDualQuaternion([1, 0, 0, 0, 1, 0, 0, 0])
+  @test vec(UnitDualQuaternion(1:8; check = false)) == 1:8
+  @test_throws DimensionMismatch UnitDualQuaternion(1:3)
+end

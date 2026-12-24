@@ -1,1 +1,99 @@
-# dualquaternion: part of module SpatialMath
+# Dual quaternions: `real + ε dual` with ε² = 0. The unit ones represent poses in 3D.
+#
+# The arithmetic is done on plain 4-vectors by the Quaternions submodule.
+
+using .Quaternions: q2r, q2str, qconj, qeye, qinner, qinv, qmatrix, qnorm, qqmul, r2q
+
+export AbstractDualQuaternion, DualQuaternion, UnitDualQuaternion
+
+abstract type AbstractDualQuaternion{T<:Real} end
+
+"""
+    DualQuaternion(real, dual)
+    DualQuaternion(v)
+
+Dual quaternion `real + ε dual`, made of two quaternions.
+
+A vector `v` of 8 elements holds the coefficients of `real` followed by those of `dual`,
+scalar parts first. A vector of 3 elements is a point, represented by `1 + ε v`.
+"""
+struct DualQuaternion{T<:Real} <: AbstractDualQuaternion{T}
+  real::Quaternion{T}
+  dual::Quaternion{T}
+  function DualQuaternion{T}(r, d, ::Unchecked) where {T<:Real}
+    return new{T}(_fromq4(Quaternion{T}, r), _fromq4(Quaternion{T}, d))
+  end
+end
+
+"""
+    UnitDualQuaternion(X::SE3)
+    UnitDualQuaternion(real, dual; check = true)
+    UnitDualQuaternion(v; check = true)
+    UnitDualQuaternion(dq::DualQuaternion; check = true)
+
+Unit dual quaternion, representing a pose in 3D. `SE3(dq)` converts it back.
+
+The real part is a unit quaternion and the dual part is orthogonal to it. With `check`, a
+`DomainError` is thrown if they are not, see `normalize` to make them so. `dq` and `-dq` are
+the same pose, but they are not equal.
+"""
+struct UnitDualQuaternion{T<:Real} <: AbstractDualQuaternion{T}
+  real::UnitQuaternion{T}
+  dual::Quaternion{T}
+  function UnitDualQuaternion{T}(r, d, ::Unchecked) where {T<:Real}
+    return new{T}(_fromq4(UnitQuaternion{T}, r), _fromq4(Quaternion{T}, d))
+  end
+end
+
+_q4(q::AbstractQuaternion) = SA[q.s, q.v[1], q.v[2], q.v[3]]
+_fromq4(::Type{Q}, q) where {Q} = Q(q[1], SA[q[2], q[3], q[4]], unchecked)
+"Coefficients of the real and the dual part."
+_parts(X::AbstractDualQuaternion) = (_q4(X.real), _q4(X.dual))
+function _parts(v)
+  c = TransformsND._svec(Val(8), v)
+  return c[SA[1, 2, 3, 4]], c[SA[5, 6, 7, 8]]
+end
+
+for D in (:DualQuaternion, :UnitDualQuaternion)
+  @eval function $D(r::SVector{4}, d::SVector{4}, u::Unchecked)
+    return $D{_elt(promote_type(eltype(r), eltype(d)))}(r, d, u)
+  end
+end
+
+DualQuaternion(r::AbstractQuaternion, d::AbstractQuaternion) =
+  DualQuaternion(_q4(r), _q4(d), unchecked)
+function DualQuaternion(v::Union{AbstractVector{<:Real},Tuple{Vararg{Real}}})
+  length(v) == 3 || return DualQuaternion(_parts(v)..., unchecked)
+  x, y, z = TransformsND._svec(Val(3), v)
+  return DualQuaternion(qeye(typeof(x)), SA[zero(x), x, y, z], unchecked)
+end
+DualQuaternion(X::AbstractDualQuaternion) = DualQuaternion(_parts(X)..., unchecked)
+
+function _unitdual(r, d, check)
+  T = promote_type(eltype(r), eltype(d))
+  if check && _checkable(T)
+    tol = max(1e-8, sqrt(TransformsND._eps(T)))
+    abs(qnorm(r) - 1) < tol || throw(DomainError(r, "the real part must have unit norm"))
+    abs(qinner(r, d)) < tol * (1 + qnorm(d)) ||
+      throw(DomainError(d, "the dual part must be orthogonal to the real part"))
+  end
+  return UnitDualQuaternion(r, d, unchecked)
+end
+UnitDualQuaternion(r::AbstractQuaternion, d::AbstractQuaternion; check::Bool = true) =
+  _unitdual(_q4(r), _q4(d), check)
+UnitDualQuaternion(
+  v::Union{AbstractVector{<:Real},Tuple{Vararg{Real}}};
+  check::Bool = true,
+) = _unitdual(_parts(v)..., check)
+UnitDualQuaternion(X::DualQuaternion; check::Bool = true) = _unitdual(_parts(X)..., check)
+UnitDualQuaternion(X::UnitDualQuaternion) = X
+
+"""
+    vec(dq)
+
+The 8 coefficients of a dual quaternion: the real part, then the dual part, scalars first.
+"""
+Base.vec(X::AbstractDualQuaternion) = vcat(_parts(X)...)
+
+Base.eltype(::Type{<:AbstractDualQuaternion{T}}) where {T} = T
+Base.broadcastable(X::AbstractDualQuaternion) = Ref(X)
