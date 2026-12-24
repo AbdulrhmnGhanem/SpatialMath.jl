@@ -41,7 +41,7 @@ function numjac(f, x; dx = nothing, SO::Integer = 0, SE::Integer = 0)
   SE in (0, 2, 3) || throw(ArgumentError("SE must be 2 or 3, got $SE"))
   SO == 0 || SE == 0 || throw(ArgumentError("SO and SE cannot be used together"))
 
-  p = _point(x)
+  p = _point(x, dx)
   SO == 2 && return _numjac_so(f, p, dx, Val(2))
   SO == 3 && return _numjac_so(f, p, dx, Val(3))
   SE == 2 && return _numjac_se(f, p, dx, Val(3))
@@ -68,7 +68,7 @@ function _central(f, x, i, dx)
   h = _step(dx, x[i])
   hi, lo = x[i] + h, x[i] - h
   # Divide by the step actually taken after rounding.
-  return (f(_replace(x, i, hi)) - f(_replace(x, i, lo))) / (hi - lo)
+  return (_value(f(_replace(x, i, hi))) - _value(f(_replace(x, i, lo)))) / (hi - lo)
 end
 
 _step(::Nothing, x) = cbrt(eps(typeof(x))) * max(abs(x), one(x))
@@ -76,6 +76,9 @@ _step(dx, x) = dx
 
 _point(x::Tuple) = float(SVector(promote(x...)))
 _point(x) = float(x)
+# Promote to the type of the step, which could otherwise be rounded away.
+_point(x, ::Nothing) = _point(x)
+_point(x, dx) = _point(x) .+ zero(float(dx))
 
 _replace(x::StaticVector, i, xi) = setindex(x, xi, i)
 function _replace(x, i, xi)
@@ -83,6 +86,9 @@ function _replace(x, i, xi)
   y[i] = xi
   return y
 end
+
+_value(y::Tuple) = SVector(promote(y...))
+_value(y) = y
 
 _flat(y::Number) = SVector(y)
 _flat(y) = vec(y)
@@ -100,7 +106,7 @@ returns a gradient vector it is a matrix with `H[i, j] = ∂J[j] / ∂x[i]`.
 The differences are taken as in [`numjac`](@ref).
 """
 function numhess(J, x; dx = nothing)
-  p = _point(x)
+  p = _point(x, dx)
   return stack(i -> _central(J, p, i, dx), eachindex(p); dims = 1)
 end
 

@@ -23,6 +23,10 @@ rpy2r(x) = rotz(x[3]) * roty(x[2]) * rotx(x[1])
   # the step grows with the argument
   @test numjac(x -> x .^ 2, [1e8]) ≈ [2e8;;] rtol = 1e-9
 
+  @test numjac(x -> x, [0.3f0]; dx = 1e-8) ≈ [1;;]
+  @test numjac(x -> 2x, [0.3f0]) isa Matrix{Float32}
+  @test numjac(x -> (x[1], x[1] * x[2]), [2.0, 3.0]) ≈ [1 0; 3 2]
+
   # scalar functions, scalar arguments and matrix values
   @test numjac(x -> x[1]^2 + x[2], [3.0, 1.0]) ≈ [6 1]
   @test numjac(sin, 0.5) ≈ [cos(0.5);;]
