@@ -290,8 +290,10 @@ function _angular_velocities(h::Base.Vector{T}, φ::Base.Vector{SVector{3,T}}) w
       converged &= norm(x - ω[i+1]) ≤ tol * (1 + norm(x))
       ω[i+1] = x
     end
-    converged && break
+    converged && return ω
   end
+  @warn "the angular velocities of the spline did not converge, so its angular \
+         acceleration is not continuous; use more evenly spaced times or closer poses"
   return ω
 end
 
@@ -321,7 +323,8 @@ of the end segment. Consecutive poses are joined by the shorter rotation.
 
 Both follow SciPy, as used by spatialmath-python. The equations for the angular velocities
 are nonlinear and solved by iteration. If it does not converge, which takes large rotations
-between consecutive poses and very uneven times, only the angular velocity is continuous.
+between consecutive poses and very uneven times, a warning is logged and only the angular
+velocity is continuous.
 """
 struct InterpSplineSE3{T<:Real} <: SplineSE3{T}
   timepoints::Base.Vector{T}
