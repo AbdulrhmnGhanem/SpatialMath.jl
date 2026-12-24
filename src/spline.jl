@@ -197,3 +197,42 @@ function _endrow(bc, h1, m1, inner, direction)
   d = h1 + h2
   return h2, d, ((h1 + 2 * d) * h2 * m1 + h1^2 * m2) / d
 end
+
+function _periodic_slopes(h::Base.Vector{T}, p, m) where {T}
+  k = length(h) # number of distinct points: the last one repeats the first
+  isapprox(p[1], p[end]; atol = sqrt(eps(T)) * maximum(norm, p)) ||
+    throw(ArgumentError("first and last position must be the same for a periodic spline"))
+  k == 1 && return zero(p)
+  if k == 2
+    s = (m[1] / h[1] + m[2] / h[2]) / (1 / h[1] + 1 / h[2])
+    return [s, s, s]
+  end
+  # Cyclic tridiagonal system. Solve for all slopes but the last in terms of the last,
+  # x = y - z * last, then find that from the equation left over.
+  prev(i) = i == 1 ? k : i - 1
+  diagonal = [2 * (h[prev(i)] + h[i]) for i in 1:k]
+  rhs = [3 * (h[i] * m[prev(i)] + h[prev(i)] * m[i]) for i in 1:k]
+  B = zeros(T, k - 1, 4)
+  for i in 1:(k-1)
+    B[i, 1:3] = rhs[i]
+  end
+  B[1, 4] += h[1]
+  B[k-1, 4] += h[prev(k-1)]
+  A = LinearAlgebra.Tridiagonal(h[2:(k-1)], diagonal[1:(k-1)], [h[prev(i)] for i in 1:(k-2)])
+  X = A \ B
+  row(i) = SVector{3,T}(X[i, 1], X[i, 2], X[i, 3])
+  below, above = h[k], h[k-1] # coefficients of slopes k-1 and 1 in equation k
+  last_slope =
+    (rhs[k] - below * row(k - 1) - above * row(1)) /
+    (diagonal[k] - below * X[k-1, 4] - above * X[1, 4])
+  slopes = [row(i) - X[i, 4] * last_slope for i in 1:(k-1)]
+  return [slopes; [last_slope, slopes[1]]]
+end
+
+"Polynomial coefficients of a cubic segment of length `h` from its end points and slopes."
+function _hermite(p0, p1, v0, v1, h)
+  m = (p1 - p0) / h
+  return (p0, v0, (3 * m - 2 * v0 - v1) / h, (v0 + v1 - 2 * m) / h^2)
+end
+
+_polyrate(c::NTuple{4}, τ) = evalpoly(τ, (c[2], 2 * c[3], 3 * c[4]))
