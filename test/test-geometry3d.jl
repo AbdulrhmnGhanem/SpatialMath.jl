@@ -306,3 +306,14 @@ end
   @test contains(shift([0, 2, 0]) * L, [1, 4, 0])
   @test uw(SO3([1 0 0; 0 0 -1; 0 1 0]) * L) ≈ [0, 1, 0]
 end
+
+@testset "Line3 from a twist" begin
+  twist(v, w) = Twist3{Float64}(SVector{6}([v; w]), SpatialMath.unchecked)
+  p, w = [1, 2, 3], [0.5, -1, 2]
+  for pitch in (0, 0.7, -3)
+    L = Line3(twist(cross(p, w) + pitch * w, w))
+    @test L ≈ line(p, w)
+    @test contains(L, p)
+  end
+  @test_throws DomainError Line3(twist([1, 2, 3], [0, 0, 0]))
+end

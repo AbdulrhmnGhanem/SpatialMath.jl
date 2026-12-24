@@ -320,3 +320,16 @@ function Base.:*(X::SE3, L::Line3)
   w = R * L.w
   return Line3(R * L.v + cross(w, t), w, unchecked)
 end
+
+"""
+    Line3(S::Twist3)
+
+Screw axis of the twist `S = [v; ω]`, with direction `ω`. A pure translation (`ω = 0`) has no
+axis and is a `DomainError`.
+"""
+function Line3(S::Twist3)
+  v, w = S.S[SA[1, 2, 3]], S.S[SA[4, 5, 6]]
+  # A twist is v = p × ω + pitch * ω, and the moment of a line is ω × p.
+  L = Line3(w * (dot(w, v) / dot(w, w)) - v, w, unchecked)
+  return _checkdirection(L)
+end
