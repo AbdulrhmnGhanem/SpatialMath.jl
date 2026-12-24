@@ -380,3 +380,16 @@ function ad(S::Twist3)
   V, Ω = skew(linear(S)), skew(angular(S))
   return vcat(hcat(Ω, V), hcat(zero(Ω), Ω))
 end
+
+"""
+    line(S::Twist3)
+
+Axis of the screw motion as a `Line3` with direction `ω`. Throws a `DomainError` for a twist
+without rotation.
+"""
+function line(S::Twist3)
+  isprismatic(S) && throw(DomainError(S, "a twist without rotation has no axis"))
+  v, ω = linear(S), angular(S)
+  # a line has the moment ω × p, which is orthogonal to ω by construction here
+  return Line3(pitch(S) * ω - v, ω, unchecked)
+end
