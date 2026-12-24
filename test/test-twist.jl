@@ -253,3 +253,39 @@ end
   end
   @test_throws MethodError S * S2
 end
+
+@testset "adjoints" begin
+  S, U = Twist3([1, 2, 3], [0.4, -0.5, 0.6]), Twist3([0.3, -0.2, 0.1], [-0.7, 0.8, 0.9])
+  S2, U2 = Twist2([1, 2, 0.5]), Twist2([-1, 0.5, -1.2])
+  # reference values from spatialmath-python
+  @test ad(S) ≈ [
+    0 -0.6 -0.5 0 -3 2
+    0.6 0 -0.4 3 0 -1
+    0.5 0.4 0 -2 1 0
+    0 0 0 0 -0.6 -0.5
+    0 0 0 0.6 0 -0.4
+    0 0 0 0.5 0.4 0
+  ]
+  @test Ad(S)[1:3, 4:6] ≈ [
+    -0.6920337409004161 -2.2479196813458597 2.7589721939735634
+    2.567145565886928 -2.013022116616024 -0.8406311399819976
+    -1.1171343536151492 0.6163765981103715 0.6014129454410532
+  ]
+  @test ad(S2) == [0 -0.5 2; 0.5 0 -1; 0 0 0]
+  @test Ad(S2) ≈ [
+    0.8775825618903728 -0.479425538604203 2.1625370306360665
+    0.479425538604203 0.8775825618903728 -0.46918132476989705
+    0 0 1
+  ]
+  for (A, B) in ((S, U), (S2, U2))
+    @test Ad(A) ≈ exp(Matrix(ad(A)))
+    # Ad(A) maps B as conjugation by exp(A) does
+    P, X = typeof(A), matrix(exp(A))
+    @test Ad(A) * vec(B) ≈ vec(P(X * matrix(B) / X; check = false))
+    @test exp(P(Ad(A) * vec(B))) ≈ exp(A) * exp(B) * inv(exp(A))
+    @test Ad(A * B) ≈ Ad(A) * Ad(B)
+    @test Ad(inv(A)) ≈ inv(Ad(A))
+    M, N = matrix(A), matrix(B)
+    @test ad(A) * vec(B) ≈ vec(P(M * N - N * M))
+  end
+end

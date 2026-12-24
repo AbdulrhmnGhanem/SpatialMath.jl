@@ -356,3 +356,28 @@ Base.:*(S::Twist2, X::SE2) = exp(S) * X
 Base.:*(S::Twist3, X::SE3) = exp(S) * X
 Base.:*(X::SE2, S::Twist2) = X * exp(S)
 Base.:*(X::SE3, S::Twist3) = X * exp(S)
+
+"""
+    Ad(S)
+
+Adjoint matrix (3×3 or 6×6) of the pose `exp(S)`: it maps twists `[v; ω]` between frames.
+Equal to `exp(ad(S))`.
+"""
+Ad(S::Twist2) = tr2adjoint2(trexp2(S.S))
+Ad(S::Twist3) = tr2adjoint(trexp(S.S))
+
+"""
+    ad(S)
+
+Matrix (3×3 or 6×6) of the Lie bracket with `S`: `ad(S) * vec(U)` is the vector form of
+`matrix(S) * matrix(U) - matrix(U) * matrix(S)`.
+"""
+function ad(S::Twist2)
+  x, y, ω = S.S
+  o = zero(ω)
+  return SA[o -ω y; ω o -x; o o o]
+end
+function ad(S::Twist3)
+  V, Ω = skew(linear(S)), skew(angular(S))
+  return vcat(hcat(Ω, V), hcat(zero(Ω), Ω))
+end
