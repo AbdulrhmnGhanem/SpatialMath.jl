@@ -1,3 +1,12 @@
+"""
+Position, orientation and pose in two and three dimensions.
+
+The types [`SO2`](@ref), [`SE2`](@ref), [`SO3`](@ref), [`SE3`](@ref),
+[`UnitQuaternion`](@ref), [`Twist2`](@ref), [`Twist3`](@ref) and others each hold one value.
+Use an ordinary vector and broadcasting for many. The submodules, such as
+`SpatialMath.Transforms3D`, have functions on plain matrices and vectors, named as in the
+Spatial Math toolboxes for Python and MATLAB.
+"""
 module SpatialMath
 
 using LinearAlgebra: LinearAlgebra, I, cross, det, dot, norm, normalize, tr
