@@ -48,9 +48,9 @@ unitvec_norm(v::Tuple; tol = 20) = unitvec_norm(SVector(promote(v...)); tol)
     isunitvec(v; tol = 20)
 
 Test whether `v` has unit length. The tolerance `tol` is in units of `eps(Float64)`; pass
-`atol` and `rtol` to set the absolute and relative tolerances directly instead.
+`atol`, and optionally `rtol`, to set the tolerances of `isapprox` directly instead.
 """
-isunitvec(v; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64)) =
+isunitvec(v; tol = 20, atol = tol * eps(Float64), rtol = eps(Float64)) =
   isapprox(norm(v), 1; atol, rtol)
 
 """
@@ -65,7 +65,7 @@ normsq(v) = dot(v, v)
 
 Test whether `v` has zero length. Tolerances are as for [`isunitvec`](@ref).
 """
-iszerovec(v; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64)) =
+iszerovec(v; tol = 20, atol = tol * eps(Float64), rtol = eps(Float64)) =
   isapprox(norm(v), 0; atol, rtol)
 
 """
@@ -123,7 +123,7 @@ orthogonalize(v1::Tuple, v2::Tuple; normalize::Bool = true) =
 
 Test whether the 6-vector `S = [v; ω]` is a unit twist: ‖ω‖ = 1, or ω = 0 and ‖v‖ = 1.
 """
-function isunittwist(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+function isunittwist(S; tol = 20, atol = tol * eps(Float64), rtol = eps(Float64))
   length(S) == 6 || throw(DomainError(S, "Twist vector must have 6 elements"))
   return _isunittwist(_split3(S)...; atol, rtol)
 end
@@ -133,7 +133,7 @@ end
 
 Test whether the 3-vector `S = [v; ω]` is a unit twist: |ω| = 1, or ω = 0 and ‖v‖ = 1.
 """
-function isunittwist2(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+function isunittwist2(S; tol = 20, atol = tol * eps(Float64), rtol = eps(Float64))
   length(S) == 3 || throw(DomainError(S, "Twist vector must have 3 elements"))
   return _isunittwist(_split2(S)...; atol, rtol)
 end
@@ -161,7 +161,7 @@ unittwist2(S; kwargs...) = first(unittwist2_norm(S; kwargs...))
 Unit twist `U` and magnitude `θ` such that `S = U * θ`, for a 6-vector `S = [v; ω]`.
 Returns `(nothing, nothing)` if `S` is zero.
 """
-function unittwist_norm(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+function unittwist_norm(S; tol = 20, atol = tol * eps(Float64), rtol = eps(Float64))
   s = _svec(Val(6), S)
   return _unittwist_norm(s, _split3(s)...; atol, rtol)
 end
@@ -172,7 +172,7 @@ end
 Unit twist `U` and magnitude `θ` such that `S = U * θ`, for a 3-vector `S = [v; ω]`.
 Returns `(nothing, nothing)` if `S` is zero.
 """
-function unittwist2_norm(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+function unittwist2_norm(S; tol = 20, atol = tol * eps(Float64), rtol = eps(Float64))
   s = _svec(Val(3), S)
   return _unittwist_norm(s, _split2(s)...; atol, rtol)
 end

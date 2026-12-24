@@ -272,3 +272,9 @@ end
   @test_throws DomainError orthogonalize([1, 2, 3], [0.1, 0.2, 0.3])
   @test_throws DomainError orthogonalize([0, 0, 0], [1, 0, 0])
 end
+
+@testset "atol alone sets the tolerance" begin
+  @test !isunitvec([1 + 10eps(), 0, 0]; atol = eps())
+  @test !isunittwist([1, 2, 3, 1 + 10eps(), 0, 0]; atol = eps())
+  @test !isunittwist2([1, 2, 1 + 10eps()]; atol = eps())
+end
