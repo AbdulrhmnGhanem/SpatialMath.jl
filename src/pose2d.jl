@@ -1,8 +1,8 @@
 # 2D poses: SO2 and SE2. Composition, inverses and points are in pose_common.jl.
 
-export xyt, lift3
+export xyt, lift3, strline, printline
 
-using .Transforms2D: _fromrad, rot2, tr2adjoint2, tr2jac2, tr2xyt, transl2, trexp2,
+using .Transforms2D: _fromrad, rot2, tr2adjoint2, tr2jac2, tr2str2, tr2xyt, transl2, trexp2,
   trinterp2, trlog2, trnorm2, trot2
 
 @doc """
@@ -239,3 +239,18 @@ Random orientation or pose. The angle is uniform over `arange`, given in radians
 `rand(SE2, dims...)` makes an array using the default ranges. For other ranges use a
 comprehension, such as `[rand(SE2; xrange = (0, 5)) for _ in 1:10]`.
 """ rand(::AbstractRNG, ::Type{SE2})
+
+"""
+    strline(X; label = "", digits = 3, unit = :deg)
+
+Compact single-line string for a pose, such as `"t = 1, 2; 17.2°"`.
+"""
+strline(X::Union{SO2,SE2}; kwargs...) = tr2str2(X.A; kwargs...)
+
+"""
+    printline([io = stdout], X; label = "", digits = 3, unit = :deg)
+
+Print the string made by [`strline`](@ref) and a newline.
+"""
+printline(io::IO, X::Union{SO2,SE2}; kwargs...) = println(io, strline(X; kwargs...))
+printline(X::Union{SO2,SE2}; kwargs...) = printline(stdout, X; kwargs...)

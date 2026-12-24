@@ -240,3 +240,11 @@ end
   @test all(X -> SpatialMath.isvalid_pose(SE2, matrix(X)), Xs)
   @test all(X -> 0 ≤ angle(X) ≤ 1, [rand(SO2; arange = (0, 1)) for _ in 1:50])
 end
+
+@testset "single-line printing" begin
+  X = SE2(1, 2, 0.3)
+  @test strline(X) == "t = 1, 2; 17.2°"
+  @test strline(X; label = "X", unit = :rad) == "X: t = 1, 2; 0.3 rad"
+  @test strline(SO2(0.3)) == "17.2°"
+  @test sprint(printline, X) == "t = 1, 2; 17.2°\n"
+end
