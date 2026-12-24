@@ -16,7 +16,7 @@ using StaticArrays: SA, SMatrix, SVector, StaticMatrix, StaticVector
 # Functional layer: plain matrices and vectors, one submodule per file.
 include("transformsnd.jl")
 include("angle.jl")
-include("vector.jl")
+include("vectors.jl")
 include("numeric.jl")
 include("transforms2d.jl")
 include("quaternions.jl")

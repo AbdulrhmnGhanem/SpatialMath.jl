@@ -1,11 +1,9 @@
 """
 Functions on vectors: length, direction and projection, and unit twists.
 
-Vectors are any `AbstractVector`; most functions also take tuples. Load names one by one, as
-in `using SpatialMath.Vector: unitvec`, because this module has the same name as the type
-`Vector` of Julia.
+Vectors are any `AbstractVector`; most functions also take tuples.
 """
-module Vector
+module Vectors
 
 export unitvec,
   unitvec_norm,
