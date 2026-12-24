@@ -5,6 +5,7 @@
 using .Transforms2D: _torad, tr2adjoint2, trexp2, trlog2
 using .Transforms3D: tr2adjoint, trexp, trlog
 using .Vector: unitvec
+import .Geometry2D: theta
 import .Vector: isunittwist
 
 export linear, angular
