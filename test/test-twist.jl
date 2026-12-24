@@ -233,3 +233,23 @@ end
     @test Twist2(exp(-U)) ≈ -U atol = 1e-12
   end
 end
+
+@testset "compose twists" begin
+  S, U = Twist3([1, 2, 3], [0.4, -0.5, 0.6]), Twist3([0.3, -0.2, 0.1], [-0.7, 0.8, 0.9])
+  @test vec(S * U) ≈ [
+    0.749725985778839, -0.15640668728526125, 3.9276253213730103,
+    -0.7734000808245279, -0.05746796356956898, 1.304357340056604,
+  ]
+  S2, U2 = Twist2([1, 2, 0.5]), Twist2([-1, 0.5, -1.2])
+  @test vec(S2 * U2) ≈ [-1.3565476043009512, 2.4654207392342893, -0.7]
+  for (A, B) in ((S, U), (S2, U2))
+    @test exp(A * B) ≈ exp(A) * exp(B)
+    @test A * inv(A) ≈ zero(A) atol = 1e-15
+    @test A * one(A) ≈ A
+    @test exp(inv(A)) ≈ inv(exp(A))
+    @test exp(prod([A, B, A])) ≈ exp(A) * exp(B) * exp(A)
+    @test prod(typeof(A)[]) == one(A)
+    @test A * exp(B) == exp(A) * exp(B) == exp(A) * B
+  end
+  @test_throws MethodError S * S2
+end

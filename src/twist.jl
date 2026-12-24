@@ -338,3 +338,21 @@ SE2(S::Twist2) = exp(S)
 SE3(S::Twist3) = exp(S)
 Twist2(X::SE2) = Twist2(trlog2(X.A; twist = true, check = false), unchecked)
 Twist3(X::SE3) = Twist3(trlog(X.A; twist = true, check = false), unchecked)
+
+"""
+    S * U
+    S * X
+    X * S
+
+Composition of twists and poses, each twist standing for the motion `exp(S)`. Two twists give
+a twist, whose rotation angle is at most π; `prod` composes a vector of them. A twist and a
+pose give a pose.
+
+With a number, `S * a` and `a * S` scale the twist.
+"""
+Base.:*(S::Twist2, U::Twist2) = Twist2(exp(S) * exp(U))
+Base.:*(S::Twist3, U::Twist3) = Twist3(exp(S) * exp(U))
+Base.:*(S::Twist2, X::SE2) = exp(S) * X
+Base.:*(S::Twist3, X::SE3) = exp(S) * X
+Base.:*(X::SE2, S::Twist2) = X * exp(S)
+Base.:*(X::SE3, S::Twist3) = X * exp(S)
