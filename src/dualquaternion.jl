@@ -6,6 +6,7 @@ using .Quaternions: q2r, q2str, qconj, qeye, qinner, qinv, qmatrix, qnorm, qqmul
 
 export AbstractDualQuaternion, DualQuaternion, UnitDualQuaternion
 
+"Dual quaternion of any kind: [`DualQuaternion`](@ref) or [`UnitDualQuaternion`](@ref)."
 abstract type AbstractDualQuaternion{T<:Real} end
 
 """
