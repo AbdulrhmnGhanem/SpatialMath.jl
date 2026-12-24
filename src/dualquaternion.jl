@@ -134,3 +134,14 @@ function Base.show(io::IO, ::MIME"text/plain", X::AbstractDualQuaternion{<:Abstr
   r, d = _parts(X)
   return print(io, typeof(X), ":\n", q2str(r), " + ε ", q2str(d))
 end
+
+Base.:+(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) =
+  DualQuaternion(_parts(X) .+ _parts(Y)..., unchecked)
+Base.:-(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) =
+  DualQuaternion(_parts(X) .- _parts(Y)..., unchecked)
+Base.:-(X::DualQuaternion) = DualQuaternion(.-_parts(X)..., unchecked)
+Base.:-(X::UnitDualQuaternion) = UnitDualQuaternion(.-_parts(X)..., unchecked)
+
+Base.:*(X::AbstractDualQuaternion, a::Real) = DualQuaternion(_parts(X) .* a..., unchecked)
+Base.:*(a::Real, X::AbstractDualQuaternion) = X * a
+Base.:/(X::AbstractDualQuaternion, a::Real) = DualQuaternion(_parts(X) ./ a..., unchecked)

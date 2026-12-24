@@ -72,3 +72,13 @@ end
   @test repr(MIME("text/plain"), DQ1) == "DualQuaternion{Float64}:\n" *
         " 1.0000 <  2.0000,  3.0000,  4.0000 > + ε  5.0000 <  6.0000,  7.0000,  8.0000 >"
 end
+
+@testset "linear operations" begin
+  U = one(UnitDualQuaternion)
+  @test vec(DQ1 + DQ1) == vec(2 * DQ1) == vec(DQ1 * 2) == 2 * (1:8)
+  @test vec(DQ1 - DQ1) == zeros(8)
+  @test vec(DQ1 / 2) == (1:8) / 2
+  @test vec(-DQ1) == -(1:8)
+  @test -U isa UnitDualQuaternion
+  @test U + U isa DualQuaternion && 2U isa DualQuaternion
+end
