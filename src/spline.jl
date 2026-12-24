@@ -135,3 +135,65 @@ function _bodytwist(ξ::SVector{6}, ξd::SVector{6})
   end
   return total
 end
+
+# Cubic spline through points, with continuous second derivative (as SciPy's CubicSpline).
+
+"""
+Slopes at the knots of the cubic spline through the points `p` at times `t`. `bc` is
+`:periodic`, or the end condition, or a tuple of the start and end conditions. An end
+condition is `:not_a_knot`, `:natural`, `:clamped`, `1 => velocity` or `2 => acceleration`.
+"""
+function _cubic_slopes(t::Base.Vector{T}, p::Base.Vector{SVector{3,T}}, bc) where {T}
+  n = length(t)
+  h = diff(t)
+  m = diff(p) ./ h
+  bc === :periodic && return _periodic_slopes(h, p, m)
+  first_bc, last_bc = _endconditions(bc)
+  if n == 2
+    # too few points for not-a-knot: end with the slope of the chord instead
+    first_bc === :not_a_knot && (first_bc = 1 => m[1])
+    last_bc === :not_a_knot && (last_bc = 1 => m[1])
+  elseif n == 3 && first_bc === last_bc === :not_a_knot
+    # the spline is the parabola through the three points
+    a = (m[2] - m[1]) / (h[1] + h[2])
+    return [m[1] - a * h[1], m[1] + a * h[1], m[2] + a * h[2]]
+  end
+  dl, d, du = zeros(T, n - 1), zeros(T, n), zeros(T, n - 1)
+  b = zeros(T, n, 3)
+  for i in 2:(n-1)
+    dl[i-1], d[i], du[i] = h[i], 2 * (h[i-1] + h[i]), h[i-1]
+    b[i, :] = 3 * (h[i] * m[i-1] + h[i-1] * m[i])
+  end
+  # the end condition reads the spline backwards from the far end, which flips the sign of
+  # the times but not that of the slopes
+  d[1], du[1], b[1, :] = _endrow(first_bc, h[1], m[1], n > 2 ? (h[2], m[2]) : nothing, 1)
+  d[n], dl[n-1], b[n, :] =
+    _endrow(last_bc, h[n-1], m[n-1], n > 2 ? (h[n-2], m[n-2]) : nothing, -1)
+  x = LinearAlgebra.Tridiagonal(dl, d, du) \ b
+  return [SVector{3,T}(x[i, 1], x[i, 2], x[i, 3]) for i in 1:n]
+end
+
+_badbc(bc) = throw(ArgumentError("unknown boundary condition $(repr(bc))"))
+_endconditions(bc::Union{Symbol,Pair}) = (_endcondition(bc), _endcondition(bc))
+_endconditions(bc::Tuple{Any,Any}) = map(_endcondition, bc)
+_endconditions(bc) = _badbc(bc)
+function _endcondition(bc)
+  bc === :not_a_knot && return bc
+  bc === :natural && return 2 => SA[0, 0, 0]
+  bc === :clamped && return 1 => SA[0, 0, 0]
+  bc isa Pair && bc.first in (1, 2) &&
+    return bc.first => TransformsND._svec(Val(3), bc.second)
+  return _badbc(bc)
+end
+
+"Coefficients of the slopes at an end and its neighbour, and right-hand side, for one end."
+function _endrow(bc, h1, m1, inner, direction)
+  if bc isa Pair
+    order, x = bc
+    order == 1 && return one(h1), zero(h1), x
+    return 2 * h1, h1, 3 * h1 * m1 - direction * h1^2 * x / 2
+  end
+  h2, m2 = inner
+  d = h1 + h2
+  return h2, d, ((h1 + 2 * d) * h2 * m1 + h1^2 * m2) / d
+end
