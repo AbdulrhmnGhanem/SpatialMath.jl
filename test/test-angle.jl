@@ -1,4 +1,5 @@
 using SpatialMath.Angle
+using StaticArrays: SA, SVector
 
 @testset "wrap_0_to_pi" begin
   @test wrap_0_2pi(0) ≈ 0
@@ -85,4 +86,56 @@ end
   θ = range(π / 2, stop = 3π / 2, length = 50)
   @test angle_mean(θ) ≈ π
   @test angle_std(θ) ≈ 0.9717284050981313
+end
+
+@testset "wrap golden values" begin
+  θ = [-20.0, -7.5, -4.0, -1.7, 0.3, 2.0, 5.0, 9.0, 33.3]
+  #! format: off
+  @test wrap_0_2pi(θ) ≈ [
+    5.132741228718345, 5.0663706143591725, 2.2831853071795862, 4.583185307179586, 0.3,
+    2.0, 5.0, 2.7168146928204138, 1.884073464102066]
+  @test wrap_mpi_pi(θ) ≈ [
+    -1.1504440784612413, -1.2168146928204138, 2.2831853071795862, -1.7, 0.3,
+    2.0, -1.2831853071795862, 2.7168146928204138, 1.8840734641020696]
+  @test wrap_0_pi(θ) ≈ [
+    1.1504440784612413, 1.2168146928204138, 2.2831853071795862, 1.7, 0.3,
+    2.0, 1.2831853071795862, 2.7168146928204138, 1.884073464102066]
+  @test wrap_mpi2_pi2(θ) ≈ [
+    -1.1504440784612413, -1.2168146928204138, 0.8584073464102069, -1.4415926535897932, 0.3,
+    1.1415926535897931, -1.2831853071795862, 0.42477796076937935, 1.2575191894877271]
+  #! format: on
+end
+
+@testset "wrap_mpi2_pi2 multiple turns" begin
+  θ = π .* (-4:0.5:4)
+  expected = π .* [0, 0.5, 0, -0.5, 0, 0.5, 0, -0.5, 0, 0.5, 0, -0.5, 0, 0.5, 0, -0.5, 0]
+  @test wrap_mpi2_pi2(θ) ≈ expected atol = 1e-14
+  @test angle_wrap(θ; mode = :mpi22pi2) ≈ expected atol = 1e-14
+
+  # latitude folding preserves the sine
+  θ = range(-30, 30; length = 1001)
+  @test sin.(wrap_mpi2_pi2(θ)) ≈ sin.(θ)
+  @test all(abs.(wrap_mpi2_pi2(θ)) .<= π / 2)
+  # colatitude folding preserves the cosine
+  @test cos.(wrap_0_pi(θ)) ≈ cos.(θ)
+end
+
+@testset "wrap_mpi2_pi2 boundaries and small angles" begin
+  ϵ = 1e-12
+  θ = [-π / 2 - ϵ, -π / 2 + ϵ, π / 2 - ϵ, π / 2 + ϵ]
+  @test wrap_mpi2_pi2(θ) ≈ [-π / 2 + ϵ, -π / 2 + ϵ, π / 2 - ϵ, π / 2 - ϵ] rtol = 0 atol = 1e-15
+  @test wrap_mpi2_pi2([1e-16, -1e-16]) == [1e-16, -1e-16]
+  @test isempty(wrap_mpi2_pi2(Float64[]))
+end
+
+@testset "wrap types" begin
+  for f in (wrap_0_2pi, wrap_mpi_pi, wrap_0_pi, wrap_mpi2_pi2)
+    @test @inferred(f(5)) isa Float64
+    @test @inferred(f(5.0f0)) isa Float32
+    @test @inferred(f(SA[5.0, 6.0])) isa SVector{2,Float64}
+    @test @inferred(f([5.0])) isa Base.Vector{Float64}
+    @test abs(sin(2f(big(20.0)))) ≈ abs(sin(big(40.0))) rtol = 1e-70
+    # large angles used to overflow the conversion to Int
+    @test isfinite(f(1e25))
+  end
 end
