@@ -1,7 +1,7 @@
 # Points of geometric shapes and coordinate frames, for use with any plotting package.
 # This file draws nothing: the recipes for Plots.jl are in ext/SpatialMathRecipesBaseExt.jl.
 
-export circle, arc, box, ellipse
+export circle, arc, box, ellipse, sphere
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -185,4 +185,39 @@ function ellipse(
     y, x = sincos(φ)
     return c + s * (A * SA[x, y])
   end
+end
+
+"""
+    _revolve(profile, T, centre, pose, n)
+
+Surface of revolution about the z-axis from `(radius, z)` pairs, moved to `centre` and then
+by `pose`. Returns `(X, Y, Z)` with one row per pair and `n` columns around the axis.
+"""
+function _revolve(profile, ::Type{T}, centre, pose, n::Integer) where {T}
+  c = TransformsND._svec(Val(3), centre)
+  n ≥ 4 || throw(ArgumentError("resolution must be at least 4, got $n"))
+  P = [
+    begin
+      s, co = sincos(-T(π) + 2 * T(π) * k / (n - 1))
+      _move(pose, c + SA[r*co, r*s, z])
+    end for (r, z) in profile, k = 0:(n-1)
+  ]
+  return getindex.(P, 1), getindex.(P, 2), getindex.(P, 3)
+end
+
+_move(::Nothing, p) = p
+_move(X::SO3, p) = rotation(X) * p
+_move(X::SE3, p) = rotation(X) * p + translation(X)
+
+"""
+    sphere(radius = 1, centre = (0, 0, 0); pose = nothing, resolution = 50)
+
+Points on a sphere as three matrices `(X, Y, Z)`, ready for a surface or wireframe plot.
+Rows run from the +z pole to the -z pole and columns run around the z-axis. If given, `pose`
+(an `SO3` or `SE3`) moves the finished shape.
+"""
+function sphere(radius::Real = 1, centre = (0, 0, 0); pose = nothing, resolution = 50)
+  T = _elt(typeof(radius))
+  profile = [radius .* sincos(T(π) * k / (resolution - 1)) for k = 0:(resolution-1)]
+  return _revolve(profile, T, centre, pose, resolution)
 end

@@ -103,3 +103,26 @@ end
   @test_throws DomainError ellipse(E; confidence = 95)
   @test_throws DimensionMismatch ellipse([1 0 0; 0 1 0; 0 0 1])
 end
+
+@testset "sphere" begin
+  X, Y, Z = sphere(2, (1, 2, 3); resolution = 9)
+  @test size(X) == size(Y) == size(Z) == (9, 9)
+  @test all(≈(4), @. (X - 1)^2 + (Y - 2)^2 + (Z - 3)^2)
+  @test all(≈(5), Z[1, :])
+  @test all(≈(1), Z[9, :])
+  # sphere(0.3, (1, 2, 3), 4) in Python
+  X, Y, Z = sphere(0.3, (1, 2, 3); resolution = 4)
+  @test X[2, :] ≈ [0.7401923788646685, 1.1299038105676658, 1.1299038105676658, 0.7401923788646685]
+  @test Y[2, :] ≈ [2.0, 1.775, 2.225, 2.0]
+  @test Z[:, 1] ≈ [3.3, 3.15, 2.85, 2.7]
+
+  # the pose acts after the centre offset
+  T = SE3([0.0 -1 0 1; 1 0 0 2; 0 0 1 3; 0 0 0 1])
+  A = sphere(2, (1, 2, 3); resolution = 9)
+  B = sphere(2, (1, 2, 3); resolution = 9, pose = T)
+  @test B[1] ≈ 1 .- A[2]
+  @test B[2] ≈ 2 .+ A[1]
+  @test B[3] ≈ 3 .+ A[3]
+  @test sphere(2, (1, 2, 3); resolution = 9, pose = SO3(rotation(T)))[1] ≈ -A[2]
+  @test_throws DimensionMismatch sphere(1, (0, 0))
+end
