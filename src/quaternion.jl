@@ -290,3 +290,46 @@ function Base.show(io::IO, ::MIME"text/plain", q::AbstractQuaternion{T}) where {
   (get(io, :compact, false) || !(T <: AbstractFloat)) && return show(io, q)
   return print(io, typeof(q), ": ", Quaternions.q2str(vec(q); delim = _delim(q)))
 end
+
+# Conversion to and from rotation matrices and 3D poses.
+
+"""
+Unit quaternion of a 3×3 rotation matrix, with a non-negative scalar part. A half turn has a
+scalar part of zero up to rounding, so there it is the largest element that is positive.
+"""
+function _fromR(R)
+  q = normalize(Quaternions.r2q(R)) # `R` may be only nearly orthogonal
+  flip = q[1] < -20 * eps(typeof(q[1]))
+  return UnitQuaternion(flip ? -q : q, unchecked)
+end
+
+"""
+    UnitQuaternion(X)
+    UnitQuaternion(R; check = true)
+
+Unit quaternion of the rotation of an `SO3` or `SE3`, or of a 3×3 rotation matrix or 4×4
+homogeneous transform. The scalar part is non-negative, up to rounding for a half turn. Any
+translation is ignored.
+"""
+UnitQuaternion(X::Union{SO3,SE3}) = _fromR(rotation(X))
+function UnitQuaternion(R::AbstractMatrix{<:Real}; check::Bool = true)
+  size(R) == (4, 4) && return UnitQuaternion(SE3(R; check))
+  return UnitQuaternion(SO3(R; check))
+end
+
+rotation(q::UnitQuaternion) = Quaternions.q2r(vec(q))
+
+"""
+    SO3(q::UnitQuaternion)
+
+Orientation with the same rotation as `q`.
+"""
+SO3(q::UnitQuaternion) = SO3(rotation(q), unchecked)
+
+"""
+    SE3(q::UnitQuaternion, t = (0, 0, 0))
+
+Pose with the same rotation as `q` and translation `t`.
+"""
+SE3(q::UnitQuaternion) = SE3(r2t(rotation(q)), unchecked)
+SE3(q::UnitQuaternion, t) = SE3(rt2tr(rotation(q), t), unchecked)

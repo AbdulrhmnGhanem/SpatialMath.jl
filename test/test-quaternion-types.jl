@@ -301,3 +301,43 @@ end
   @test repr(MIME("text/plain"), Quaternion(1 // 2, 0, 0, 0)) ==
         "Quaternion(1//2, 0//1, 0//1, 0//1)"
 end
+
+@testset "unit quaternions from rotation matrices" begin
+  for (rot, e) in ((rotx, [1, 0, 0]), (roty, [0, 1, 0]), (rotz, [0, 0, 1]))
+    for θ in (-π / 2, 0, 0.3, π / 2, 3, π, -π)
+      R = rot(θ)
+      # a rotation of -π is the same as one of π
+      φ = θ == -π ? π : θ
+      u = UnitQuaternion(R)
+      @test u isa UnitQuaternion{Float64}
+      @test vec(u) ≈ [cos(φ / 2); sin(φ / 2) * e]
+      @test rotation(u) ≈ R
+      @test UnitQuaternion(Matrix(R)) == UnitQuaternion(SO3(R)) == u
+      @test UnitQuaternion(SE3(rt2tr(R, [1, 2, 3]))) == u
+      @test UnitQuaternion(rt2tr(R, [1, 2, 3])) == u
+    end
+  end
+  @test UnitQuaternion([0 -1 0; 1 0 0; 0 0 1]) ≈ UnitQuaternion(HALFPI.Rz)
+  @test_throws DomainError UnitQuaternion(1.1 * Matrix(I, 3, 3))
+  @test_throws DomainError UnitQuaternion(Matrix(Diagonal([1, 1, -1])))
+  @test_throws DimensionMismatch UnitQuaternion(zeros(5, 5))
+  @test_throws DimensionMismatch UnitQuaternion(zeros(5, 5); check = false)
+  # nearly orthogonal matrices still give unit length
+  @test norm(UnitQuaternion(rotx(0.3) * (1 + 1e-9))) ≈ 1 atol = 1e-15
+  @test norm(UnitQuaternion(rotx(0.3) * 1.1; check = false)) ≈ 1 atol = 1e-15
+end
+
+@testset "poses from unit quaternions" begin
+  R = rotx(0.3) * rotz(-2)
+  u = UnitQuaternion(R)
+  @test rotation(u) ≈ rotation(-u) ≈ R
+  @test SO3(u) isa SO3{Float64}
+  @test SO3(u) ≈ SO3(R)
+  @test SE3(u) ≈ SE3(rt2tr(R, [0, 0, 0]))
+  @test SE3(u, [1, 2, 3]) ≈ SE3(rt2tr(R, [1, 2, 3]))
+  @test UnitQuaternion.([SO3(R), one(SO3)]) == [u, one(UnitQuaternion)]
+  v = UnitQuaternion(1, 2, 3, 4)
+  @test SO3(u * v) ≈ SO3(u) * SO3(v)
+  @test SO3(inv(u)) ≈ inv(SO3(u))
+  @test SO3(u / v) ≈ SO3(u) / SO3(v)
+end
