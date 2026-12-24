@@ -313,3 +313,16 @@ end
   @test qangle([1, 0, 0, 0], [0, 1, 0, 0]) ≈ π
   @test qangle(qeye(), [cos(5e-10), sin(5e-10), 0, 0]) ≈ 1e-9
 end
+
+@testset "Display" begin
+  s = " 1.0000 <  2.0000,  3.0000,  4.0000 >"
+  @test q2str(SA[1, 2, 3, 4]) == s
+  @test q2str([1, 2, 3, 4]) == s
+  @test q2str(_QTEST_A) == " 0.1826 <  0.3651,  0.5477,  0.7303 >"
+  @test q2str([1, 2, 3, 4]; delim = ("<<", ">>")) ==
+        " 1.0000 <<  2.0000,  3.0000,  4.0000 >>"
+  a, b, c, d = lpad.(("1.000000", "2.000000", "3.000000", "4.000000"), 20)
+  @test q2str([1, 2, 3, 4]; fmt = "%20.6f") == "$a < $b, $c, $d >"
+  @test sprint(qprint, SA[1, 2, 3, 4]) == s * "\n"
+  @test sprint(io -> qprint(io, [1, 2, 3, 4]; fmt = "%.1f")) == "1.0 < 2.0, 3.0, 4.0 >\n"
+end

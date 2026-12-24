@@ -7,6 +7,7 @@ element type.
 module Quaternions
 
 using LinearAlgebra: dot, norm
+using Printf: Printf
 using Random: Random, AbstractRNG
 using StaticArrays: SA, SVector
 
@@ -438,5 +439,27 @@ function qangle(q1, q2)
   lo, hi = minmax(norm(a - b), norm(a + b))
   return 4 * atan(lo, hi)
 end
+
+export q2str, qprint
+
+"""
+    q2str(q; delim = ("<", ">"), fmt = "% .4f")
+
+Compact string form of a quaternion, `s < x, y, z >`. `fmt` is a printf format for one
+element.
+"""
+function q2str(q; delim = ("<", ">"), fmt = "% .4f")
+  f = fmt isa Printf.Format ? fmt : Printf.Format(fmt)
+  s, x, y, z = map(e -> Printf.format(f, e), _quat(q))
+  return "$s $(delim[1]) $x, $y, $z $(delim[2])"
+end
+
+"""
+    qprint([io = stdout], q; delim = ("<", ">"), fmt = "% .4f")
+
+Print a quaternion on one line, see [`q2str`](@ref).
+"""
+qprint(io::IO, q; kw...) = println(io, q2str(q; kw...))
+qprint(q; kw...) = qprint(stdout, q; kw...)
 
 end # module
