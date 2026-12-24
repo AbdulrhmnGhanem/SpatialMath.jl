@@ -12,6 +12,7 @@ import Base: contains
 
 export Line2,
   contains,
+  general,
   general_line,
   join_points,
   Polygon2,
@@ -78,6 +79,13 @@ join_points(p1, p2) = Line2(cross(_hom(p1), _hom(p2)))
 Line `y = m*x + c`. Inverse of [`general`](@ref).
 """
 general_line(m::Number, c::Number) = Line2(m, -1, c)
+
+"""
+    general(l) -> (m, c)
+
+Slope and intercept of the line `y = m*x + c`. They are not finite for a vertical line.
+"""
+general(l::Line2) = (-l.a / l.b, -l.c / l.b)
 
 """
     contains(l::Line2, p; tol = 20)
