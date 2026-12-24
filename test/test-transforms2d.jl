@@ -74,3 +74,20 @@ end
   @test trinv2(T)[1:2, 3] ≈ [0.2823441870972987, 4.992021810851027]
   @test_throws DimensionMismatch trinv2(rot2(0.1))
 end
+
+@testset "trnorm2" begin
+  R = round.(rot2(0.4); digits = 3)
+  @test !isrot2(R; check = true)
+  @test isrot2(trnorm2(R); check = true)
+  @test trnorm2(R)[:, 2] ≈ normalize(R[:, 2])
+  T = trnorm2(rt2tr(R, [3, 4]))
+  @test ishom2(T; check = true)
+  @test transl2(T) == [3, 4]
+  @test trnorm2([0.76 -0.64 3; 0.64 0.76 -4; 0 0 1]) ≈ [
+    0.7649111981170508 -0.6441357457827797 3
+    0.6441357457827797 0.7649111981170508 -4
+    0 0 1
+  ]
+  @test_throws DomainError trnorm2([1 0; 0 0])
+  @test_throws DimensionMismatch trnorm2(ones(4, 4))
+end

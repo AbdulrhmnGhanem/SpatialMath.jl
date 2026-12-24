@@ -10,7 +10,8 @@ using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
 
-export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2
+export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
+  trnorm2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -135,6 +136,26 @@ function trinv2(T::AbstractMatrix)
   R, t = tr2rt(T)
   Rt = transpose(R)
   return rt2tr(Rt, -(Rt * t))
+end
+
+"""
+    trnorm2(T)
+
+Normalise a 2×2 or 3×3 matrix that is close to SO(2) or SE(2) so that its rotation is
+orthogonal. The direction of the second column and the translation are kept.
+"""
+function trnorm2(T::AbstractMatrix)
+  if size(T) == (2, 2)
+    b = _smat(Val(2), T)[:, 2]
+    n = norm(b)
+    iszero(n) && throw(DomainError(T, "cannot normalise a zero column"))
+    x, y = b / n
+    return SA[y x; -x y]
+  elseif size(T) == (3, 3)
+    R, t = tr2rt(T)
+    return rt2tr(trnorm2(R), t)
+  end
+  _badsize(T)
 end
 
 end # module
