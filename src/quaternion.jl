@@ -81,3 +81,38 @@ Base.real(q::AbstractQuaternion) = q.s
 rotation matrix of a unit quaternion is [`rotation`](@ref).
 """
 matrix(q::AbstractQuaternion) = Quaternions.qmatrix(vec(q))
+
+# Comparison. `==` and `hash` go by the elements, so they agree for both types.
+
+"""
+    q1 == q2
+
+Test whether all elements are exactly equal. The unit quaternions `q` and `-q` are the same
+rotation but aren't `==`, as they have a different `hash`; compare rotations with `≈`.
+"""
+Base.:(==)(p::AbstractQuaternion, q::AbstractQuaternion) = vec(p) == vec(q)
+Base.isequal(p::AbstractQuaternion, q::AbstractQuaternion) = isequal(vec(p), vec(q))
+Base.hash(q::AbstractQuaternion, h::UInt) = hash(vec(q), hash(:Quaternion, h))
+
+"""
+    q1 ≈ q2
+    isapprox(q1, q2; atol, rtol)
+
+Approximate equality of the elements. Two unit quaternions are compared as rotations, so
+that `q ≈ -q`.
+"""
+Base.isapprox(p::AbstractQuaternion, q::AbstractQuaternion; kwargs...) =
+  isapprox(vec(p), vec(q); kwargs...)
+Base.isapprox(p::UnitQuaternion, q::UnitQuaternion; kwargs...) =
+  isapprox(vec(p), vec(q); kwargs...) || isapprox(vec(p), -vec(q); kwargs...)
+
+for Q in (:Quaternion, :UnitQuaternion)
+  @eval begin
+    Base.one(::Type{$Q}) = one($Q{Float64})
+    Base.one(::Type{$Q{T}}) where {T<:Real} = $Q(Quaternions.qeye(T), unchecked)
+    Base.one(::$Q{T}) where {T} = one($Q{T})
+  end
+end
+Base.zero(::Type{Quaternion}) = zero(Quaternion{Float64})
+Base.zero(::Type{Quaternion{T}}) where {T<:Real} = Quaternion(zero(SVector{4,T}), unchecked)
+Base.zero(::Quaternion{T}) where {T} = zero(Quaternion{T})

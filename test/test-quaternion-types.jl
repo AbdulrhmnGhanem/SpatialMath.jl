@@ -58,3 +58,41 @@ end
   @test_throws DomainError UnitQuaternion(0, 0, 0, 0)
   @test_throws DimensionMismatch UnitQuaternion([1, 2, 3])
 end
+
+@testset "quaternion equality" begin
+  q1, q2 = Quaternion(1, 2, 3, 4), Quaternion(-2, 1, -4, 3)
+  @test q1 == q1
+  @test q1 != q2
+  @test ([q1, q1, q2, q2] .== q1) == [true, true, false, false]
+  @test hash(q1) == hash(Quaternion(1, 2, 3, 4)) != hash(q2)
+  @test q1 ≈ Quaternion(1, 2, 3, 4 + 1e-12)
+  @test !(q1 ≈ q2)
+  @test isapprox(q1, Quaternion(1, 2, 3, 4.1); atol = 0.2)
+  # opposite plain quaternions are different
+  @test !(q1 ≈ Quaternion(-1, -2, -3, -4))
+end
+
+@testset "unit quaternion equality" begin
+  a, b = UnitQuaternion(0, 1, 0, 0), UnitQuaternion(0, -1, 0, 0)
+  @test a == a
+  @test a != b
+  @test a ≈ b
+  @test !(a ≈ UnitQuaternion(1, 0, 0, 1))
+  # equal across both types, with the same hash
+  u = UnitQuaternion(1, 2, 3, 4)
+  @test u == Quaternion(u) && hash(u) == hash(Quaternion(u))
+  @test length(Set([a, b, Quaternion(a), UnitQuaternion(0, 1, 0, 0)])) == 2
+  # 0.0 == -0.0, but they have a different hash
+  m, z = Quaternion(1, 0, 0, -0.0), Quaternion(1, 0, 0, 0)
+  @test m == z && !isequal(m, z)
+end
+
+@testset "identity and zero" begin
+  @test vec(one(Quaternion)) == vec(one(UnitQuaternion)) == [1, 0, 0, 0]
+  @test one(UnitQuaternion) isa UnitQuaternion{Float64}
+  @test one(UnitQuaternion{Float32}) isa UnitQuaternion{Float32}
+  @test isone(one(Quaternion(1, 2, 3, 4)))
+  @test vec(zero(Quaternion)) == zeros(4)
+  @test iszero(zero(Quaternion{Float32}))
+  @test zero(Quaternion(1.0f0, 2, 3, 4)) isa Quaternion{Float32}
+end
