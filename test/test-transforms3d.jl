@@ -54,3 +54,23 @@ end
   @test !ishom(trscale(2); check = true)
   @test_throws DimensionMismatch trscale([1, 2])
 end
+
+@testset "trchain" begin
+  @test trchain() == I
+  @test trchain(:Tx => 0, :Ty => 0, :Tz => 0, :Rx => 0, :Ry => 0, :Rz => 0) == I
+  @test trchain(:Tx => 1, :Ty => 2, :Tz => 3) == transl(1, 2, 3)
+  @test trchain(:Rx => 0.3, :Ry => 0.4, :Rz => 0.5) ≈ trotx(0.3) * troty(0.4) * trotz(0.5)
+  T =
+    trotx(0.3) *
+    transl(1, 0, 0) *
+    troty(0.4) *
+    transl(0, 2, 0) *
+    trotz(0.5) *
+    transl(0, 0, 3)
+  steps = (:Rx => 0.3, :Tx => 1, :Ry => 0.4, :Ty => 2, :Rz => 0.5, :Tz => 3)
+  @test trchain(steps...) ≈ T
+  @test trchain(:Tx => 1, :Rx => 90, :Ry => 45, :Tz => 2; unit = :deg) ≈
+        transl(1, 0, 0) * trotx(π / 2) * troty(π / 4) * transl(0, 0, 2)
+  @test_throws ArgumentError trchain(:Rw => 1)
+  @test_throws ArgumentError trchain(:Rx => 1; unit = :grad)
+end

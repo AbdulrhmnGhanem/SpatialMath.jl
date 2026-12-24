@@ -127,6 +127,29 @@ function trscale(s)
   return r2t(SA[x o o; o y o; o o z])
 end
 
+export trchain
+
+"""
+    trchain(steps::Pair{Symbol}...; unit = :rad)
+
+Product of elementary transforms, each given as `axis => value` where the axis is `:Rx`,
+`:Ry`, `:Rz`, `:Tx`, `:Ty` or `:Tz`. `unit` applies to the rotation angles. For example,
+`trchain(:Rx => θ, :Tz => d)` is `trotx(θ) * transl(0, 0, d)`.
+"""
+trchain(steps::Pair{Symbol}...; unit::Symbol = :rad) =
+  prod(step -> _elementary(step, unit), steps)
+trchain(; unit::Symbol = :rad) = transl(0, 0, 0)
+
+function _elementary((axis, x)::Pair{Symbol}, unit::Symbol)
+  axis === :Rx && return trotx(x; unit)
+  axis === :Ry && return troty(x; unit)
+  axis === :Rz && return trotz(x; unit)
+  axis === :Tx && return transl(x, 0, 0)
+  axis === :Ty && return transl(0, x, 0)
+  axis === :Tz && return transl(0, 0, x)
+  throw(ArgumentError("unknown elementary transform: $(repr(axis))"))
+end
+
 include("transforms3d_lie.jl")
 
 end # module
