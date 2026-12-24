@@ -151,4 +151,25 @@ function qmatrix(q)
   ]
 end
 
+export qpow
+
+"""
+    qpow(q, n)
+
+Quaternion `q`, not necessarily of unit length, raised to the integer power `n`. A negative
+power is a power of the inverse, see [`qinv`](@ref). The result is always floating point.
+"""
+function qpow(q, n::Integer)
+  p = float(_quat(q))
+  n < 0 && (p = qinv(p))
+  r = qeye(eltype(p))
+  m = unsigned(abs(n))
+  while m > 0
+    isodd(m) && (r = qqmul(r, p))
+    m >>= 1
+    m > 0 && (p = qqmul(p, p))
+  end
+  return r
+end
+
 end # module

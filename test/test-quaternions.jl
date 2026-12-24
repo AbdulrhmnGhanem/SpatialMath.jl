@@ -70,3 +70,21 @@ end
   end
   @test_throws DomainError qinv(zeros(4))
 end
+
+@testset "qpow" begin
+  q = SA[1, 2, 3, 4]
+  @test qpow(q, 0) === qeye()
+  @test qpow(q, 1) == q
+  @test qpow([1, 2, 3, 4], 1) == q
+  @test qpow(q, 2) == SA[-28, 4, 6, 8]
+  # Upstream only conjugates for negative powers, which is not the inverse of a non-unit q.
+  @test qpow(q, -1) ≈ qinv(q)
+  @test qpow(q, -2) ≈ SA[-28, -4, -6, -8] / 900
+  @test qqmul(qpow(q, -3), qpow(q, 3)) ≈ qeye()
+  @test_throws DomainError qpow(zeros(4), -1)
+  @test qpow(q, 7) == reduce(qqmul, fill(q, 7))
+  @test qpow(_QTEST_A, 5) ≈
+        SA[0.7944005685889739, 0.2255805496095351, 0.33837082441430255, 0.45116109921907]
+  @test qqmul(qpow(_QTEST_A, -3), qpow(_QTEST_A, 3)) ≈ qeye()
+  @test_throws MethodError qpow(q, 0.5)
+end
