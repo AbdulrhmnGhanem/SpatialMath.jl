@@ -190,3 +190,30 @@ end
     @test (@allocated rpy(X)) == 0
   end
 end
+
+@testset "projection to a plane" begin
+  X = SE3(3.3, 0, 0) * Rz(SE3, 1.5)
+  Y = yaw_SE2(X)
+  @test rotation(Y) ≈ rotation(X)[1:2, 1:2]
+  @test translation(Y) == translation(X)[1:2]
+  @test SE3(yaw_SE2(SE3(1, 2, 0) * Rz(SE3, 0.4))) ≈ SE3(1, 2, 0) * Rz(SE3, 0.4)
+
+  # golden values from spatialmath-python, with the heading negated for :xyz
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  pose2(x, y, c, s) = [c -s x; s c y; 0 0 1]
+  @test matrix(yaw_SE2(T)) ≈ pose2(1, 2, 0.955336489125606, 0.29552020666133955)
+  @test matrix(yaw_SE2(T; order = :yxz)) ≈
+        pose2(3, 1, 0.9758369641415094, 0.218499930011619)
+  @test matrix(yaw_SE2(T; order = :xyz)) ≈
+        pose2(3, 2, 0.9992826431093814, -0.03787082228218125)
+  # The projection of a planar motion is the same motion in the plane.
+  for (order, forward, side, R) in
+      ((:zyx, 1, 2, Rz), (:xyz, 3, 2, Rx), (:yxz, 3, 1, Ry))
+    A = R(SE3, 0.7; t = (1, 2, 3))
+    @test yaw_SE2(A * A; order) ≈ yaw_SE2(A; order) * yaw_SE2(A; order)
+    axis = [i == forward for i in 1:3]
+    @test translation(yaw_SE2(A * SE3(axis); order)) ≈ (A * axis)[[forward, side]]
+    @test (yaw_SE2(A; order) * [1, 0]) ≈ (A * axis)[[forward, side]]
+  end
+  @test_throws ArgumentError yaw_SE2(T; order = :zzz)
+end

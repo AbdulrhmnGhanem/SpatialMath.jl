@@ -245,3 +245,31 @@ is set. When `θ` is 0 or π the angles aren't unique, and `φ` is zero.
 """
 euler(X::Union{SO3,SE3}; unit::Symbol = :rad, flip::Bool = false) =
   tr2eul(X.A; unit, flip)
+
+export yaw_SE2
+
+"""
+    yaw_SE2(X; order = :zyx)
+
+Projection of a pose to the plane that yaw turns it in, using the roll-pitch-yaw angles for
+`order`. The first coordinate of the result is along the forward (roll) axis and the second
+along the pitch axis:
+
+| `order` | Coordinates | Heading |
+| --- | --- | --- |
+| `:zyx` | x, y | yaw about z |
+| `:xyz` | z, y | minus yaw about x |
+| `:yxz` | z, x | yaw about y |
+
+The sign for `:xyz` is needed because yaw turns the y-axis towards the z-axis.
+spatialmath-python returns the opposite heading in this case.
+"""
+function yaw_SE2(X::SE3; order::Symbol = :zyx)
+  axes = Transforms3D._rpyorder(order)
+  x, y, z = translation(X)
+  yaw = rpy(X; order)[3]
+  s, c = sincos(yaw)
+  axes === :zyx && return SE2(SA[c -s x; s c y; zero(x) zero(x) one(x)], unchecked)
+  axes === :xyz && return SE2(SA[c s z; -s c y; zero(x) zero(x) one(x)], unchecked)
+  return SE2(SA[c -s z; s c x; zero(x) zero(x) one(x)], unchecked)
+end
