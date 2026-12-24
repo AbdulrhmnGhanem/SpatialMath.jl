@@ -91,3 +91,38 @@ end
   @test_throws DomainError trnorm2([1 0; 0 0])
   @test_throws DimensionMismatch trnorm2(ones(4, 4))
 end
+
+@testset "trexp2" begin
+  @test trexp2(skew(0.5)) == rot2(0.5) == trexp2(0.5) == trexp2([0.5])
+  @test trexp2([1], 0.3) ≈ rot2(0.3)
+  @test trexp2(skew(-1), 0.3) ≈ rot2(-0.3)
+  T = Matrix(transl2(1, 2) * trot2(0.5))
+  @test trexp2(real(log(T)); check = false) ≈ T
+  for S in ([1, 2, -0.8], [3, -4, 1e-3], [3, -4, 0.15], [3, -4, 0.16], [1, 2, π], [1, 2, 7])
+    @test trexp2(S) ≈ exp(Matrix(skewa(S))) rtol = 1e-13
+    @test trexp2(skewa(S)) == trexp2(S)
+  end
+  @test trexp2([0, 0, 0]) == I(3)
+  @test trexp2([3, 4, 0]) == transl2(3, 4)
+  @test transl2(trexp2([1e-18, 0, 0])) == [1e-18, 0]
+  # unit twist and an angle, golden values from Python
+  @test trexp2([0.6, 0.8, 0], 2.5) ≈ transl2(1.5, 2)
+  @test trexp2([1, 2, -1], 0.4) ≈ [
+    0.9210609940028851 0.3894183423086505 0.5472963543028804
+    -0.3894183423086505 0.9210609940028851 0.6998976786201861
+    0 0 1
+  ]
+  # MATLAB returns the identity for θ < 0
+  @test trexp2(1, -0.3) ≈ trexp2(skew(1), -0.3) ≈ rot2(-0.3)
+  for S in ([1, 2, 1], [1, 2, -1], [0.6, 0.8, 0]), θ in (-0.3, -2.0, 0.0)
+    @test trexp2(S, θ) ≈ exp(Matrix(skewa(S)) * θ)
+    @test trexp2(skewa(S), θ) ≈ inv(trexp2(S, -θ))
+  end
+  @test_throws DomainError trexp2([1, 2, 3], 0.4)
+  @test_throws DomainError trexp2([1, 1, 0], 0.4)
+  @test_throws DomainError trexp2(2, 0.4)
+  @test_throws DomainError trexp2([1 2; 3 4])
+  @test_throws DomainError trexp2(ones(3, 3))
+  @test_throws DimensionMismatch trexp2([1, 2])
+  @test_throws DimensionMismatch trexp2(ones(4, 4))
+end

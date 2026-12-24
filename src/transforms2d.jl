@@ -11,7 +11,7 @@ using ..TransformsND
 using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2
+  trnorm2, trexp2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -156,6 +156,77 @@ function trnorm2(T::AbstractMatrix)
     return rt2tr(trnorm2(R), t)
   end
   _badsize(T)
+end
+
+# Series are used while the first dropped term, below (θ/5)^10, is under one eps. This
+# avoids 0/0 at θ = 0 and keeps derivatives accurate for small angles.
+_issmall(θ::T) where {T} = (θ / 5)^10 < eps(T)
+
+"sin(θ)/θ and (1 - cos(θ))/θ"
+function _expcoeffs(θ)
+  if _issmall(θ)
+    x = θ^2
+    a = 1 - x / 6 * (1 - x / 20 * (1 - x / 42 * (1 - x / 72)))
+    b = θ / 2 * (1 - x / 12 * (1 - x / 30 * (1 - x / 56 * (1 - x / 90))))
+    return a, b
+  end
+  return sin(θ) / θ, 2sin(θ / 2)^2 / θ
+end
+
+function _exp2(S)
+  vx, vy, w = S
+  a, b = _expcoeffs(w)
+  return rt2tr(rot2(w), (a * vx - b * vy, b * vx + a * vy))
+end
+
+# As `isskewa`, but without allocating for static matrices.
+_isse2(S, tol) =
+  isskew(t2r(S); tol) && iszero(S[3, 1]) && iszero(S[3, 2]) && iszero(S[3, 3])
+
+function _checkunittwist(S)
+  w = S[end]
+  atol = 20 * eps(float(eltype(S)))
+  isunit(x) = abs(x - 1) < atol
+  isunit(abs(w)) && return nothing
+  length(S) == 3 && abs(w) < atol && isunit(hypot(S[1], S[2])) && return nothing
+  throw(DomainError(S, "must be a unit twist when θ is given"))
+end
+
+"""
+    trexp2(S; check = true)
+    trexp2(S, θ; check = true)
+
+Exponential of an element of so(2) or se(2). `S` is a 2×2 skew-symmetric matrix, a scalar
+or a 1-vector for so(2), or a 3×3 augmented skew-symmetric matrix or a twist `[vx, vy, ω]`
+for se(2). With `θ`, `S` must be a unit twist and the result is the motion by `θ` along it.
+`check` tests that a matrix `S` has the right structure.
+"""
+function trexp2(S::AbstractMatrix, θ::Union{Real,Nothing} = nothing; check::Bool = true)
+  tol = 20 * _tolscale(eltype(S))
+  if size(S) == (2, 2)
+    check && !isskew(S; tol) && throw(DomainError(S, "not an so(2) matrix"))
+    return trexp2(vex(S), θ)
+  elseif size(S) == (3, 3)
+    check && !_isse2(S, tol) && throw(DomainError(S, "not an se(2) matrix"))
+    return trexp2(vexa(S), θ)
+  end
+  _badsize(S)
+end
+trexp2(w::Real, θ::Union{Real,Nothing} = nothing; check::Bool = true) =
+  trexp2(SA[w], θ; check)
+function trexp2(S, θ::Union{Real,Nothing} = nothing; check::Bool = true)
+  if length(S) == 1
+    w = _svec(Val(1), S)
+    θ === nothing && return rot2(w[1])
+    _checkunittwist(w)
+    return rot2(w[1] * θ)
+  elseif length(S) == 3
+    tw = float.(_svec(Val(3), S))
+    θ === nothing && return _exp2(tw)
+    _checkunittwist(tw)
+    return _exp2(tw * θ)
+  end
+  throw(DimensionMismatch("expected a 1- or 3-vector, got length $(length(S))"))
 end
 
 end # module
