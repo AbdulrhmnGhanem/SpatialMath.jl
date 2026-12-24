@@ -116,7 +116,8 @@ end
 function _twistrate(s::BSplineSE3, t)
   c, u, k = s.twists, s.knots, s.degree
   k == 0 && return zero(_twist(s, t))
-  return _deboor(i -> k * (c[i] - c[i-1]) / (u[i+k] - u[i]), u, _span(s, t), k - 1, k - 1, t)
+  rate(i) = k * (c[i] - c[i-1]) / (u[i+k] - u[i])
+  return _deboor(rate, u, _span(s, t), k - 1, k - 1, t)
 end
 
 """
@@ -218,7 +219,8 @@ function _periodic_slopes(h::Base.Vector{T}, p, m) where {T}
   end
   B[1, 4] += h[1]
   B[k-1, 4] += h[prev(k-1)]
-  A = LinearAlgebra.Tridiagonal(h[2:(k-1)], diagonal[1:(k-1)], [h[prev(i)] for i in 1:(k-2)])
+  upper = [h[prev(i)] for i in 1:(k-2)]
+  A = LinearAlgebra.Tridiagonal(h[2:(k-1)], diagonal[1:(k-1)], upper)
   X = A \ B
   row(i) = SVector{3,T}(X[i, 1], X[i, 2], X[i, 3])
   below, above = h[k], h[k-1] # coefficients of slopes k-1 and 1 in equation k
@@ -296,7 +298,8 @@ end
 export InterpSplineSE3
 
 """
-    InterpSplineSE3(timepoints, control_poses; normalize_time = false, bc_type = :not_a_knot)
+    InterpSplineSE3(timepoints, control_poses; normalize_time = false,
+                    bc_type = :not_a_knot)
 
 Trajectory that passes through `control_poses` at the strictly increasing `timepoints`.
 With `normalize_time` the times are mapped to [0, 1]. Outside the time range the first or
