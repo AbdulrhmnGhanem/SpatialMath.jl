@@ -146,3 +146,33 @@ end
   @test_throws DimensionMismatch ellipsoid([1 0; 0 1])
   @test_throws DomainError ellipsoid([1 0 0; 0 1 0; 0 0 0])
 end
+
+@testset "cylinder" begin
+  X, Y, Z = cylinder(0.2, (-0.2, 0.2), (0.5, 0.6, 1); resolution = 7)
+  @test size(X) == (2, 7)
+  @test all(≈(0.2), @. hypot(X - 0.5, Y - 0.6))
+  @test all(≈(0.8), Z[1, :])
+  @test all(≈(1.2), Z[2, :])
+  @test X[:, 1] ≈ X[:, end]
+  @test Y[:, 1] ≈ Y[:, end]
+
+  X, Y, Z = cylinder(1, 3; ends = true)
+  @test Z == repeat([0, 0, 3, 3], 1, 50)
+  @test all(iszero, X[[1, 4], :])
+  @test hypot.(X[2, :], Y[2, :]) ≈ ones(50)
+
+  @test cylinder(1, 3; pose = SO3([1.0 0 0; 0 0 -1; 0 1 0]))[2] == -Z[2:3, :]
+end
+
+@testset "cone" begin
+  X, Y, Z = cone(0.2, 0.3, (0.5, 0.6, 1); resolution = 7)
+  @test X[1, :] == fill(0.5, 7)
+  @test Y[1, :] == fill(0.6, 7)
+  @test Z ≈ repeat([1, 1.3], 1, 7)
+  @test hypot.(X[2, :] .- 0.5, Y[2, :] .- 0.6) ≈ fill(0.2, 7)
+
+  # flipping keeps the cone between the same two heights
+  X, Y, Z = cone(0.2, 0.3, (0.5, 0.6, 1); resolution = 7, flip = true, ends = true)
+  @test Z ≈ repeat([1.3, 1, 1], 1, 7)
+  @test X[3, :] == fill(0.5, 7)
+end

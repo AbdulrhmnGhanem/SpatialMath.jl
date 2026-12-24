@@ -1,7 +1,7 @@
 # Points of geometric shapes and coordinate frames, for use with any plotting package.
 # This file draws nothing: the recipes for Plots.jl are in ext/SpatialMathRecipesBaseExt.jl.
 
-export circle, arc, box, ellipse, sphere, ellipsoid
+export circle, arc, box, ellipse, sphere, ellipsoid, cylinder, cone
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -245,4 +245,48 @@ function ellipsoid(
     return _move(pose, c + s * (A * SA[x, y, z]))
   end
   return getindex.(P, 1), getindex.(P, 2), getindex.(P, 3)
+end
+
+"""
+    cylinder(radius, height, centre = (0, 0, 0); ends = false, pose = nothing,
+             resolution = 50)
+
+Points on a cylinder parallel to the z-axis as three matrices `(X, Y, Z)`. `height` is a
+number, or a pair of z values, both relative to `centre`. `ends` adds the two flat ends.
+"""
+function cylinder(
+  radius::Real,
+  height,
+  centre = (0, 0, 0);
+  ends::Bool = false,
+  pose = nothing,
+  resolution = 50,
+)
+  z1, z2 = height isa Real ? (zero(height), height) : height
+  profile = [(radius, z1), (radius, z2)]
+  ends && (profile = [(zero(radius), z1); profile; (zero(radius), z2)])
+  return _revolve(profile, _elt(typeof(radius)), centre, pose, resolution)
+end
+
+"""
+    cone(radius, height, centre = (0, 0, 0); flip = false, ends = false, pose = nothing,
+         resolution = 50)
+
+Points on a cone parallel to the z-axis as three matrices `(X, Y, Z)`. The point is at
+`centre` and the open end is `height` above it; `flip` swaps the two. `ends` adds the flat
+end.
+"""
+function cone(
+  radius::Real,
+  height::Real,
+  centre = (0, 0, 0);
+  flip::Bool = false,
+  ends::Bool = false,
+  pose = nothing,
+  resolution = 50,
+)
+  tip, base = flip ? (height, zero(height)) : (zero(height), height)
+  profile = [(zero(radius), tip), (radius, base)]
+  ends && push!(profile, (zero(radius), base))
+  return _revolve(profile, _elt(typeof(radius)), centre, pose, resolution)
 end
