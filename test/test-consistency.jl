@@ -142,3 +142,29 @@ end
   @test from_lines(F, L1, L2) isa F
   @test from_planes(L, Plane3(1, 0, 0, 1), Plane3(0, 1, 0, 2)) isa L
 end
+
+@testset "copy, broadcasting and show of $P" for (P, x) in OBJECTS
+  X, Y = P(x), P{Float32}(x)
+  @test copy(X) === X
+  @test identity.(X) === X && ([X, Y] .== X) == [true, X == Y]
+  @test eval(Meta.parse(repr(X))) ≈ X
+  @test eval(Meta.parse(repr(Y))) isa P{Float32}
+end
+
+@testset "powers of $(nameof(typeof(X)))" for X in (
+  SO2(0.3),
+  SE2(1, 2, 0.3),
+  SO3(_X3),
+  _X3,
+  Quaternion(1, 2, 3, 4),
+  UnitQuaternion(_X3),
+  Twist2([1, 2, 0.3]),
+  Twist3(_X3),
+  DualQuaternion(1:8),
+  UnitDualQuaternion(_X3),
+)
+  @test X^1 ≈ X && X^0 == one(X) == one(typeof(X)) && X^-1 ≈ inv(X)
+  @test X^3 ≈ X * X * X && X^-2 ≈ inv(X * X)
+  n = 3
+  @test X^n * X^-n ≈ one(X) atol = 1e-10
+end

@@ -113,6 +113,7 @@ for Q in (:Quaternion, :UnitQuaternion)
     Base.one(::$Q{T}) where {T} = one($Q{T})
   end
 end
+Base.copy(q::AbstractQuaternion) = q # immutable
 Base.zero(::Type{Quaternion}) = zero(Quaternion{Float64})
 Base.zero(::Type{Quaternion{T}}) where {T<:Real} = Quaternion(zero(SVector{4,T}), unchecked)
 Base.zero(::Quaternion{T}) where {T} = zero(Quaternion{T})

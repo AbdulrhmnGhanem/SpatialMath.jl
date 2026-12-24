@@ -78,6 +78,7 @@ Base.promote_rule(::Type{Line3{T}}, ::Type{Line3{S}}) where {T,S} =
   Line3{promote_type(T, S)}
 Base.eltype(::Type{Line3{T}}) where {T} = T
 Base.broadcastable(L::Line3) = Ref(L)
+Base.copy(L::Line3) = L # immutable
 
 """
     vec(L::Line3)
@@ -378,6 +379,7 @@ Base.promote_rule(::Type{Plane3{T}}, ::Type{Plane3{S}}) where {T,S} =
   Plane3{promote_type(T, S)}
 Base.eltype(::Type{Plane3{T}}) where {T} = T
 Base.broadcastable(π::Plane3) = Ref(π)
+Base.copy(π::Plane3) = π # immutable
 
 """
     vec(π::Plane3)

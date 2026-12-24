@@ -122,6 +122,7 @@ also their multiplicative identity.
 """
 Base.zero(S::AbstractTwist) = zero(typeof(S))
 Base.one(S::AbstractTwist) = zero(typeof(S))
+Base.copy(S::AbstractTwist) = S # immutable; needed by power_by_squaring
 
 """
     inv(S)
@@ -344,15 +345,19 @@ Twist3(X::SE3) = Twist3(trlog(X.A; twist = true, check = false), unchecked)
     S * U
     S * X
     X * S
+    S^n
 
 Composition of twists and poses, each twist standing for the motion `exp(S)`. Two twists
 give a twist, whose rotation angle is at most π; `prod` composes a vector of them. A twist and a
-pose give a pose.
+pose give a pose. `S^n` is the product of `n` factors `S`, or `inv(S)` if `n` is negative.
 
 With a number, `S * a` and `a * S` scale the twist.
 """
 Base.:*(S::Twist2, U::Twist2) = Twist2(exp(S) * exp(U))
 Base.:*(S::Twist3, U::Twist3) = Twist3(exp(S) * exp(U))
+function Base.:^(S::AbstractTwist, n::Integer)
+  return n < 0 ? Base.power_by_squaring(inv(S), -n) : Base.power_by_squaring(S, n)
+end
 Base.:*(S::Twist2, X::SE2) = exp(S) * X
 Base.:*(S::Twist3, X::SE3) = exp(S) * X
 Base.:*(X::SE2, S::Twist2) = X * exp(S)

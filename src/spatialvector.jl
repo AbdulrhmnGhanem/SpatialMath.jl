@@ -74,6 +74,7 @@ end
 
 Base.eltype(::Type{<:SpatialVector{T}}) where {T} = T
 Base.broadcastable(X::SpatialVector) = Ref(X)
+Base.copy(X::SpatialVector) = X # immutable
 Base.vec(X::SpatialVector) = X.S
 
 """
@@ -243,6 +244,7 @@ Base.promote_rule(::Type{SpatialInertia{T}}, ::Type{SpatialInertia{S}}) where {T
 
 Base.eltype(::Type{SpatialInertia{T}}) where {T} = T
 Base.broadcastable(X::SpatialInertia) = Ref(X)
+Base.copy(X::SpatialInertia) = X # immutable
 matrix(X::SpatialInertia) = X.A
 
 Base.zero(::Type{SpatialInertia}) = zero(SpatialInertia{Float64})
