@@ -119,12 +119,14 @@ angle in (-π, π]. Inverse of `exp(SO2, S)` and `exp(SE2, S)`.
 """
 Base.log(X::Union{SO2,SE2}) = trlog2(X.A; check = false)
 
+_checks(s) = 0 ≤ s ≤ 1 ? s : throw(DomainError(s, "s must be in the interval [0, 1]"))
+
 for P in (:SO2, :SE2)
   @eval begin
     function interp(X::$P, Y::$P, s::Real; shortest::Bool = true)
-      return $P(trinterp2(X.A, Y.A, clamp(s, zero(s), one(s)); shortest), unchecked)
+      return $P(trinterp2(X.A, Y.A, _checks(s); shortest), unchecked)
     end
-    interp(X::$P, s::Real) = $P(trinterp2(X.A, clamp(s, zero(s), one(s))), unchecked)
+    interp(X::$P, s::Real) = $P(trinterp2(X.A, _checks(s)), unchecked)
   end
 end
 
@@ -133,7 +135,7 @@ end
     interp(X, s)
 
 Interpolate from `X` at `s = 0` to `Y` at `s = 1`, or from the identity to `X`. Values of
-`s` outside [0, 1] are clamped. In 2D the angle and the translation are each interpolated
+`s` outside [0, 1] throw a `DomainError`. In 2D the angle and the translation are each interpolated
 linearly. With `shortest` the rotation is at most half a turn, otherwise it goes directly
 between the two angles in (-π, π].
 """ interp(::SE2, ::SE2, ::Real)

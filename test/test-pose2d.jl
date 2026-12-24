@@ -151,8 +151,8 @@ const GOLD_FROM_IDENTITY = [
   @test matrix(interp(A, B, 0.3)) ≈ GOLD_SHORT
   @test matrix(interp(A, B, 0.3; shortest = false)) ≈ GOLD_LONG
   @test matrix(interp(A, 0.3)) ≈ GOLD_FROM_IDENTITY
-  @test interp(A, B, 1.7) ≈ B
-  @test interp(A, B, -1) ≈ A
+  @test_throws DomainError interp(A, B, 1.7)
+  @test_throws DomainError interp(A, -1)
 
   R, S = SO2(π - 0.1), SO2(-π + 0.2)
   @test interp(R, S, 0.5) ≈ SO2(-π + 0.05)
