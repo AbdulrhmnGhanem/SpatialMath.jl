@@ -82,3 +82,43 @@ end
   @test_throws MethodError dot(V1, V1)
   @test_throws MethodError dot(SpatialForce(S2), SpatialForce(S2))
 end
+
+# SE3(1, 2, 3) * Rx(0.3) * Ry(-0.5)
+const T1 = let (s, c) = sincos(0.3), (sb, cb) = sincos(-0.5)
+  R = [1 0 0; 0 c -s; 0 s c] * [cb 0 sb; 0 1 0; -sb 0 cb]
+  SE3([R [1, 2, 3]; 0 0 0 1])
+end
+
+@testset "transform spatial vectors" begin
+  # Golden values from spatialmath-python.
+  motion = [8.157542137620457, -5.447677786604785, 4.950561451406529]
+  append!(motion, [0.633777015936273, 2.653902428326493, 8.339971738261086])
+  force = [3.3477932169254245, -6.664135571319181, 4.624021806153868]
+  append!(force, [31.393772473332195, 2.8243016835778483, -11.73833764235663])
+  @test T1 * V1 ≈ SpatialVelocity(motion)
+  @test T1 * SpatialAcceleration(1:6) ≈ SpatialAcceleration(motion)
+  @test T1 * SpatialForce(S2) ≈ SpatialForce(force)
+  @test T1 * SpatialMomentum(S2) ≈ SpatialMomentum(force)
+
+  # A force along z through the origin of a frame at x = 1 has the moment x × z = -y.
+  shift = SE3([1 0 0 1; 0 1 0 0; 0 0 1 0; 0 0 0 1])
+  @test shift * SpatialForce([0, 0, 1, 0, 0, 0]) == SpatialForce([0, 0, 1, 0, -1, 0])
+  # Turning about the y axis at x = 1 moves the body point at the origin along +z.
+  @test shift * SpatialVelocity([0, 0, 0, 0, 1, 0]) == SpatialVelocity([0, 0, 1, 0, 1, 0])
+
+  for V in SPATIAL_VECTORS
+    x = V(S2)
+    @test inv(T1) * (T1 * x) ≈ x
+    @test T1 * (T1 * x) ≈ (T1 * T1) * x
+    @test one(SE3) * x == x
+    @test (@inferred T1 * x) isa V{Float64}
+    @test (@allocated T1 * x) == 0
+  end
+end
+
+@testset "transforms preserve products" begin
+  f, m = SpatialForce(S2), SpatialVelocity([3, 1, -4, 1, 5, 9])
+  @test dot(T1 * f, T1 * V1) ≈ dot(f, V1)
+  @test T1 * (V1 × m) ≈ (T1 * V1) × (T1 * m)
+  @test T1 * (V1 × f) ≈ (T1 * V1) × (T1 * f)
+end

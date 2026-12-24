@@ -153,3 +153,31 @@ kinetic energy. There is no scalar product of two motion or two force vectors.
 """
 LinearAlgebra.dot(F::SpatialF6, V::SpatialM6) = dot(F.S, V.S)
 LinearAlgebra.dot(V::SpatialM6, F::SpatialF6) = dot(F, V)
+
+# Motion vectors transform with the adjoint Ad(T), force vectors with its inverse transpose.
+function _transform_motion(T::SE3, S::StaticVector{6})
+  R, t = tr2rt(T.A)
+  w = R * S[SA[4, 5, 6]]
+  return vcat(R * S[SA[1, 2, 3]] + cross(t, w), w)
+end
+function _transform_force(T::SE3, S::StaticVector{6})
+  R, t = tr2rt(T.A)
+  f = R * S[SA[1, 2, 3]]
+  return vcat(f, R * S[SA[4, 5, 6]] + cross(t, f))
+end
+
+"""
+    T::SE3 * X::SpatialVector
+    S::Twist3 * X::SpatialVector
+
+Express in frame A the spatial vector `X` given in frame B, where `T` is the pose of B
+relative to A. Motion vectors transform with the adjoint of `T`, force vectors with the
+inverse transpose of the adjoint. A twist stands for the pose `exp(S)`.
+"""
+Base.:*(T::SE3, X::SpatialVector)
+
+for (V, Super, _) in _SPATIAL_VECTORS
+  f = Super === :SpatialM6 ? :_transform_motion : :_transform_force
+  @eval Base.:*(T::SE3, X::$V) = $V($f(T, X.S), unchecked)
+end
+Base.:*(S::Twist3, X::SpatialVector) = exp(S) * X
