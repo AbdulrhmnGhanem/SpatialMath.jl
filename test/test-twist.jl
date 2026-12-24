@@ -82,3 +82,20 @@ end
   @test repr(text, Twist3{Float32}(1:6)) ==
         "Twist3{Float32}:\n v = [1.0, 2.0, 3.0]\n ω = [4.0, 5.0, 6.0]"
 end
+
+@testset "unit twists" begin
+  u = normalize([1, 2, 3])
+  @test vec(unit_revolute(Twist3, [1, 2, 3], [0, 0, 0])) ≈ [0; 0; 0; u]
+  # reference values from spatialmath-python
+  @test vec(unit_revolute(Twist3, [1, 2, 3], (4, 5, 6); pitch = 0.5)) ≈ [
+    0.935414346693485, -1.3363062095621219, 1.20267558860591,
+    0.2672612419124244, 0.5345224838248488, 0.8017837257372732,
+  ]
+  @test vec(unit_prismatic(Twist3, [1, 2, 3])) ≈ [u; 0; 0; 0]
+  @test vec(unit_revolute(Twist2, [1, 2])) == [2, -1, 1]
+  @test vec(unit_prismatic(Twist2, [1, 2])) ≈ [normalize([1, 2]); 0]
+  @test unit_revolute(Twist3{Float32}, [0, 0, 1], [1, 0, 0]) isa Twist3{Float32}
+  @test_throws DomainError unit_revolute(Twist3, [0, 0, 0], [1, 2, 3])
+  @test_throws DomainError unit_prismatic(Twist2, [0, 0])
+  @test_throws DimensionMismatch unit_revolute(Twist2, [1, 2, 3])
+end

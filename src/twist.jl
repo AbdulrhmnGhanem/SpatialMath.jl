@@ -142,3 +142,36 @@ function Base.show(io::IO, ::MIME"text/plain", S::AbstractTwist)
   ω = angular(S)
   return ω isa Real ? print(io, " ω = ", ω) : print(io, " ω = [", join(ω, ", "), "]")
 end
+
+export unit_revolute, unit_prismatic
+
+"""
+    unit_revolute(Twist2, q)
+    unit_revolute(Twist3, a, q; pitch = 0)
+
+Unit twist of a rotation about the point `q`, or about the line through `q` with direction
+`a`. A nonzero `pitch` gives a screw motion, which advances by `pitch` along `a` per radian.
+"""
+function unit_revolute(::Type{P}, q) where {P<:Twist2}
+  x, y = TransformsND._svec(Val(2), q)
+  return P(SA[y, -x, one(x)], unchecked)
+end
+function unit_revolute(::Type{P}, a, q; pitch::Real = 0) where {P<:Twist3}
+  ω = unitvec(TransformsND._svec(Val(3), a))
+  return P(vcat(cross(TransformsND._svec(Val(3), q), ω) + pitch * ω, ω), unchecked)
+end
+
+"""
+    unit_prismatic(Twist2, a)
+    unit_prismatic(Twist3, a)
+
+Unit twist of a translation in the direction `a`.
+"""
+function unit_prismatic(::Type{P}, a) where {P<:Twist2}
+  v = unitvec(TransformsND._svec(Val(2), a))
+  return P(SA[v[1], v[2], zero(v[1])], unchecked)
+end
+function unit_prismatic(::Type{P}, a) where {P<:Twist3}
+  v = unitvec(TransformsND._svec(Val(3), a))
+  return P(vcat(v, zero(v)), unchecked)
+end
