@@ -181,3 +181,83 @@ for (V, Super, _) in _SPATIAL_VECTORS
   @eval Base.:*(T::SE3, X::$V) = $V($f(T, X.S), unchecked)
 end
 Base.:*(S::Twist3, X::SpatialVector) = exp(S) * X
+
+export SpatialInertia
+
+"""
+    SpatialInertia(m, r)
+    SpatialInertia(m, r, J)
+    SpatialInertia(A; check = true)
+
+Spatial inertia of a rigid body of mass `m` with centre of mass `r`, whose 3×3 inertia
+tensor about the centre of mass is `J` (default zero: a point mass). `r` and `J` are
+expressed in the reference frame. It can also be given as the symmetric 6×6 matrix `A`, in
+the linear-first layout of [`SpatialVector`](@ref). `zero(SpatialInertia)` is the inertia of
+nothing. `matrix` returns the 6×6 matrix.
+"""
+struct SpatialInertia{T<:Real}
+  A::SMatrix{6,6,T,36}
+  SpatialInertia{T}(A, ::Unchecked) where {T<:Real} = new{T}(A)
+end
+
+SpatialInertia(A::StaticMatrix{6,6,T}, u::Unchecked) where {T<:Real} =
+  SpatialInertia{_elt(T)}(A, u)
+function SpatialInertia(A::AbstractMatrix{<:Real}; check::Bool = true)
+  A6 = TransformsND._smat(Val(6), A)
+  check && _checksymmetric(A6)
+  return SpatialInertia(A6, unchecked)
+end
+function SpatialInertia(m::Real, r)
+  c = TransformsND._svec(Val(3), r)
+  return _inertia(m, c, zero(SMatrix{3,3,eltype(c)}))
+end
+function SpatialInertia(m::Real, r, J::AbstractMatrix{<:Real}; check::Bool = true)
+  J3 = TransformsND._smat(Val(3), J)
+  check && _checksymmetric(J3)
+  return _inertia(m, TransformsND._svec(Val(3), r), J3)
+end
+
+function _inertia(m, c, J)
+  C = skew(c)
+  E = one(SMatrix{3,3,typeof(m)})
+  return SpatialInertia(vcat(hcat(m * E, m * C'), hcat(m * C, J + m * C * C')), unchecked)
+end
+
+function _checksymmetric(A)
+  _checkable(eltype(A)) || return nothing
+  isapprox(A, A'; rtol = _validtol(A) * TransformsND._eps(A)) ||
+    throw(DomainError(A, "an inertia matrix must be symmetric"))
+  return nothing
+end
+
+SpatialInertia{T}(X::SpatialInertia) where {T<:Real} = SpatialInertia{T}(X.A, unchecked)
+SpatialInertia(X::SpatialInertia) = X
+Base.convert(::Type{SpatialInertia{T}}, X::SpatialInertia) where {T<:Real} =
+  SpatialInertia{T}(X)
+Base.promote_rule(::Type{SpatialInertia{T}}, ::Type{SpatialInertia{S}}) where {T,S} =
+  SpatialInertia{promote_type(T, S)}
+
+Base.eltype(::Type{SpatialInertia{T}}) where {T} = T
+Base.broadcastable(X::SpatialInertia) = Ref(X)
+matrix(X::SpatialInertia) = X.A
+
+Base.zero(::Type{SpatialInertia}) = zero(SpatialInertia{Float64})
+Base.zero(::Type{SpatialInertia{T}}) where {T<:Real} =
+  SpatialInertia{T}(zero(SMatrix{6,6,T}), unchecked)
+Base.zero(::SpatialInertia{T}) where {T} = zero(SpatialInertia{T})
+
+Base.:(==)(X::SpatialInertia, Y::SpatialInertia) = X.A == Y.A
+Base.isapprox(X::SpatialInertia, Y::SpatialInertia; kwargs...) =
+  isapprox(X.A, Y.A; kwargs...)
+Base.hash(X::SpatialInertia, h::UInt) = hash(X.A, hash(:SpatialInertia, h))
+
+function Base.show(io::IO, X::SpatialInertia)
+  print(io, "SpatialInertia(")
+  show(io, Matrix(X.A))
+  return print(io, ")")
+end
+function Base.show(io::IO, ::MIME"text/plain", X::SpatialInertia)
+  get(io, :compact, false) && return show(io, X)
+  println(io, typeof(X), ":")
+  return Base.print_matrix(io, X.A)
+end

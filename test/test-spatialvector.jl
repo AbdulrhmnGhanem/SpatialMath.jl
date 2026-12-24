@@ -122,3 +122,34 @@ end
   @test T1 * (V1 × m) ≈ (T1 * V1) × (T1 * m)
   @test T1 * (V1 × f) ≈ (T1 * V1) × (T1 * f)
 end
+
+const J1 = [4 1 0; 1 5 -1; 0 -1 6]
+const I1 = SpatialInertia(2, [1, 2, 3], J1)
+
+@testset "construct SpatialInertia" begin
+  # Golden value from spatialmath-python.
+  @test matrix(SpatialInertia(2, [1, 2, 3], Diagonal([4, 5, 6]))) == [
+    2 0 0 0 6 -4
+    0 2 0 -6 0 2
+    0 0 2 4 -2 0
+    0 -6 4 30 -4 -6
+    6 0 -2 -4 25 -12
+    -4 2 0 -6 -12 16
+  ]
+  @test I1 isa SpatialInertia{Float64}
+  @test issymmetric(matrix(I1))
+  @test SpatialInertia(2, (1, 2, 3)) == SpatialInertia(2, [1, 2, 3], zeros(3, 3))
+  @test matrix(SpatialInertia(Matrix(1I, 6, 6))) == I
+  @test matrix(zero(SpatialInertia)) == zeros(6, 6)
+  @test zero(SpatialInertia{Float32}) isa SpatialInertia{Float32}
+  @test SpatialInertia(1.0f0, SA[1.0f0, 2, 3]) isa SpatialInertia{Float32}
+  @test eltype(SpatialInertia(big(1), [1, 2, 3])) == BigFloat
+  @test SpatialInertia(matrix(I1)) == I1 != zero(I1)
+  @test hash(SpatialInertia(matrix(I1))) == hash(I1)
+  @test eval(Meta.parse(repr(I1))) == I1
+  @test startswith(repr(MIME("text/plain"), I1), "SpatialInertia{Float64}:\n")
+  @test_throws DimensionMismatch SpatialInertia(zeros(3, 3))
+  @test_throws DimensionMismatch SpatialInertia(1, [1, 2])
+  @test_throws DomainError SpatialInertia(1, [1, 2, 3], [1 2 0; 0 1 0; 0 0 1])
+  @test_throws DomainError SpatialInertia([zeros(5, 5) ones(5); zeros(1, 6)])
+end
