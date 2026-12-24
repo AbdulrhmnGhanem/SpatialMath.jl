@@ -164,6 +164,7 @@ function str2array(s::AbstractString)
   filter!(!isempty ∘ strip, rows)
   isempty(rows) && throw(ArgumentError("no numbers in \"$s\""))
   values = [parse.(Float64, split(row, r"[,\s]+"; keepempty = false)) for row in rows]
+  any(isempty, values) && throw(ArgumentError("row without numbers in \"$s\""))
   allequal(length.(values)) ||
     throw(DimensionMismatch("rows have different lengths in \"$s\""))
   return stack(values; dims = 1)

@@ -109,6 +109,7 @@ end
   @test_throws DimensionMismatch str2array("1 2; 3")
   @test_throws ArgumentError str2array("1 foo")
   @test_throws ArgumentError str2array("[]")
+  @test_throws ArgumentError str2array(",")
 end
 
 @testset "bresenham" begin
