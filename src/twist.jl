@@ -8,7 +8,6 @@ using .Vector: unitvec
 import .Vector: isunittwist
 
 export linear, angular
-export linear, angular
 
 const _VecLike = Union{AbstractVector{<:Real},Tuple{Vararg{Real}}}
 
