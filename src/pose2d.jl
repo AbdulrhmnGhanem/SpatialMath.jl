@@ -1,6 +1,8 @@
 # 2D poses: SO2 and SE2. Composition, inverses and points are in pose_common.jl.
 
-using .Transforms2D: rot2, transl2, trot2
+export xyt
+
+using .Transforms2D: _fromrad, rot2, tr2xyt, transl2, trot2
 
 @doc """
     SO2(θ; unit = :rad)
@@ -70,3 +72,18 @@ Pure translation in the plane.
 Trans(::Type{P}, x::Real, y::Real) where {P<:SE2} = P(x, y)
 Trans(::Type{P}, t::Union{AbstractVector{<:Real},Tuple{Vararg{Real}}}) where {P<:SE2} =
   P(transl2(t), unchecked)
+
+"""
+    angle(X; unit = :rad)
+
+Rotation angle of an `SO2` or `SE2`, in (-π, π].
+"""
+Base.angle(X::Union{SO2,SE2}; unit::Symbol = :rad) =
+  _fromrad(atan(X.A[2, 1], X.A[1, 1]), unit)
+
+"""
+    xyt(X::SE2; unit = :rad)
+
+Configuration vector `[x, y, θ]` of a pose, with `θ` in (-π, π]. `SE2(xyt(X))` recovers `X`.
+"""
+xyt(X::SE2; unit::Symbol = :rad) = tr2xyt(X.A; unit)

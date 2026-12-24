@@ -77,3 +77,15 @@ end
   @test Rot(SE2{Float32}, 1) isa SE2{Float32}
   @test_throws DimensionMismatch Trans(SE2, [1, 2, 3])
 end
+
+@testset "angle and xyt" begin
+  @test angle(SO2(0.3)) ≈ angle(SE2(1, 2, 0.3)) ≈ 0.3
+  @test angle(SO2(-30; unit = :deg); unit = :deg) ≈ -30
+  @test angle(SO2(π)) ≈ π
+  @test angle(SO2(3π / 2)) ≈ -π / 2
+  @test angle(SE2(-0.3, 4, -2.9); unit = :deg) ≈ -166.15776058793872
+  @test xyt(SE2(1, 2, 0.3)) ≈ [1, 2, 0.3]
+  @test xyt(SE2(1, 2, 30; unit = :deg); unit = :deg) ≈ [1, 2, 30]
+  @test SE2(xyt(SE2(1, 2, -3))) ≈ SE2(1, 2, -3)
+  @test_throws ArgumentError angle(SO2(1); unit = :grad)
+end
