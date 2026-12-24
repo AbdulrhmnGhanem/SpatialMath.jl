@@ -421,3 +421,17 @@ end
     @test all(≈(steps[1]), steps)
   end
 end
+
+@testset "Cartesian trajectory" begin
+  X, Y = SE3(1, 2, 3), SE3(4, 5, 9) * Rx(SE3, 1.2)
+  path = ctraj(X, Y, 7)
+  @test path isa Vector{SE3{Float64}}
+  @test length(path) == 7
+  @test path[1] ≈ X && path[end] ≈ Y
+  @test path[4] ≈ interp(X, Y, 0.5)
+  s = [(translation(Z)[1] - 1) / 3 for Z in path]
+  @test s ≈ [0, 1, 4, 8, 12, 15, 16] / 16
+  @test ctraj(X, Y, [0, 0.3, 1]) == interp.(X, Y, [0, 0.3, 1])
+  @test_throws ArgumentError ctraj(X, Y, 1)
+  @test_throws DomainError ctraj(X, Y, [0, 2])
+end

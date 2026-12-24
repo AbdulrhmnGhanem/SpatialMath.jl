@@ -526,3 +526,27 @@ Interpolate between the orientations or poses `X` and `Y`, or the identity and `
 from 0 to 1. The rotation is about a fixed axis, the shorter way around if `shortest` is
 set, and the translation is linear. `interp.(X, Y, range(0, 1, n))` gives `n` steps.
 """ interp(::SE3, ::SE3, ::Real)
+
+export ctraj
+
+"""
+    ctraj(X, Y, n)
+    ctraj(X, Y, s)
+
+Cartesian trajectory from the pose `X` to `Y`, as a vector of poses. The first form has `n`
+points at equal time steps, and its speed has a trapezoidal profile: it rises, is constant
+and falls for a third of the time each. In the second form `s` is a vector with the
+fraction of the path, from 0 to 1, at each point.
+"""
+function ctraj(X::SE3, Y::SE3, n::Integer)
+  n ≥ 2 || throw(ArgumentError("a trajectory needs at least 2 points, got $n"))
+  return ctraj(X, Y, _trapezoidal.(range(0, 1, n)))
+end
+ctraj(X::SE3, Y::SE3, s::AbstractVector{<:Real}) = interp.(X, Y, s)
+
+"Distance travelled at time `τ` from 0 to 1, with a trapezoidal speed profile."
+function _trapezoidal(τ::Real)
+  3τ ≤ 1 && return 9 * τ^2 / 4
+  3τ ≥ 2 && return 1 - 9 * (1 - τ)^2 / 4
+  return (6τ - 1) / 4
+end
