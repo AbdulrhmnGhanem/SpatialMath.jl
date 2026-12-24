@@ -222,3 +222,12 @@ end
   rate = (vec(momentum(h)) - vec(momentum(-h))) / 2h
   @test rate ≈ vec(I1 * A + V1 × (I1 * V1)) rtol = 1e-7
 end
+
+@testset "element types of spatial algebra" for T in (Float32, BigFloat)
+  X, V, J = SE3{T}(T1), SpatialVelocity{T}(V1), SpatialInertia{T}(I1)
+  F = @inferred J * SpatialAcceleration{T}(SpatialAcceleration(S2)) + V × (J * V)
+  @test F isa SpatialForce{T}
+  @test X * V isa SpatialVelocity{T}
+  @test X * J isa SpatialInertia{T}
+  @test dot(X * F, X * V) isa T
+end
