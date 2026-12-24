@@ -170,3 +170,83 @@ end
 _checkskew(Ω) =
   isskew(Ω; tol = _lie_tol(float(eltype(Ω)), 20)) ||
   throw(DomainError(Ω, "not a skew-symmetric matrix"))
+
+export trlog
+
+"Rotation vector of a rotation matrix, with angle in [0, π]."
+@inline function _logso3(R0::SMatrix{3,3})
+  R = float.(R0)
+  T = eltype(R)
+  v = vex(R)              # sin(θ) * axis
+  c = (tr(R) - 1) / 2     # cos(θ)
+  if c ≥ 0
+    # θ / sin(θ), as a series near zero to keep derivatives finite
+    y = dot(v, v)
+    y < sqrt(eps(T)) && return v * (1 + y / 6 + 3 * y^2 / 40)
+    s = sqrt(y)
+    return v * (atan(s, c) / s)
+  end
+  # sin(θ) vanishes at π, so take the axis from the symmetric part instead:
+  # (R + R') / 2 - cos(θ) I = (1 - cos(θ)) * axis * axis'
+  k = argmax(SVector(R[1, 1], R[2, 2], R[3, 3]))
+  col = (R[:, k] + R[k, :]) / 2
+  u = normalize(SVector(ntuple(i -> i == k ? col[i] - c : col[i], Val(3))))
+  s = dot(u, v)
+  # The two axes ±u are equivalent at π: ignore the sign of rounding noise, so that the
+  # largest component of the result is positive there.
+  if s < -20 * eps(T)
+    u, s = -u, -s
+  end
+  return u * (convert(T, π) - atan(s, -c))
+end
+
+@inline function _logse3(R::SMatrix{3,3}, t::SVector{3})
+  w = _logso3(R)
+  wt = cross(w, t)
+  return vcat(t - wt / 2 + _logcoeff(dot(w, w)) * cross(w, wt), w)
+end
+
+function _checkSO3(R, tol)
+  isR(R; tol = _lie_tol(float(eltype(R)), tol)) ||
+    throw(DomainError(R, "not a valid rotation matrix"))
+  return nothing
+end
+
+function _checkbottom(T)
+  (iszero(T[4, 1]) && iszero(T[4, 2]) && iszero(T[4, 3]) && isone(T[4, 4])) ||
+    throw(DomainError(T, "not a homogeneous transform"))
+  return nothing
+end
+
+"""
+    trlog(T; check = true, twist = false, tol = 20)
+
+Matrix logarithm of a 3×3 rotation matrix or 4×4 homogeneous transform: a skew-symmetric
+or augmented skew-symmetric matrix, or its 3- or 6-vector if `twist` is set.
+
+The rotation angle is in [0, π] and is accurate over that whole range. At π (to within 20
+eps), where the axis is defined only up to sign, its largest component is positive.
+`check` tests that `T` is valid, to `tol` units of eps. Inverse of [`trexp`](@ref).
+"""
+@inline function trlog(
+  T::AbstractMatrix;
+  check::Bool = true,
+  twist::Bool = false,
+  tol::Real = 20,
+)
+  if size(T) == (3, 3)
+    R = _smat(Val(3), T)
+    check && _checkSO3(R, tol)
+    w = _logso3(R)
+    return twist ? w : skew(w)
+  elseif size(T) == (4, 4)
+    R, t = _split4(T)
+    if check
+      _checkbottom(T)
+      _checkSO3(R, tol)
+    end
+    ξ = _logse3(R, float.(t))
+    return twist ? ξ : skewa(ξ)
+  end
+  _throwsize(T)
+end

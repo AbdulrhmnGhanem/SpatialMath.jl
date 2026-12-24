@@ -159,4 +159,90 @@ end
   end
 end
 
+@testset "trlog" begin
+  @test trlog(I(3)) == zeros(3, 3)
+  @test trlog(I(3); twist = true) == zeros(3)
+  @test trlog(I(4)) == zeros(4, 4)
+  for (R, k) in ((Rx, 1), (Ry, 2), (Rz, 3))
+    w = [0.5 * (i == k) for i in 1:3]
+    @test trlog(R(0.5)) ≈ skew(w) atol = 1e-15
+    @test trlog(R(0.5); twist = true) ≈ w atol = 1e-15
+  end
+  R = rpy((0.1, 0.2, 0.3), :zyx)
+  @test trlog(R) ≈ log(R) atol = 1e-14
+  T = hom(R, [1, 2, 3])
+  @test trlog(T) ≈ log(T) atol = 1e-14
+  @test trlog(hom(I(3), [1, 2, 3]); twist = true) == [1, 2, 3, 0, 0, 0]
+
+  # Python reference
+  T1 = SA[
+    -0.6127484352439201 0.18849717789168646 -0.7674686762552576 -4.0
+    0.4577367437253077 -0.7069973730606081 -0.5391027619379737 5.0
+    -0.644217687237691 -0.681632986593423 0.34692944965489897 0.5
+    0.0 0.0 0.0 1.0
+  ]
+  logT1 = SA[
+    5.78082935823426, 5.081506987338815, 5.715093919051908,
+    -1.2909644306438757, -1.116343170355581, 2.438631550981116,
+  ]
+  @test trlog(T1; twist = true) ≈ logT1 atol = 1e-13
+  @test trlog(T1[1:3, 1:3]; twist = true) ≈ logT1[4:6] atol = 1e-13
+  @test trlog(T1) ≈ skewa(logT1) atol = 1e-13
+
+  # Accuracy at all angles. The input is the correctly rounded exponential.
+  for u in AXES, θ in ANGLES
+    ξ = vcat(SA[1.0, -2, 0.5], u * θ)
+    T = SMatrix{4,4,Float64}(trexp(big.(ξ)))
+    @test maxerr(trlog(T; twist = true), ξ) < 1e-14
+    w = trlog(T[SA[1, 2, 3], SA[1, 2, 3]]; twist = true)
+    @test maxerr(w, u * θ) < 3e-15
+    θ < 0.1 && @test maxerr(w, u * θ) ≤ 1e-14 * θ
+    @test maxerr(trlog(trexp(big.(ξ)); twist = true), ξ) < 1e-60
+  end
+
+  # exactly π: the axis is defined up to sign, largest component positive
+  for u in AXES
+    R = 2 * u * u' - I
+    w = trlog(R; twist = true)
+    @test norm(w) ≈ π atol = 1e-15
+    @test w[argmax(abs.(w))] > 0
+    @test min(maxerr(w, u * π), maxerr(w, -u * π)) < 3e-15
+    @test maxerr(trexp(w), R) < 4e-15
+    T = trexp(vcat(SA[1.0, 2, 3], w))
+    @test maxerr(trexp(trlog(T)), T) < 1e-14
+  end
+  @test trlog(Rx(-π); twist = true) ≈ [π, 0, 0] atol = 1e-15
+  # tiny angles survive, which they do not in the Python version
+  for θ in (1e-7, 1e-8, 1e-9, 1e-15), (k, R) in enumerate((Rx, Ry, Rz))
+    @test trlog(R(θ); twist = true) ≈ [θ * (i == k) for i in 1:3] rtol = 1e-15
+  end
+  @test trlog([-1 0 0; 0 -1 0; 0 0 1]; twist = true) == [0, 0, π]
+
+  @test_throws DomainError trlog(ones(3, 3))
+  @test_throws DomainError trlog(R * 1.0001)
+  @test_throws DomainError trlog([R ones(3); 0 0 1 1])
+  @test trlog(R * (1 + 1e-9); check = false) ≈ trlog(R) atol = 1e-8
+  @test_throws DimensionMismatch trlog(zeros(2, 2))
+  @test trlog(rodrigues(SA[0.1f0, 0.2f0, 0.3f0])) isa SMatrix{3,3,Float32}
+
+  # log ∘ exp has the identity as derivative, including at zero
+  for ξ in (zeros(6), [1, 2, 3, 1e-9, 0, 0], [1, 2, 3, 1e-4, 0, 1e-4],
+      [1, 2, 3, 0.5, 0.6, -0.7], [1, 2, 3, 2, 1, -1.5], [1, 2, 3, 0, 0, π]), k in 1:6
+    d = [Float64(i == k) for i in 1:6]
+    @test maxerr(last(jvp(x -> trlog(trexp(x); check = false, twist = true), ξ, d)), d) <
+          2e-14
+  end
+
+  T = trexp(SA[1.0, 2, 3, 0.1, 0.2, 0.3])
+  f(T) = trlog(T; twist = true)
+  g(T) = trlog(T)
+  @test (@inferred f(T)) isa SVector{6,Float64}
+  @test (@inferred g(T)) isa SMatrix{4,4,Float64}
+  allocs(f, x) = @allocated f(x)
+  for h in (f, g, trexp ∘ f)
+    allocs(h, T)
+    @test allocs(h, T) == 0
+  end
+end
+
 end # module
