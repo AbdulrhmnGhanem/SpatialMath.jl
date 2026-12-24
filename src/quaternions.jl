@@ -172,4 +172,24 @@ function qpow(q, n::Integer)
   return r
 end
 
+export qvmul
+
+"""
+    qvmul(q, v)
+
+Rotate the 3-vector `v` by the unit quaternion `q`.
+"""
+function qvmul(q, v)
+  s, x, y, z = _quat(q)
+  vx, vy, vz = _svec(Val(3), v)
+  tx = 2 * (y * vz - z * vy)
+  ty = 2 * (z * vx - x * vz)
+  tz = 2 * (x * vy - y * vx)
+  return SA[
+    vx+s*tx+(y*tz-z*ty),
+    vy+s*ty+(z*tx-x*tz),
+    vz+s*tz+(x*ty-y*tx),
+  ]
+end
+
 end # module

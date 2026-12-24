@@ -88,3 +88,10 @@ end
   @test qqmul(qpow(_QTEST_A, -3), qpow(_QTEST_A, 3)) ≈ qeye()
   @test_throws MethodError qpow(q, 0.5)
 end
+
+@testset "qvmul" begin
+  @test qvmul([0, 1, 0, 0], [0, 0, 1]) === SA[0, 0, -1]
+  @test qvmul(_QTEST_A, [0.3, -0.2, 0.5]) ≈ SA[0.14, 0.6, -0.02]
+  v = SA[0.3, -0.2, 0.5]
+  @test qpure(qvmul(_QTEST_A, v)) ≈ qqmul(qqmul(_QTEST_A, qpure(v)), qconj(_QTEST_A))
+end
