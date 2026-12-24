@@ -194,3 +194,66 @@ end
   @test side(z, line([1, 0, 0], [1, 0, 0])) == 0
   @test side(z, line([1, 0, 0], [0, 0, 1])) == 0
 end
+
+@testset "intersecting lines" begin
+  L1, L2 = line([4, 5, 6], [1, 2, 3]), line([5, 5, 6], [1, 2, 3])
+  @test !intersects(L1, L2)
+  @test !intersects(L1, L1)
+  @test intersects(line([4, 5, 6], [0, 0, 1]), line([5, 5, 6], [1, 0, 0]))
+  for s in (1, 1e-8, 1e8)
+    l = line([0, 0, 0], [s, 0, 0])
+    @test intersects(l, line([0, 0, 0], [0, s, 0]))
+    @test !intersects(l, line([0, 0, 1e-7], [0, s, 0]))
+  end
+  @test intersects(
+    line([0, 0, 0], [1e8, 0, 0]), line([0, 0, 1e-8], [0, 1e8, 0]); tol = 1e9,
+  )
+  # Directions of unequal length, for which the reciprocal product of upstream is nonzero.
+  @test intersects(line([1, 2, 3], [1, 0, 0]), line([1, 2, 3], [0, 5, 1]))
+
+  for (p, w1, w2) in (
+      ([0, 0, 0], [1, 0, 0], [0, 1, 0]),
+      ([1, 2, 3], [1, 0, 0], [1, 1, 0]),
+      ([-3, 1, 2], [1, 2, 3], [-2, 1, 1]),
+    ),
+    (s1, s2) in ((1, 1), (2, 5), (-2, 0.25), (1e-8, 1e-8), (1e-8, 1e8))
+
+    L1, L2 = line(p + 2w1, s1 * w1), line(p - 3w2, s2 * w2)
+    @test intersection(L1, L2) ≈ p atol = 1e-12
+    @test intersection(L2, L1) ≈ p atol = 1e-12
+  end
+  x = line([0, 0, 0], [1, 0, 0])
+  for L in (line([0, 1, 0], [1, 0, 0]), line([2, 0, 0], [-2, 0, 0]), line([0, 0, 1], [0, 1, 0]))
+    @test intersection(x, L) === nothing
+    @test intersection(L, x) === nothing
+  end
+end
+
+@testset "commonperp" begin
+  L1, L2 = line([4, 5, 6], [0, 0, 1]), line([6, 5, 6], [0, 1, 0])
+  @test distance(L1, L2) == 2
+  L = commonperp(L1, L2)
+  @test intersects(L, L1)
+  @test intersects(L, L2)
+  @test commonperp(L1, L1) === nothing
+
+  for (s1, s2) in ((1, 1), (1e-8, 1e-8), (-1e-8, 1e8))
+    l1, l2 = line([1, 2, 3], [s1, 0, 0]), line([0, 2, 4], [s2, s2, 0])
+    L = commonperp(l1, l2)
+    @test pp(L) ≈ [0, 2, 0] atol = 1e-12
+    @test abs(uw(L)[3]) ≈ 1
+    @test intersects(L, l1)
+    @test intersects(L, l2)
+    p, d = closest_to_line(l1, l2)
+    @test p ≈ [0, 2, 3] atol = 1e-12
+    @test d ≈ 1
+  end
+
+  # Reference value from spatialmath-python.
+  a, b = line([1, 2, 3], [0.5, -1, 2]), line([-2, 0.5, 1], [1, 3, -0.7])
+  @test vec(commonperp(a, b)) ≈ [
+    -1.3240413459703093, -0.1543744095054159, -2.6618557085219647,
+    -0.7141812988278554, 0.3166652928765019, 0.3368779711452148,
+  ]
+  @test issameline(commonperp(a, b), commonperp(b, a); tol = 100)
+end

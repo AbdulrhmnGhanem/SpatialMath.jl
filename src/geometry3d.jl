@@ -4,7 +4,7 @@
 # the line. Many texts use p × w instead, which is the negative.
 
 import Base: contains
-import .Geometry2D: distance, from_points
+import .Geometry2D: distance, from_points, intersects
 
 export Line3
 export uw, pp, ppd, point, lam
@@ -12,6 +12,7 @@ export from_points, from_point_direction
 export issameline, isparallel
 export distance, closest_to_point, closest_to_line
 export side
+export intersects, intersection, commonperp
 
 """
     Line3(v, w; check = true)
@@ -245,3 +246,37 @@ Reciprocal product of two lines: [`side`](@ref) for unit direction vectors. Its 
 the distance between the lines times the sine of the angle between them.
 """
 Base.:*(L1::Line3, L2::Line3) = side(L1, L2) / (_length(L1.w) * _length(L2.w))
+
+"""
+    intersects(L1::Line3, L2::Line3; tol = 20)
+
+Test whether two lines meet at a single point, so `false` for parallel or identical lines.
+The tolerance, in units of `eps`, applies to `L1 * L2` relative to the distance of the lines
+from the origin if that is larger than 1.
+"""
+function intersects(L1::Line3, L2::Line3; tol::Real = 20)
+  isparallel(L1, L2; tol) && return false
+  T = promote_type(eltype(L1), eltype(L2))
+  return abs(L1 * L2) <= _slack3(tol, T, ppd(L1), ppd(L2))
+end
+
+"""
+    intersection(L1::Line3, L2::Line3; tol = 20)
+
+Point where two lines meet, or `nothing` if they do not, see [`intersects`](@ref).
+"""
+function intersection(L1::Line3, L2::Line3; tol::Real = 20)
+  return intersects(L1, L2; tol) ? closest_to_line(L1, L2; tol).p : nothing
+end
+
+"""
+    commonperp(L1::Line3, L2::Line3; tol = 20)
+
+Line that meets both lines at right angles, with direction `w1 × w2`, or `nothing` if they
+are parallel.
+"""
+function commonperp(L1::Line3, L2::Line3; tol::Real = 20)
+  isparallel(L1, L2; tol) && return nothing
+  p = closest_to_line(L1, L2; tol).p
+  return from_point_direction(Line3, p, cross(uw(L1), uw(L2)))
+end
