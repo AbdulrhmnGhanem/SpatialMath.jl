@@ -3,4 +3,89 @@ Numerical helpers: Jacobians, Hessians, Gaussians, formatting.
 """
 module Numeric
 
+using StaticArrays: SMatrix, SVector, StaticVector, setindex
+
+using ..TransformsND: _smat, t2r, tr2rt, vex
+
+export numjac
+
+"""
+    numjac(f, x; dx = nothing, SO = 0, SE = 0)
+
+Numerical Jacobian of `f` at the vector (or number) `x`, with one column per element of `x`.
+A matrix returned by `f` is flattened column by column.
+
+If `f` returns an SO(N) matrix `R`, set `SO = N` to express each derivative as the angular
+velocity `vex(Ṙ * R')`. If it returns an SE(N) matrix, set `SE = N` to get the derivative of
+the translation stacked on that angular velocity.
+
+Central differences are used. The default step for each element is `cbrt(eps) * max(1, |xᵢ|)`,
+which balances the truncation error of order `dx^2` against the rounding error of order
+`eps / dx`. Set `dx` to use the same step for all elements.
+
+# Examples
+
+```jldoctest
+julia> using SpatialMath.Numeric
+
+julia> round.(numjac(x -> [x[1] * x[2], x[1]^2], [2.0, 3.0]); digits = 6)
+2×2 Matrix{Float64}:
+ 3.0  2.0
+ 4.0  0.0
+```
+"""
+function numjac(f, x; dx = nothing, SO::Integer = 0, SE::Integer = 0)
+  SO in (0, 2, 3) || throw(ArgumentError("SO must be 2 or 3, got $SO"))
+  SE in (0, 2, 3) || throw(ArgumentError("SE must be 2 or 3, got $SE"))
+  SO == 0 || SE == 0 || throw(ArgumentError("SO and SE cannot be used together"))
+
+  p = _point(x)
+  SO == 2 && return _numjac_so(f, p, dx, Val(2))
+  SO == 3 && return _numjac_so(f, p, dx, Val(3))
+  SE == 2 && return _numjac_se(f, p, dx, Val(3))
+  SE == 3 && return _numjac_se(f, p, dx, Val(4))
+  return _hcat(i -> _flat(_central(f, p, i, dx)), p)
+end
+numjac(f, x::Number; kwargs...) = numjac(v -> f(v[1]), SVector(x); kwargs...)
+
+function _numjac_so(f, x, dx, n::Val)
+  R = _smat(n, f(x))
+  return _hcat(i -> vex(_smat(n, _central(f, x, i, dx)) * R'), x)
+end
+
+function _numjac_se(f, x, dx, n::Val)
+  R = t2r(_smat(n, f(x)))
+  return _hcat(x) do i
+    Ṙ, ṫ = tr2rt(_smat(n, _central(f, x, i, dx)))
+    return vcat(ṫ, vex(Ṙ * R'))
+  end
+end
+
+# Derivative of `f` with respect to element `i` of `x`, by central difference
+function _central(f, x, i, dx)
+  h = _step(dx, x[i])
+  hi, lo = x[i] + h, x[i] - h
+  # Divide by the step actually taken after rounding.
+  return (f(_replace(x, i, hi)) - f(_replace(x, i, lo))) / (hi - lo)
+end
+
+_step(::Nothing, x) = cbrt(eps(typeof(x))) * max(abs(x), one(x))
+_step(dx, x) = dx
+
+_point(x::Tuple) = float(SVector(promote(x...)))
+_point(x) = float(x)
+
+_replace(x::StaticVector, i, xi) = setindex(x, xi, i)
+function _replace(x, i, xi)
+  y = collect(x)
+  y[i] = xi
+  return y
+end
+
+_flat(y::Number) = SVector(y)
+_flat(y) = vec(y)
+
+_hcat(col, ::StaticVector{N}) where {N} = hcat(ntuple(col, Val(N))...)
+_hcat(col, x) = stack(col, eachindex(x))
+
 end # module
