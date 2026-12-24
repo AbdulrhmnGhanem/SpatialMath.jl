@@ -578,13 +578,15 @@ from_two_vectors(::Type{Q}, args...; kwargs...) where {Q<:UnitQuaternion} =
   Q(UnitQuaternion(from_two_vectors(SO3, args...; kwargs...)))
 
 """
-    strline(q::AbstractQuaternion; fmt = "% .4f")
+    strline(q::AbstractQuaternion; label = "", fmt = "% .4f")
 
 Compact string for a quaternion, such as `" 1.0000 <  0.0000,  0.0000,  0.0000 >"`, with
 double brackets for a unit quaternion. `fmt` is the `Printf` format of each element.
 """
-strline(q::AbstractQuaternion; kwargs...) =
-  Quaternions.q2str(vec(q); delim = _delim(q), kwargs...)
+function strline(q::AbstractQuaternion; label::AbstractString = "", kwargs...)
+  s = Quaternions.q2str(vec(q); delim = _delim(q), kwargs...)
+  return isempty(label) ? s : "$label: $s"
+end
 
 """
     printline([io = stdout], q::AbstractQuaternion; kwargs...)

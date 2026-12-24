@@ -144,6 +144,17 @@ function Base.show(io::IO, ::MIME"text/plain", S::AbstractTwist)
   return ω isa Real ? print(io, " ω = ", ω) : print(io, " ω = [", join(ω, ", "), "]")
 end
 
+"""
+    strline(S::AbstractTwist; kwargs...)
+    printline([io = stdout], S::AbstractTwist; kwargs...)
+
+Compact single-line string for the pose `exp(S)` of a twist, and print it. The options are
+those for the pose.
+"""
+strline(S::AbstractTwist; kwargs...) = strline(exp(S); kwargs...)
+printline(io::IO, S::AbstractTwist; kwargs...) = println(io, strline(S; kwargs...))
+printline(S::AbstractTwist; kwargs...) = printline(stdout, S; kwargs...)
+
 export unit_revolute, unit_prismatic
 
 """

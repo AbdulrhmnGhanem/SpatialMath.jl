@@ -189,3 +189,18 @@ end
 @testset "Ad and ad of $(nameof(typeof(X)))" for X in (rand(_RNG, SE2), rand(_RNG, SO3), _X3)
   @test exp(Matrix(ad(X))) ≈ Ad(X)
 end
+
+@testset "strline of $(nameof(typeof(X)))" for X in (
+  SO2(0.3),
+  SE2(1, 2, 0.3),
+  SO3(_X3),
+  _X3,
+  Quaternion(1, 2, 3, 4),
+  UnitQuaternion(_X3),
+  Twist2([1, 2, 0.3]),
+  Twist3(_X3),
+)
+  @test startswith(strline(X; label = "A"), "A: ")
+  @test occursin(r"\.\d{6}\b", strline(X; fmt = "%.6f"))
+  @test sprint(io -> printline(io, X; fmt = "%.6f")) == strline(X; fmt = "%.6f") * "\n"
+end
