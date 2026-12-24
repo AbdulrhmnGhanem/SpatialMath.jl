@@ -341,3 +341,19 @@ end
   @test SO3(inv(u)) ≈ inv(SO3(u))
   @test SO3(u / v) ≈ SO3(u) / SO3(v)
 end
+
+@testset "unit quaternions about an axis" begin
+  for (R, rot) in ((Rx, rotx), (Ry, roty), (Rz, rotz)), θ in (-π / 2, 0, 0.3, π / 2, π, 4.5)
+    @test rotation(R(UnitQuaternion, θ)) ≈ rot(θ)
+    @test R(UnitQuaternion, rad2deg(θ); unit = :deg) ≈ R(UnitQuaternion, θ)
+  end
+  for (R, q) in zip((Rx, Ry, Rz), HALFPI)
+    @test vec(R(UnitQuaternion, 90; unit = :deg)) ≈ q / sqrt(2)
+    @test vec(R(UnitQuaternion, -90; unit = :deg)) ≈ [1, -q[2], -q[3], -q[4]] / sqrt(2)
+  end
+  @test vec(Rx(UnitQuaternion, 180; unit = :deg)) == [0, 1, 0, 0]
+  @test Rx(UnitQuaternion, 1.0f0) isa UnitQuaternion{Float32}
+  @test Rx(UnitQuaternion{Float32}, 1.0) isa UnitQuaternion{Float32}
+  @test Rx.(UnitQuaternion, [0.1, 0.2]) isa Vector{UnitQuaternion{Float64}}
+  @test_throws ArgumentError Rx(UnitQuaternion, 1; unit = :turn)
+end

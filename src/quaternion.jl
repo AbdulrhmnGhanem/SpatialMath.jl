@@ -333,3 +333,34 @@ Pose with the same rotation as `q` and translation `t`.
 """
 SE3(q::UnitQuaternion) = SE3(r2t(rotation(q)), unchecked)
 SE3(q::UnitQuaternion, t) = SE3(rt2tr(rotation(q), t), unchecked)
+
+"""
+    Rx(UnitQuaternion, θ; unit = :rad)
+
+Unit quaternion of a rotation by `θ` about the x-axis. The scalar part is `cos(θ/2)`, which
+is negative for angles between π and 3π.
+"""
+function Rx(::Type{Q}, θ::Real; unit::Symbol = :rad) where {Q<:UnitQuaternion}
+  s, c = Transforms3D._sincos(θ / 2, unit)
+  return Q(UnitQuaternion(SA[c, s, zero(s), zero(s)], unchecked))
+end
+
+"""
+    Ry(UnitQuaternion, θ; unit = :rad)
+
+Unit quaternion of a rotation by `θ` about the y-axis, see [`Rx`](@ref).
+"""
+function Ry(::Type{Q}, θ::Real; unit::Symbol = :rad) where {Q<:UnitQuaternion}
+  s, c = Transforms3D._sincos(θ / 2, unit)
+  return Q(UnitQuaternion(SA[c, zero(s), s, zero(s)], unchecked))
+end
+
+"""
+    Rz(UnitQuaternion, θ; unit = :rad)
+
+Unit quaternion of a rotation by `θ` about the z-axis, see [`Rx`](@ref).
+"""
+function Rz(::Type{Q}, θ::Real; unit::Symbol = :rad) where {Q<:UnitQuaternion}
+  s, c = Transforms3D._sincos(θ / 2, unit)
+  return Q(UnitQuaternion(SA[c, zero(s), zero(s), s], unchecked))
+end
