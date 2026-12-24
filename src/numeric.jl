@@ -212,7 +212,7 @@ Gaussian density with mean `μ` and variance `var` at `x`, a number or a collect
 """
 function gauss1d(μ, var, x)
   var > 0 || throw(DomainError(var, "variance must be positive"))
-  return @. exp(-(x - μ)^2 / (2 * var)) / sqrt(2 * π * var)
+  return @. exp(-(x - μ)^2 / (2 * var)) / sqrt(2 * (π * var))
 end
 
 """
@@ -228,7 +228,7 @@ function gauss2d(μ, P::AbstractMatrix, X, Y)
   (C[1, 1] > 0 && det(C) > 0) ||
     throw(DomainError(P, "covariance must be positive definite"))
   W = inv(C)
-  k = 1 / (2 * π * sqrt(det(C)))
+  k = 1 / (2 * (π * sqrt(det(C))))
   density(x, y) = k * exp(-(W[1, 1] * x^2 + (W[1, 2] + W[2, 1]) * x * y + W[2, 2] * y^2) / 2)
   return density.(X .- μ[1], Y .- μ[2])
 end
