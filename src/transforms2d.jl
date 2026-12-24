@@ -18,6 +18,9 @@ export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, t
 _tolscale(::Type) = 1
 _tolscale(::Type{T}) where {T<:AbstractFloat} = max(1, Float64(eps(T) / eps(Float64)))
 
+# Dual and symbolic numbers cannot be validated by comparison, so only check plain numbers.
+_checkable(::Type{T}) where {T} = T <: Union{AbstractFloat,Integer,Rational}
+
 function _checkunit(unit::Symbol)
   unit === :rad || unit === :deg ||
     throw(ArgumentError("unit must be :rad or :deg, got :$unit"))
@@ -200,10 +203,12 @@ end
 Exponential of an element of so(2) or se(2). `S` is a 2×2 skew-symmetric matrix, a scalar
 or a 1-vector for so(2), or a 3×3 augmented skew-symmetric matrix or a twist `[vx, vy, ω]`
 for se(2). With `θ`, `S` must be a unit twist and the result is the motion by `θ` along it.
-`check` tests that a matrix `S` has the right structure.
+`check` tests that a matrix `S` of plain (not dual or symbolic) numbers has the right
+structure.
 """
 function trexp2(S::AbstractMatrix, θ::Union{Real,Nothing} = nothing; check::Bool = true)
   tol = 20 * _tolscale(eltype(S))
+  check &= _checkable(eltype(S))
   if size(S) == (2, 2)
     check && !isskew(S; tol) && throw(DomainError(S, "not an so(2) matrix"))
     return trexp2(vex(S), θ)
@@ -244,7 +249,7 @@ end
 
 Logarithm of an SO(2) or SE(2) matrix, with the angle in (-π, π]. Returns the so(2) or
 se(2) matrix or, if `twist` is set, the angle `θ` or the twist `[vx, vy, θ]`. `check` tests
-that `T` is valid to within `tol`.
+that `T` is valid to within `tol`, for plain (not dual or symbolic) numbers.
 """
 Base.@constprop :aggressive @inline function trlog2(
   T::AbstractMatrix;
@@ -261,6 +266,7 @@ _hat(S::SVector{3}) = skewa(S)
 
 "Angle or twist whose exponential is `T`."
 function _log2(T, check, tol)
+  check &= _checkable(eltype(T))
   if size(T) == (2, 2)
     check && !isrot2(T; check, tol) && throw(DomainError(T, "not an SO(2) matrix"))
     return _angle(T)
