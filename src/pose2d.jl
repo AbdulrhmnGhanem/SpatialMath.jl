@@ -1,6 +1,6 @@
 # 2D poses: SO2 and SE2. Composition, inverses and points are in pose_common.jl.
 
-using .Transforms2D: rot2
+using .Transforms2D: rot2, transl2, trot2
 
 @doc """
     SO2(θ; unit = :rad)
@@ -10,3 +10,27 @@ Orientation in 2D from an angle, or the rotational part of a pose. A 2×2 rotati
 accepted too, and validated unless `check = false`.
 """ SO2(::Real)
 (::Type{P})(θ::Real; unit::Symbol = :rad) where {P<:SO2} = P(rot2(θ; unit), unchecked)
+
+@doc """
+    SE2(x, y)
+    SE2(x, y, θ; unit = :rad)
+    SE2(v; unit = :rad)
+    SE2(R::SO2, t = (0, 0))
+
+Pose in 2D from a translation, a translation and an angle, a vector or tuple `v` holding
+`(x, y)` or `(x, y, θ)`, or an orientation and a translation `t`. A 3×3 homogeneous
+transform is accepted too, and validated unless `check = false`.
+
+For a pure rotation use [`Rot`](@ref)`(SE2, θ)`.
+""" SE2(::Real, ::Real)
+(::Type{P})(x::Real, y::Real) where {P<:SE2} = P(transl2(x, y), unchecked)
+(::Type{P})(x::Real, y::Real, θ::Real; unit::Symbol = :rad) where {P<:SE2} =
+  P(trot2(θ; unit, t = (x, y)), unchecked)
+function (::Type{P})(
+  v::Union{AbstractVector{<:Real},Tuple{Vararg{Real}}};
+  unit::Symbol = :rad,
+) where {P<:SE2}
+  length(v) == 2 && return P(v[1], v[2])
+  length(v) == 3 && return P(v[1], v[2], v[3]; unit)
+  throw(DimensionMismatch("expected (x, y) or (x, y, θ), got $(length(v)) elements"))
+end

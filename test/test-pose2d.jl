@@ -23,3 +23,35 @@ near(A, B) = isapprox(A, B; atol = 1e-12)
   @test_throws DomainError SO2([1 0; 0 2])
   @test_throws DimensionMismatch SO2([1 0 0; 0 1 0; 0 0 1])
 end
+
+@testset "SE2 from numbers" begin
+  A = [1 0 2; 0 1 3; 0 0 1]
+  B = [0 -1 2; 1 0 3; 0 0 1]
+  @test matrix(SE2(2, 3)) == matrix(SE2([2, 3])) == matrix(SE2((2, 3))) == A
+  @test matrix(SE2(2, 3, π / 2)) ≈ matrix(SE2([2, 3, π / 2])) ≈ B
+  @test matrix(SE2(2, 3, 90; unit = :deg)) ≈ matrix(SE2((2, 3, 90); unit = :deg)) ≈ B
+  @test SE2(transl2(1, 2) * trot2(0.3)) ≈ SE2(1, 2, 0.3)
+  @test SE2(SE2(1, 2, 0.3)) == SE2(1, 2, 0.3)
+  @test SE2(2, 3) isa SE2{Float64}
+  @test SE2{Float32}(1, 2, 0.3) isa SE2{Float32}
+  @test SE2{Float32}([1, 2]) isa SE2{Float32}
+  @test SE2(1, 2, big"0.3") isa SE2{BigFloat}
+  @test SE2.([1, 2], 0, 0.5) == [SE2(1, 0, 0.5), SE2(2, 0, 0.5)]
+  @test_throws DimensionMismatch SE2([1])
+  @test_throws DimensionMismatch SE2([1, 2, 3, 4])
+  @test_throws ArgumentError SE2(1, 2, 3; unit = :grad)
+  @test_throws DomainError SE2([1 0 0; 0 1 0; 0 0 2])
+end
+
+# The GOLD_ values come from spatialmath-python.
+const GOLD_XY = [
+  -0.5885011172553457 0.8084964038195902 -1.3063234051361108
+  -0.8084964038195902 -0.5885011172553457 0.8661034429666468
+  0 0 1
+]
+@testset "SE2 products against Python" begin
+  X, Y = SE2(1.5, -2, 0.7), SE2(-0.3, 4, -2.9)
+  @test matrix(X * Y) ≈ GOLD_XY
+  @test near(matrix(X * inv(X)), I)
+  @test near(matrix(X^-2 * X^2), I)
+end
