@@ -445,3 +445,16 @@ end
   @test_throws DomainError intersect_volume(L, [-Inf, 0, 0, 1, 0, 1])
   @test_throws DimensionMismatch intersect_volume(L, [0, 1])
 end
+
+@testset "Transformed plane" begin
+  R = SpatialMath.Transforms3D.rpy2r(0.3, -0.8, 2.1)
+  X = SE3(SpatialMath.rt2tr(R, [1.5, -2, 0.7]))
+  π1 = Plane3(1, 2, -3, 4)
+  for p in ([1, 2, 3], [-4, 0, 0], [0, -2, 0])
+    @test contains(X * π1, X * p)
+    @test contains(SO3(R) * π1, R * p)
+  end
+  @test inv(X) * (X * π1) ≈ π1
+  L = line([1, 2, 3], [0.5, -1, 2])
+  @test intersect_plane(X * L, X * π1).p ≈ X * intersect_plane(L, π1).p
+end

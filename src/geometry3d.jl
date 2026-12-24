@@ -534,3 +534,16 @@ function intersect_volume(L::Line3, bounds; tol::Real = 20)
   end
   return (; p = (q + u * lo, q + u * hi), lam = (λ0 + lo, λ0 + hi))
 end
+
+"""
+    X * π
+
+Plane `π` moved by the pose `X`, an `SO3` or `SE3`: it contains `X * p` for every point `p` of
+`π`.
+"""
+Base.:*(X::SO3, π::Plane3) = Plane3(X.A * π.n, π.d, unchecked)
+function Base.:*(X::SE3, π::Plane3)
+  R, t = tr2rt(X.A)
+  n = R * π.n
+  return Plane3(n, π.d - dot(n, t), unchecked)
+end
