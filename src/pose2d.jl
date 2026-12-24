@@ -193,7 +193,6 @@ function lift3(X::SE2; z::Real = 0)
     unchecked,
   )
 end
-(::Type{P})(X::SE2; z::Real = 0) where {P<:SE3} = P(lift3(X; z).A, unchecked)
 
 "Uniform random number between the two limits in `range`."
 _uniform2(rng, ::Type{T}, (lo, hi)) where {T} = T(lo) + (T(hi) - T(lo)) * rand(rng, T)
