@@ -595,3 +595,12 @@ Print a quaternion on a single line. The options are those of [`strline`](@ref).
 """
 printline(io::IO, q::AbstractQuaternion; kwargs...) = println(io, strline(q; kwargs...))
 printline(q::AbstractQuaternion; kwargs...) = printline(stdout, q; kwargs...)
+
+"""
+    mean(qs::AbstractArray{<:UnitQuaternion}; tol = 20)
+
+Mean rotation of an array of unit quaternions, as for an array of `SO3`. The signs of the
+quaternions don't matter.
+"""
+Statistics.mean(qs::AbstractArray{<:UnitQuaternion}; tol::Real = 20) =
+  UnitQuaternion(Statistics.mean(map(SO3, qs); tol))

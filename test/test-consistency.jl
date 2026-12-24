@@ -204,3 +204,10 @@ end
   @test occursin(r"\.\d{6}\b", strline(X; fmt = "%.6f"))
   @test sprint(io -> printline(io, X; fmt = "%.6f")) == strline(X; fmt = "%.6f") * "\n"
 end
+
+@testset "mean of unit quaternions" begin
+  q = UnitQuaternion(_X3)
+  @test (@inferred mean([q, -q])) ≈ q
+  qs = [Rx(UnitQuaternion, 0.1) * q, -(Rx(UnitQuaternion, -0.1) * q), q]
+  @test mean(qs) ≈ q && SO3(mean(qs)) ≈ mean(SO3.(qs))
+end
