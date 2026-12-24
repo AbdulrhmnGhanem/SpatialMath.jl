@@ -48,4 +48,31 @@ using SpatialMath.Geometry2D
       @test area(e) ≈ π * r[1] * r[2] rtol = 1e-6
     end
   end
+
+  @testset "polynomial" begin
+    e = from_polynomial(Ellipse, [2, 3, 1, 0, 0, -1])
+    @test e.E ≈ [2 0.5; 0.5 3]
+    @test e.centre ≈ [0, 0]
+    e = Ellipse((1, 2); theta = 0.3, centre = (3, 4))
+    # Upstream's constant term is 18.54027627141741: it leaves out the -1.
+    @test polynomial(e) ≈ [
+      0.9345008555911293,
+      0.3154991444088706,
+      0.42348185504627645,
+      -7.300932553731881,
+      -3.7944387204097945,
+      17.54027627141741,
+    ]
+    @test from_polynomial(Ellipse, polynomial(e)) ≈ e
+    @test from_polynomial(Ellipse, 7 * polynomial(e)) ≈ e
+    @test from_polynomial(Ellipse, -polynomial(e)) ≈ e
+    @test from_polynomial(Ellipse, polynomial(e)[2:6] / polynomial(e)[1]) ≈ e
+
+    e = from_polynomial(Ellipse, [2, 3, 1, 1, -2, -1]; point = (1, 1))
+    @test e.E ≈ [0.359375 0.08984375; 0.08984375 0.5390625]
+    @test e.centre ≈ [-0.34782608695652184, 0.3913043478260871]
+    @test_throws DimensionMismatch from_polynomial(Ellipse, [1, 2, 3])
+    # x² + y² + 1 = 0 has no solution.
+    @test_throws DomainError from_polynomial(Ellipse, [1, 1, 0, 0, 0, 1])
+  end
 end

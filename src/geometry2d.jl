@@ -32,6 +32,8 @@ export Line2,
   vertices,
   transform,
   Ellipse,
+  from_polynomial,
+  polynomial,
   radii,
   theta
 
@@ -493,6 +495,29 @@ function Ellipse(radii; theta::Real = 0, centre = (0, 0), unit::Symbol = :rad)
   return Ellipse(SA[p*c^2+q*s^2 xy; xy p*s^2+q*c^2]; centre)
 end
 
+"""
+    from_polynomial(Ellipse, e; point = nothing)
+
+Ellipse `e[1]*x^2 + e[2]*y^2 + e[3]*x*y + e[4]*x + e[5]*y + e[6] = 0`. Given only 5
+coefficients, the first is taken to be one. If `point` is given the ellipse is scaled to
+pass through it and the constant term is ignored. Inverse of [`polynomial`](@ref).
+"""
+function from_polynomial(::Type{Ellipse}, e; point = nothing)
+  length(e) in (5, 6) ||
+    throw(DimensionMismatch("expected 5 or 6 coefficients, got $(length(e))"))
+  k = length(e) - 5
+  a = k == 0 ? one(e[1]) : e[1]
+  E = SA[a e[k+2]/2; e[k+2]/2 e[k+1]]
+  centre = -(E \ SA[e[k+3], e[k+4]]) / 2
+  s = if point === nothing
+    dot(centre, E, centre) - e[k+5]
+  else
+    d = _euclid(point) - centre
+    dot(d, E, d)
+  end
+  return Ellipse(E / s; centre)
+end
+
 Base.show(io::IO, e::Ellipse) = print(
   io,
   "Ellipse(radii=$(Tuple(radii(e))), centre=$(Tuple(e.centre)), theta=$(theta(e)))",
@@ -524,5 +549,17 @@ function theta(e::Ellipse; unit::Symbol = :rad)
 end
 
 area(e::Ellipse) = π / sqrt(det(e.E))
+
+"""
+    polynomial(e)
+
+Coefficients of `e₁x² + e₂y² + e₃xy + e₄x + e₅y + e₆ = 0`. Inverse of
+[`from_polynomial`](@ref).
+"""
+function polynomial(e::Ellipse)
+  g = -2 * (e.E * e.centre)
+  k = dot(e.centre, e.E, e.centre) - 1
+  return SVector(e.E[1, 1], e.E[2, 2], 2 * e.E[1, 2], g[1], g[2], k)
+end
 
 end  # module
