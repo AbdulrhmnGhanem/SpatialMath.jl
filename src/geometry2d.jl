@@ -562,4 +562,16 @@ function polynomial(e::Ellipse)
   return SVector(e.E[1, 1], e.E[2, 2], 2 * e.E[1, 2], g[1], g[2], k)
 end
 
+"""
+    contains(e::Ellipse, p; tol = 20)
+
+Test whether a point, or each column of a 2×N matrix, is inside or on the ellipse.
+"""
+function contains(e::Ellipse{T}, p; tol::Real = 20) where {T}
+  d = _euclid(p) - e.centre
+  return dot(d, e.E, d) ≤ 1 + tol * _eps(T)
+end
+contains(e::Ellipse, points::AbstractMatrix; tol::Real = 20) =
+  [contains(e, p; tol) for p in _columns(points)]
+
 end  # module

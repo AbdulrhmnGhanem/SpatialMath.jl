@@ -75,4 +75,15 @@ using SpatialMath.Geometry2D
     # x² + y² + 1 = 0 has no solution.
     @test_throws DomainError from_polynomial(Ellipse, [1, 1, 0, 0, 0, 1])
   end
+
+  @testset "contains" begin
+    e = Ellipse((1, 2))
+    @test all(p -> contains(e, p), ((0, 0), (1, 0), (-1, 0), (0, 2), (0, -2)))
+    @test !any(p -> contains(e, p), ((1.1, 0), (-1.1, 0), (0, 2.1), (0, -2.1)))
+    @test contains(e, [0 3; 0 3]) == [true, false]
+    e = Ellipse((1, 2); centre = (5, 5))
+    p = [5.0 0.0; 5.0 0.0]
+    @test contains(e, p) == [true, false]
+    @test p == [5 0; 5 0]
+  end
 end
