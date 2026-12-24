@@ -102,6 +102,7 @@ for P in (:Twist2, :Twist3)
     Base.one(::Type{P}) where {P<:$P} = zero(P)
 
     Base.:(==)(S::$P, U::$P) = S.S == U.S
+    Base.isequal(S::$P, U::$P) = isequal(S.S, U.S)
     Base.isapprox(S::$P, U::$P; kwargs...) = isapprox(S.S, U.S; kwargs...)
     Base.hash(S::$P, h::UInt) = hash(S.S, hash($(QuoteNode(P)), h))
 

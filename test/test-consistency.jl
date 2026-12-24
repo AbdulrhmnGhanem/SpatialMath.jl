@@ -23,3 +23,69 @@ end
   end
   @test !isvalid_pose(SE3, ones(4, 3))
 end
+
+# One object of every type, with its elements in the form that its constructor takes.
+const _RNG = MersenneTwister(42)
+const _X3 = rand(_RNG, SE3)
+const OBJECTS = Pair{Any,Any}[
+  SO2 => matrix(rand(_RNG, SO2)),
+  SE2 => matrix(rand(_RNG, SE2)),
+  SO3 => matrix(rand(_RNG, SO3)),
+  SE3 => matrix(_X3),
+  Quaternion => randn(_RNG, 4),
+  UnitQuaternion => vec(rand(_RNG, UnitQuaternion)),
+  Twist2 => randn(_RNG, 3),
+  Twist3 => randn(_RNG, 6),
+  Line3 => vec(from_points(Line3, randn(_RNG, 3), randn(_RNG, 3))),
+  Plane3 => randn(_RNG, 4),
+  SpatialVelocity => randn(_RNG, 6),
+  SpatialAcceleration => randn(_RNG, 6),
+  SpatialForce => randn(_RNG, 6),
+  SpatialMomentum => randn(_RNG, 6),
+  SpatialInertia => matrix(SpatialInertia(2.0, randn(_RNG, 3), Diagonal([1.0, 2, 3]))),
+  DualQuaternion => randn(_RNG, 8),
+  UnitDualQuaternion => vec(UnitDualQuaternion(_X3)),
+]
+
+@testset "equality and hash of $P" for (P, x) in OBJECTS
+  X, Y = P(x), P{Float32}(P(x))
+  @test X == P(x) && isequal(X, P(x)) && hash(X) == hash(P(x))
+  @test P{Float64}(Y) == Y && isequal(P{Float64}(Y), Y) && hash(P{Float64}(Y)) == hash(Y)
+  @test isapprox(X, Y; rtol = 1e-5) && isapprox(X, Y; atol = 1e-4, rtol = 0)
+  @test !isapprox(X, Y; atol = 0, rtol = 1e-14)
+end
+
+@testset "isequal is that of the elements for $P" for (P, a) in (
+  SO2 => [1.0 0; 0 1],
+  SE2 => [1.0 0 0; 0 1 0; 0 0 1],
+  SO3 => [1.0 0 0; 0 1 0; 0 0 1],
+  SE3 => Matrix(1.0I, 4, 4),
+  Quaternion => [1.0, 0, 0, 0],
+  UnitQuaternion => [1.0, 0, 0, 0],
+  Twist2 => [1.0, 0, 0],
+  Twist3 => [1.0, 0, 0, 0, 0, 0],
+  Line3 => [0.0, 0, 0, 1, 0, 0],
+  Plane3 => [1.0, 0, 0, 0],
+  SpatialVelocity => [1.0, 0, 0, 0, 0, 0],
+  SpatialForce => [1.0, 0, 0, 0, 0, 0],
+  SpatialInertia => Matrix(1.0I, 6, 6),
+  DualQuaternion => [1.0, 0, 0, 0, 0, 0, 0, 0],
+  UnitDualQuaternion => [1.0, 0, 0, 0, 0, 0, 0, 0],
+)
+  X, Y = P(a), P(map(x -> iszero(x) ? -0.0 : x, a))
+  @test X == Y && !isequal(X, Y)
+  @test length(unique([X, Y, X])) == 2 # so equal hashes for `isequal` objects
+end
+
+@testset "isequal with NaN" begin
+  for X in (
+    SE3([NaN 0 0 0; 0 1 0 0; 0 0 1 0; 0 0 0 1]; check = false),
+    SO2([NaN 0; 0 1]; check = false),
+    Twist2([NaN, 0, 0]),
+    SpatialForce(fill(NaN, 6)),
+    DualQuaternion(fill(NaN, 8)),
+    Quaternion(fill(NaN, 4)),
+  )
+    @test X != X && isequal(X, X) && X in Set([X])
+  end
+end

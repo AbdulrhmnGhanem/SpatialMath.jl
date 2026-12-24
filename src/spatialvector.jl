@@ -104,6 +104,7 @@ for (V, _, _) in _SPATIAL_VECTORS
     Base.:/(X::$V, c::Real) = $V(X.S / c, unchecked)
 
     Base.:(==)(X::$V, Y::$V) = X.S == Y.S
+    Base.isequal(X::$V, Y::$V) = isequal(X.S, Y.S)
     Base.isapprox(X::$V, Y::$V; kwargs...) = isapprox(X.S, Y.S; kwargs...)
     Base.hash(X::$V, h::UInt) = hash(X.S, hash($(QuoteNode(V)), h))
   end
@@ -247,6 +248,7 @@ Base.zero(::Type{SpatialInertia{T}}) where {T<:Real} =
 Base.zero(::SpatialInertia{T}) where {T} = zero(SpatialInertia{T})
 
 Base.:(==)(X::SpatialInertia, Y::SpatialInertia) = X.A == Y.A
+Base.isequal(X::SpatialInertia, Y::SpatialInertia) = isequal(X.A, Y.A)
 Base.isapprox(X::SpatialInertia, Y::SpatialInertia; kwargs...) =
   isapprox(X.A, Y.A; kwargs...)
 Base.hash(X::SpatialInertia, h::UInt) = hash(X.A, hash(:SpatialInertia, h))
