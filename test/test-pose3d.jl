@@ -164,3 +164,29 @@ end
   @test nvec(SE3(R, (1, 2, 3))) === nvec(R)
   @test avec(Rx(SO3, 90; unit = :deg)) == [0, -1, 0]
 end
+
+@testset "angles" begin
+  for P in (SO3, SE3)
+    for order in (:zyx, :xyz, :yxz)
+      X = from_rpy(P, RPY2...; order)
+      @test rpy(X; order) ≈ [RPY2...]
+      @test rpy(X; order, unit = :deg) ≈ rad2deg.([RPY2...])
+      # gimbal lock
+      for pitch in (π / 2, -π / 2)
+        Y = from_rpy(P, 0.3, pitch, 0.5; order)
+        @test rpy(Y; order)[1] == 0
+        @test from_rpy(P, rpy(Y; order); order) ≈ Y
+      end
+    end
+    X = from_euler(P, 0.1, 0.2, 0.3)
+    @test euler(X) ≈ [0.1, 0.2, 0.3]
+    @test euler(X; unit = :deg) ≈ rad2deg.([0.1, 0.2, 0.3])
+    @test euler(X; flip = true)[2] ≈ -0.2
+    @test from_euler(P, euler(X; flip = true)) ≈ X
+    for θ in (0, π)
+      Y = from_euler(P, 0.1, θ, 0.3)
+      @test from_euler(P, euler(Y)) ≈ Y
+    end
+    @test (@allocated rpy(X)) == 0
+  end
+end

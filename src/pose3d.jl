@@ -225,3 +225,23 @@ ovec(X::Union{SO3,SE3}) = rotation(X)[:, 2]
 Direction of the z-axis of a 3D orientation or pose: the third column of its rotation.
 """
 avec(X::Union{SO3,SE3}) = rotation(X)[:, 3]
+
+using .Transforms3D: tr2rpy, tr2eul
+
+"""
+    rpy(X; unit = :rad, order = :zyx)
+
+Roll-pitch-yaw angles `[roll, pitch, yaw]` of a 3D orientation or pose, with pitch in
+[-π/2, π/2]. At a pitch of ±π/2 (gimbal lock) roll is zero. See [`from_rpy`](@ref) for
+`order`.
+"""
+rpy(X::Union{SO3,SE3}; unit::Symbol = :rad, order::Symbol = :zyx) = tr2rpy(X.A; unit, order)
+
+"""
+    euler(X; unit = :rad, flip = false)
+
+ZYZ Euler angles `[φ, θ, ψ]` of a 3D orientation or pose, with `θ ≥ 0`, or `θ ≤ 0` if `flip`
+is set. When `θ` is 0 or π the angles aren't unique, and `φ` is zero.
+"""
+euler(X::Union{SO3,SE3}; unit::Symbol = :rad, flip::Bool = false) =
+  tr2eul(X.A; unit, flip)
