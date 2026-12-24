@@ -2,7 +2,7 @@
 
 export xyt
 
-using .Transforms2D: _fromrad, rot2, tr2xyt, transl2, trexp2, trlog2, trot2
+using .Transforms2D: _fromrad, rot2, tr2xyt, transl2, trexp2, trinterp2, trlog2, trot2
 
 @doc """
     SO2(θ; unit = :rad)
@@ -117,3 +117,22 @@ Matrix logarithm: a 2×2 skew-symmetric or a 3×3 augmented skew-symmetric matri
 angle in (-π, π]. Inverse of `exp(SO2, S)` and `exp(SE2, S)`.
 """
 Base.log(X::Union{SO2,SE2}) = trlog2(X.A; check = false)
+
+for P in (:SO2, :SE2)
+  @eval begin
+    function interp(X::$P, Y::$P, s::Real; shortest::Bool = true)
+      return $P(trinterp2(X.A, Y.A, clamp(s, zero(s), one(s)); shortest), unchecked)
+    end
+    interp(X::$P, s::Real) = $P(trinterp2(X.A, clamp(s, zero(s), one(s))), unchecked)
+  end
+end
+
+@doc """
+    interp(X, Y, s; shortest = true)
+    interp(X, s)
+
+Interpolate from `X` at `s = 0` to `Y` at `s = 1`, or from the identity to `X`. Values of
+`s` outside [0, 1] are clamped. In 2D the angle and the translation are each interpolated
+linearly. With `shortest` the rotation is at most half a turn, otherwise it goes directly
+between the two angles in (-π, π].
+""" interp(::SE2, ::SE2, ::Real)

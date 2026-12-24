@@ -121,3 +121,42 @@ const GOLD_LOG = [
   @test_throws DomainError exp(SE2, ones(3, 3))
   @test_throws DomainError exp(SO2, ones(2, 2))
 end
+
+const GOLD_SHORT = [
+  0.06579317499431526 -0.9978332817280487 0.96
+  0.9978332817280487 0.06579317499431526 -0.2
+  0 0 1
+]
+const GOLD_LONG = [
+  0.9286646355765102 0.37092046941298273 0.96
+  -0.37092046941298273 0.9286646355765102 -0.2
+  0 0 1
+]
+const GOLD_FROM_IDENTITY = [
+  0.9780309147241483 -0.20845989984609956 0.45
+  0.20845989984609956 0.9780309147241483 -0.6
+  0 0 1
+]
+@testset "interp" begin
+  X = SE2(2, -4, 0.6)
+  @test interp(one(SE2), X, 0) ≈ one(SE2)
+  @test interp(one(SE2), X, 1) ≈ X
+  @test interp(one(SE2), X, 0.5) ≈ interp(X, 0.5) ≈ SE2(1, -2, 0.3)
+  @test interp(X, 0) ≈ one(SE2)
+  @test interp(X, 1) ≈ X
+  @test all(interp.(X, [0, 0.5, 1]) .≈ [one(SE2), SE2(1, -2, 0.3), X])
+  @test interp(SO2(0.6), 0.5) ≈ SO2(0.3)
+
+  A, B = SE2(1.5, -2, 0.7), SE2(-0.3, 4, -2.9)
+  @test matrix(interp(A, B, 0.3)) ≈ GOLD_SHORT
+  @test matrix(interp(A, B, 0.3; shortest = false)) ≈ GOLD_LONG
+  @test matrix(interp(A, 0.3)) ≈ GOLD_FROM_IDENTITY
+  @test interp(A, B, 1.7) ≈ B
+  @test interp(A, B, -1) ≈ A
+
+  R, S = SO2(π - 0.1), SO2(-π + 0.2)
+  @test interp(R, S, 0.5) ≈ SO2(-π + 0.05)
+  @test interp(R, S, 0.5; shortest = false) ≈ SO2(0.05)
+  @test interp(SE2(R), SE2(S), 0.5) ≈ SE2(0, 0, -π + 0.05)
+  @test interp(SE2(R), SE2(S), 0.5; shortest = false) ≈ SE2(0, 0, 0.05)
+end
