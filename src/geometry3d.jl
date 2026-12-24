@@ -8,6 +8,7 @@ import .Geometry2D: from_points
 export Line3
 export uw, pp, ppd, point, lam
 export from_points, from_point_direction
+export issameline, isparallel
 
 """
     Line3(v, w; check = true)
@@ -129,4 +130,44 @@ direction is `p - q`, from `q` to `p`.
 function from_points(::Type{Line3}, p, q)
   a = TransformsND._svec(Val(3), p)
   return from_point_direction(Line3, a, a - TransformsND._svec(Val(3), q))
+end
+
+"""
+    L1 == L2
+
+Exact equality of the Plücker coordinates. The same line may have other coordinates: use
+[`issameline`](@ref) to compare the lines themselves. Likewise `L1 ≈ L2` compares the
+coordinates approximately.
+"""
+Base.:(==)(L1::Line3, L2::Line3) = L1.v == L2.v && L1.w == L2.w
+Base.isequal(L1::Line3, L2::Line3) = isequal(L1.v, L2.v) && isequal(L1.w, L2.w)
+Base.hash(L::Line3, h::UInt) = hash(L.w, hash(L.v, hash(:Line3, h)))
+Base.isapprox(L1::Line3, L2::Line3; kwargs...) = isapprox(vec(L1), vec(L2); kwargs...)
+
+# Rounding error to allow for numbers as large as `sizes`: `tol` in units of eps, relative
+# to the largest of them but at least 1.
+_slack3(tol, ::Type{T}, sizes...) where {T} = tol * TransformsND._eps(T) * max(1, sizes...)
+
+"""
+    issameline(L1::Line3, L2::Line3; directed = false, tol = 20)
+
+Test whether two objects describe the same line, whatever the scale of their coordinates.
+With `directed = true` they must also point the same way.
+"""
+function issameline(L1::Line3, L2::Line3; directed::Bool = false, tol::Real = 20)
+  isparallel(L1, L2; tol) || return false
+  directed && dot(L1.w, L2.w) < 0 && return false
+  T = promote_type(eltype(L1), eltype(L2))
+  return _length(pp(L1) - pp(L2)) <= _slack3(tol, T, ppd(L1), ppd(L2))
+end
+
+"""
+    isparallel(L1::Line3, L2::Line3; tol = 20)
+
+Test whether two lines are parallel or antiparallel. The tolerance, in units of `eps`,
+applies to the sine of the angle between them.
+"""
+function isparallel(L1::Line3, L2::Line3; tol::Real = 20)
+  s = cross(uw(L1), uw(L2))
+  return _length(s) <= _slack3(tol, eltype(s))
 end

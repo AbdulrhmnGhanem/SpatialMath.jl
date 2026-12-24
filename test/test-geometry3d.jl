@@ -69,3 +69,45 @@ line(p, w) = from_point_direction(Line3, p, w)
   @test ppd(L) ≈ sqrt(5)
   @test ppd(from_points(Line3, [0, 0, 0], [1, 0, 0])) == 0
 end
+
+@testset "Line3 equality" begin
+  w, P = [1, 2, 3], [-2, 4, 3]
+  L1 = from_points(Line3, P, P + w)
+  L2 = from_points(Line3, P + 2w, P + 5w)
+  L3 = from_points(Line3, P + [1, 0, 0], P + w)
+  @test issameline(L1, L2)
+  @test issameline(L1, L2; directed = true)
+  @test !issameline(L1, L3)
+  @test L1 != L2
+  @test L1 == Line3(vec(L1))
+  @test hash(L1) == hash(Line3(vec(L1)))
+  @test hash(L1) == hash(Line3{Float32}(L1))
+  @test length(Set([L1, Line3(vec(L1)), L2])) == 2
+  @test L1 ≈ Line3(vec(L1) .+ 1e-12; check = false)
+  @test !(L1 ≈ L2)
+  @test !isequal(Line3([0.0, 1, 0], [1, 0, 0]), Line3([-0.0, 1, 0], [1, 0, 0]))
+
+  flipped = line(P, -L1.w)
+  @test issameline(L1, flipped)
+  @test !issameline(L1, flipped; directed = true)
+  @test !issameline(line(P, w), line(P + [0, 0, 1e-7], w))
+  for s in (1e-8, 1, 1e8)
+    @test issameline(line([100, 200, 300], [1, 1, 3]), line([101, 201, 303], s * [1, 1, 3]))
+  end
+end
+
+@testset "isparallel" begin
+  L1, L2, L3 = line([4, 5, 6], [1, 2, 3]), line([5, 5, 6], [1, 2, 3]), line([4, 5, 6], [3, 2, 1])
+  @test isparallel(L1, L1)
+  @test isparallel(L1, L2)
+  @test isparallel(L2, L1)
+  @test !isparallel(L1, L3)
+  for (s1, s2) in ((1, 1), (1e-8, 1e-8), (-1e-8, 1e-8))
+    l = line([0, 0, 0], [s1, 0, 0])
+    @test !isparallel(l, line([0, 0, 1], [0, s2, 0]))
+    @test isparallel(l, line([0, 0, 1], [s2, 0, 0]))
+  end
+  l = line([0, 0, 0], [1, 0, 0])
+  @test isparallel(l, line([0, 0, 0], [1, 1e-9, 0]); tol = 1e8)
+  @test isparallel(l, line([0, 0, 0], [1e8, 0.1, 0]); tol = 1e8)
+end
