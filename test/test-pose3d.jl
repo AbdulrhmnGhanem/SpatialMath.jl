@@ -229,7 +229,8 @@ end
     @test rand(rng, P{Float32}, 2) isa Vector{P{Float32}}
     @test isvalid_pose(P, matrix(rand(rng, P)))
     @test rand(SpatialMath.Random.Xoshiro(1), P) == rand(SpatialMath.Random.Xoshiro(1), P)
-    angles = [acos((tr(rotation(rand(rng, P; theta_range = (0.1, 0.7)))) - 1) / 2) for _ in 1:200]
+    limited = [rotation(rand(rng, P; theta_range = (0.1, 0.7))) for _ in 1:200]
+    angles = [acos((tr(R) - 1) / 2) for R in limited]
     @test all(θ -> 0.1 - 1e-9 <= θ <= 0.7 + 1e-9, angles)
     @test rand(P; theta_range = (10, 20), unit = :deg) isa P
     @test_throws DomainError rand(P; theta_range = (1, 4))
@@ -336,8 +337,9 @@ end
   ]
   T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
   X = increment(T, d / 10)
-  @test delta(T, X) ≈
-        [0.001, 0.002, 0.003, 0.004014905999251668, 0.004987833066112379, 0.006009707052324275]
+  @test delta(T, X)[1:3] ≈ [0.001, 0.002, 0.003]
+  @test delta(T, X)[4:6] ≈
+        [0.004014905999251668, 0.004987833066112379, 0.006009707052324275]
   @test X ≈ T * exp(SE3, d / 10) atol = 1e-4
   @test isR(rotation(X))
   @test delta(X) == delta(one(SE3), X)
@@ -473,4 +475,28 @@ end
   @test sprint(io -> printline(io, SO3(T); unit = :rad, label = "R")) ==
         strline(SO3(T); unit = :rad, label = "R") * "\n"
   @test occursin("eul", strline(T; orient = :eul))
+end
+
+@testset "mean" begin
+  mean = SpatialMath.Statistics.mean
+  Rs = [from_rpy(SO3, r...) for r in (RPY1, RPY2, (0.5, -0.2, 0.4))]
+  # golden value from spatialmath-python
+  @test matrix(mean(Rs)) ≈ [
+    0.7872116278202961 -0.6020669547930106 0.13346623157484652
+    0.5996683507057975 0.7978371114033707 0.06207908528090806
+    -0.14386007850098081 0.031166097185827635 0.989107148998477
+  ]
+  @test norm(sum(R -> eulervec(mean(Rs) \ R), Rs)) < 1e-14
+  for P in (SO3, SE3)
+    X = from_rpy(P, RPY1...)
+    @test mean(fill(X, 100)) ≈ X
+    @test mean(Rz.(P, range(0.3, 0.7, 51))) ≈ Rz(P, 0.5)
+    rng = SpatialMath.Random.Xoshiro(0)
+    noisy = [from_rpy(P, RPY1 .+ 1e-5 .* Tuple(randn(rng, 3))) for _ in 1:100]
+    @test mean(noisy) ≈ X atol = 1e-5
+    @test @inferred(mean([X, X])) isa P{Float64}
+    @test mean([P{Float32}(X), P{Float32}(Rx(P, 1))]) isa P{Float32}
+    @test_throws ArgumentError mean(P{Float64}[])
+  end
+  @test mean(Tz.(SE3, range(-2, 1, 51))) ≈ Tz(SE3, -0.5)
 end

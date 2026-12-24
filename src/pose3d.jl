@@ -603,3 +603,35 @@ Print an orientation or pose on a single line. The options are those of [`strlin
 """
 printline(io::IO, X::Union{SO3,SE3}; kwargs...) = println(io, strline(X; kwargs...))
 printline(X::Union{SO3,SE3}; kwargs...) = printline(stdout, X; kwargs...)
+
+using Statistics: Statistics
+
+"""
+    mean(Xs; tol = 20)
+
+Mean of an array of 3D orientations or poses. The mean rotation minimises the sum of the
+squared angles to all others, and is found by iteration to a tolerance of `tol` eps. It is
+only well defined if the rotations aren't spread too widely. The translation is the ordinary
+mean. Load `mean` with `using Statistics`.
+"""
+function Statistics.mean(Xs::AbstractArray{<:SO3}; tol::Real = 20)
+  isempty(Xs) && throw(ArgumentError("mean of an empty array of rotations"))
+  M = first(Xs)
+  previous = oftype(float(real(one(eltype(M)))), Inf)
+  # Convergence is quick. Rounding can stop it just short of the tolerance.
+  for _ in 1:100
+    w = _meaneulervec(M, Xs)
+    step = norm(w)
+    M = normalize(M * exp(SO3, w))
+    (step < tol * eps(typeof(step)) || (step < 1e-6 && step ≥ previous)) && break
+    previous = step
+  end
+  return M
+end
+"Mean Euler vector of the rotations `Xs` relative to `M`."
+_meaneulervec(M, Xs) = sum(X -> eulervec(M \ X), Xs) / length(Xs)
+
+function Statistics.mean(Xs::AbstractArray{<:SE3}; tol::Real = 20)
+  isempty(Xs) && throw(ArgumentError("mean of an empty array of poses"))
+  return SE3(Statistics.mean(map(SO3, Xs); tol), sum(translation, Xs) / length(Xs))
+end
