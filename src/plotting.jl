@@ -1,7 +1,8 @@
 # Points of geometric shapes and coordinate frames, for use with any plotting package.
 # This file draws nothing: the recipes for Plots.jl are in ext/SpatialMathRecipesBaseExt.jl.
 
-export circle, arc, box, ellipse, sphere, ellipsoid, cylinder, cone
+export circle, arc, box, ellipse
+export sphere, ellipsoid, cylinder, cone, cuboid, CUBOID_EDGES, CUBOID_FACES
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -289,4 +290,29 @@ function cone(
   profile = [(zero(radius), tip), (radius, base)]
   ends && push!(profile, (zero(radius), base))
   return _revolve(profile, _elt(typeof(radius)), centre, pose, resolution)
+end
+
+"Pairs of columns of [`cuboid`](@ref) joined by its 12 edges."
+const CUBOID_EDGES = (
+  ((1, 2), (2, 4), (4, 3), (3, 1)),
+  ((5, 6), (6, 8), (8, 7), (7, 5)),
+  ((1, 5), (2, 6), (4, 8), (3, 7)),
+) |> Iterators.flatten |> Tuple
+
+"Columns of [`cuboid`](@ref) around each of its 6 faces."
+const CUBOID_FACES =
+  ((1, 2, 4, 3), (5, 6, 8, 7), (1, 2, 6, 5), (3, 4, 8, 7), (1, 3, 7, 5), (2, 4, 8, 6))
+
+"""
+    cuboid(sides = (1, 1, 1), centre = (0, 0, 0); pose = nothing)
+
+Vertices of a cuboid as the columns of a 3×8 matrix, with z varying fastest and x slowest.
+[`CUBOID_EDGES`](@ref) and [`CUBOID_FACES`](@ref) say how they are joined.
+"""
+function cuboid(sides = (1, 1, 1), centre = (0, 0, 0); pose = nothing)
+  d = TransformsND._svec(Val(3), sides) / 2
+  c = TransformsND._svec(Val(3), centre)
+  return stack(
+    _move(pose, c + SA[x, y, z] .* d) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)
+  )
 end

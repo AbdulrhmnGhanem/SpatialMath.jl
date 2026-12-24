@@ -176,3 +176,22 @@ end
   @test Z ≈ repeat([1.3, 1, 1], 1, 7)
   @test X[3, :] == fill(0.5, 7)
 end
+
+@testset "cuboid" begin
+  p = cuboid((2, 4, 6), (1, 2, 3))
+  @test p == [0 0 0 0 2 2 2 2; 0 0 4 4 0 0 4 4; 0 6 0 6 0 6 0 6]
+  T = SE3([0.0 -1 0 1; 1 0 0 2; 0 0 1 3; 0 0 0 1])
+  @test cuboid((2, 4, 6), (1, 2, 3); pose = T) == homtrans(matrix(T), p)
+  @test cuboid() == cuboid((1, 1, 1))
+
+  # every edge is parallel to an axis, and each vertex is on 3 edges and 3 faces
+  @test length(CUBOID_EDGES) == 12
+  @test all(((i, j),) -> count(!iszero, p[:, i] - p[:, j]) == 1, CUBOID_EDGES)
+  @test all(v -> count(e -> v in e, CUBOID_EDGES) == 3, 1:8)
+  @test length(CUBOID_FACES) == 6
+  @test all(v -> count(f -> v in f, CUBOID_FACES) == 3, 1:8)
+  for f in CUBOID_FACES, k = 1:4
+    e = (f[k], f[mod1(k + 1, 4)])
+    @test e in CUBOID_EDGES || reverse(e) in CUBOID_EDGES
+  end
+end
