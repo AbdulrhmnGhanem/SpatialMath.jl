@@ -7,7 +7,7 @@ using StaticArrays: SMatrix, SVector, StaticVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
-export numjac
+export numjac, numhess
 
 """
     numjac(f, x; dx = nothing, SO = 0, SE = 0)
@@ -87,5 +87,19 @@ _flat(y) = vec(y)
 
 _hcat(col, ::StaticVector{N}) where {N} = hcat(ntuple(col, Val(N))...)
 _hcat(col, x) = stack(col, eachindex(x))
+
+"""
+    numhess(J, x; dx = nothing)
+
+Numerical Hessian of a function given its Jacobian function `J`, evaluated at `x`. If `J`
+returns an m×n matrix the result is an n×m×n array with `H[i, j, k] = ∂J[j, k] / ∂x[i]`. If `J`
+returns a gradient vector it is a matrix with `H[i, j] = ∂J[j] / ∂x[i]`.
+
+The differences are taken as in [`numjac`](@ref).
+"""
+function numhess(J, x; dx = nothing)
+  p = _point(x)
+  return stack(i -> _central(J, p, i, dx), eachindex(p); dims = 1)
+end
 
 end # module

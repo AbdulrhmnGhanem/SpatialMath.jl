@@ -56,3 +56,20 @@ end
   @test_throws ArgumentError numjac(rpy2r, x; SO = 3, SE = 3)
   @test_throws DimensionMismatch numjac(rpy2r, x; SE = 3)
 end
+
+@testset "numhess" begin
+  # f(x) = [x₁² x₂, x₁ x₂³]
+  J(x) = [2x[1]*x[2] x[1]^2; x[2]^3 3x[1]*x[2]^2]
+  x = [0.7, -1.3]
+  H = numhess(J, x)
+  @test size(H) == (2, 2, 2)
+  @test H[1, :, :] ≈ [2x[2] 2x[1]; 0 3x[2]^2] atol = 1e-9
+  @test H[2, :, :] ≈ [2x[1] 0; 3x[2]^2 6x[1]*x[2]] atol = 1e-9
+  @test size(numhess(x -> ones(3, 2), x)) == (2, 3, 2)
+
+  # gradient of a scalar function
+  @test numhess(x -> [2x[1] * x[2], x[1]^2], x) ≈ [2x[2] 2x[1]; 2x[1] 0] atol = 1e-9
+  # with a numerical gradient
+  @test numhess(x -> vec(numjac(x -> x[1]^2 * x[2], x)), x; dx = 1e-3) ≈
+        [2x[2] 2x[1]; 2x[1] 0] atol = 1e-6
+end
