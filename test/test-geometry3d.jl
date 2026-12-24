@@ -178,3 +178,19 @@ end
     @test contains(l, [1, 2, 3.000001]; tol = 1e11)
   end
 end
+
+@testset "side operator" begin
+  # Reference value from spatialmath-python, whose lines have unequal scales here.
+  a, b = line([1, 2, 3], [0.5, -1, 2]), line([-2, 0.5, 1], [1, 3, -0.7])
+  @test side(a, b) ≈ dot([-3, -1.5, -2], cross(a.w, b.w))
+  @test side(a, b) ≈ side(b, a)
+  @test dot(uw(a), b.v) + dot(uw(b), a.v) ≈ 4.099719818461771
+  @test abs(a * b) ≈ distance(a, b) * norm(cross(uw(a), uw(b)))
+  @test line([1, 2, 3], 5a.w) * line([-2, 0.5, 1], 0.1b.w) ≈ a * b
+
+  z = line([0, 0, 0], [0, 0, 1])
+  @test side(z, line([1, 0, 0], [0, 1, 0])) == -1  # counterclockwise about z
+  @test side(z, line([1, 0, 0], [0, -1, 0])) == 1
+  @test side(z, line([1, 0, 0], [1, 0, 0])) == 0
+  @test side(z, line([1, 0, 0], [0, 0, 1])) == 0
+end

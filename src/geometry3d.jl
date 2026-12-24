@@ -11,6 +11,7 @@ export uw, pp, ppd, point, lam
 export from_points, from_point_direction
 export issameline, isparallel
 export distance, closest_to_point, closest_to_line
+export side
 
 """
     Line3(v, w; check = true)
@@ -225,3 +226,22 @@ function contains(L::Line3, p; tol::Real = 20)
   T = promote_type(eltype(L), eltype(x))
   return distance(L, x) <= _slack3(tol, T, _length(x), ppd(L))
 end
+
+"""
+    side(L1::Line3, L2::Line3)
+
+Plücker side operator `v1 ⋅ w2 + w1 ⋅ v2`. It is zero if the lines intersect or are parallel,
+otherwise its sign tells on which side of `L1` the line `L2` passes. It equals
+`(p2 - p1) ⋅ (w1 × w2)` for any points `p1` and `p2` on the lines. It is negative if `L2`
+turns around `L1` by the right-hand rule, that is if the moment of `L2` about `L1` is
+positive.
+"""
+side(L1::Line3, L2::Line3) = dot(L1.v, L2.w) + dot(L1.w, L2.v)
+
+"""
+    L1 * L2
+
+Reciprocal product of two lines: [`side`](@ref) for unit direction vectors. Its magnitude is
+the distance between the lines times the sine of the angle between them.
+"""
+Base.:*(L1::Line3, L2::Line3) = side(L1, L2) / (_length(L1.w) * _length(L2.w))
