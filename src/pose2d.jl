@@ -242,14 +242,15 @@ comprehension, such as `[rand(SE2; xrange = (0, 5)) for _ in 1:10]`.
 """ rand(::AbstractRNG, ::Type{SE2})
 
 """
-    strline(X; label = "", digits = 3, unit = :deg)
+    strline(X; label = "", fmt = "%.3g", unit = :deg)
 
 Compact single-line string for a pose, such as `"t = 1, 2; 17.2°"`.
+`fmt` is the `Printf` format of each number.
 """
 strline(X::Union{SO2,SE2}; kwargs...) = tr2str2(X.A; kwargs...)
 
 """
-    printline([io = stdout], X; label = "", digits = 3, unit = :deg)
+    printline([io = stdout], X; label = "", fmt = "%.3g", unit = :deg)
 
 Print the string made by [`strline`](@ref) and a newline.
 """
