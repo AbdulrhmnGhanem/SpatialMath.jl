@@ -138,3 +138,19 @@ end
   @test isprismatic(Twist3([1, 0, 0], [0, 0, 1e-15]))
   @test isunittwist(Twist3{Float32}(R)) && isrevolute(Twist3{Float32}(R))
 end
+
+@testset "normalize" begin
+  S = Twist3([1, 2, 3], [0.4, -0.5, 0.6])
+  U = normalize(S)
+  @test isunittwist(U) && norm(angular(U)) ≈ 1
+  @test vec(U) ≈ vec(S) / norm(angular(S))
+  @test vec(normalize(Twist3([3, 4, 0, 0, 0, 0]))) ≈ [0.6, 0.8, 0, 0, 0, 0]
+  # a negligible rotation is dropped
+  @test vec(normalize(Twist3([3, 4, 0, 0, 0, 1e-17]))) ≈ [0.6, 0.8, 0, 0, 0, 0]
+  @test vec(normalize(Twist2([1, 2, -0.5]))) == [2, 4, -1]
+  @test vec(normalize(Twist2([3, 4], 0))) ≈ [0.6, 0.8, 0]
+  @test normalize(Twist3{Float32}(S)) isa Twist3{Float32}
+  @test normalize(Twist2{Float32}([3, 4, 0])) isa Twist2{Float32}
+  @test_throws DomainError normalize(zero(Twist3))
+  @test_throws DomainError normalize(zero(Twist2))
+end

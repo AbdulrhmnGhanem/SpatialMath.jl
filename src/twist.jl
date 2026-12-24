@@ -265,3 +265,19 @@ function isunittwist(S::AbstractTwist; tol::Real = 20)
   x = isprismatic(S; tol) ? linear(S) : angular(S)
   return abs(norm(x) - 1) <= _twisttol(S, tol)
 end
+
+"""
+    normalize(S; tol = 20)
+
+Unit twist along `S`, such that `S ≈ normalize(S) * theta(S)` if `S` has a rotation. If it
+has none, to within `tol` units of eps, the result is a translation of unit length. Throws
+a `DomainError` for the null twist.
+"""
+function LinearAlgebra.normalize(S::AbstractTwist; tol::Real = 20)
+  isprismatic(S; tol) || return S / norm(angular(S))
+  norm(linear(S)) > _twisttol(S, tol) ||
+    throw(DomainError(S, "the null twist has no direction"))
+  return unit_prismatic(_basetype(S), linear(S))
+end
+_basetype(::Twist2) = Twist2
+_basetype(::Twist3) = Twist3
