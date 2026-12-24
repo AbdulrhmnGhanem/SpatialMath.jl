@@ -89,3 +89,35 @@ end
   @test SE2(xyt(SE2(1, 2, -3))) ≈ SE2(1, 2, -3)
   @test_throws ArgumentError angle(SO2(1); unit = :grad)
 end
+
+const GOLD_EXP = [
+  0.8775825618903728 -0.479425538604203 0.46918132476989705
+  0.479425538604203 0.8775825618903728 2.1625370306360665
+  0 0 1
+]
+const GOLD_LOG = [
+  0 -0.7 0.7382438835189865
+  0.7 0 -2.442658511358648
+  0 0 0
+]
+@testset "exp and log" begin
+  @test exp(SO2, 0.3) ≈ exp(SO2, skew(0.3)) ≈ exp(SO2, [0.3]) ≈ SO2(0.3)
+  @test all(exp.(SO2, [0, 0.3, 1]) .≈ SO2.([0, 0.3, 1]))
+  @test exp(SE2, [1, 2, 0]) == exp(SE2, (1, 2, 0)) == SE2(1, 2)
+  @test exp(SE2, skewa([1, 2, 0])) == SE2(1, 2)
+  @test matrix(exp(SE2, [1, 2, 0.5])) ≈ GOLD_EXP
+  @test exp(SE2{Float32}, SA[1, 2, 0.5]) isa SE2{Float32}
+  @test log(SO2(0.3)) ≈ skew(0.3)
+  @test log(SE2(1.5, -2, 0.7)) ≈ GOLD_LOG
+  @test isskewa(log(SE2(1, 2, 0.3)))
+  @test iszero(log(one(SE2))) && iszero(log(one(SO2)))
+  for θ in (0, 1e-12, 1e-6, 0.3, -2, π - 1e-9, π, -π + 1e-9)
+    @test near(matrix(exp(SE2, log(SE2(1, 2, θ)))), matrix(SE2(1, 2, θ)))
+    @test near(matrix(exp(SO2, log(SO2(θ)))), matrix(SO2(θ)))
+    @test near(matrix(SE2(1, 2, θ)), exp(Matrix(log(SE2(1, 2, θ)))))
+  end
+  @test_throws DimensionMismatch exp(SO2, [1, 2, 3])
+  @test_throws DimensionMismatch exp(SE2, [1, 2])
+  @test_throws DomainError exp(SE2, ones(3, 3))
+  @test_throws DomainError exp(SO2, ones(2, 2))
+end

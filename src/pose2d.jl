@@ -2,7 +2,7 @@
 
 export xyt
 
-using .Transforms2D: _fromrad, rot2, tr2xyt, transl2, trot2
+using .Transforms2D: _fromrad, rot2, tr2xyt, transl2, trexp2, trlog2, trot2
 
 @doc """
     SO2(θ; unit = :rad)
@@ -87,3 +87,33 @@ Base.angle(X::Union{SO2,SE2}; unit::Symbol = :rad) =
 Configuration vector `[x, y, θ]` of a pose, with `θ` in (-π, π]. `SE2(xyt(X))` recovers `X`.
 """
 xyt(X::SE2; unit::Symbol = :rad) = tr2xyt(X.A; unit)
+
+"""
+    exp(SO2, S; check = true)
+    exp(SE2, S; check = true)
+
+Orientation or pose from an element of the Lie algebra. For `SO2`, `S` is an angle or a 2×2
+skew-symmetric matrix. For `SE2` it is a twist vector `[vx, vy, ω]` or a 3×3 augmented
+skew-symmetric matrix. `check` tests that a matrix has the right structure.
+"""
+function Base.exp(::Type{P}, S; check::Bool = true) where {P<:SO2}
+  length(S) in (1, 4) || throw(
+    DimensionMismatch("so(2) needs a scalar or a 2×2 matrix, got $(length(S)) elements"),
+  )
+  return P(trexp2(S; check), unchecked)
+end
+function Base.exp(::Type{P}, S; check::Bool = true) where {P<:SE2}
+  length(S) in (3, 9) || throw(
+    DimensionMismatch("se(2) needs a 3-vector or a 3×3 matrix, got $(length(S)) elements"),
+  )
+  return P(trexp2(S; check), unchecked)
+end
+
+"""
+    log(X::SO2)
+    log(X::SE2)
+
+Matrix logarithm: a 2×2 skew-symmetric or a 3×3 augmented skew-symmetric matrix, with the
+angle in (-π, π]. Inverse of `exp(SO2, S)` and `exp(SE2, S)`.
+"""
+Base.log(X::Union{SO2,SE2}) = trlog2(X.A; check = false)
