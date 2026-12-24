@@ -7,6 +7,7 @@ module Geometry2D
 
 using LinearAlgebra: LinearAlgebra, cross, dot, norm
 using StaticArrays: SVector
+using ..TransformsND: homtrans
 
 import Base: contains
 
@@ -442,8 +443,14 @@ Test whether a line meets a polygon. Same as [`intersects`](@ref).
 """
 intersect_line(p::Polygon2, l::Line2; tol::Real = 20) = intersects(p, l; tol)
 
-function transform(::Polygon2)
-  return false
+"""
+    transform(p, T)
+
+Polygon with every vertex transformed by the 3×3 homogeneous matrix `T`, e.g. from SE(2).
+"""
+function transform(p::Polygon2, T::AbstractMatrix)
+  size(T) == (3, 3) || throw(DimensionMismatch("expected a 3×3 matrix, got $(size(T))"))
+  return Polygon2(homtrans(T, p.vertices))
 end
 
 end  # module

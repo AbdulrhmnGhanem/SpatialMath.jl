@@ -94,6 +94,46 @@ using LinearAlgebra
     @test !contains(notched, (2, 2)) && contains(notched, (2, 0.5))
   end
 
+  @testset "transform" begin
+    square = Polygon2([-1 1 1 -1; -1 -1 1 1])
+    p = Geometry2D.transform(square, [1 0 2; 0 1 3; 0 0 1])
+    @test area(p) ≈ 4
+    @test moment(p, 0, 0) ≈ 4
+    @test moment(p, 1, 0) ≈ 8
+    @test moment(p, 0, 1) ≈ 12
+    @test centroid(p) ≈ [2, 3]
+
+    c, s = cos(0.3), sin(0.3)
+    q = Polygon2([(1, 2), (3, 2), (2, 4)])
+    q = Geometry2D.transform(q, [c -s 1; s c 2; 0 0 1])
+    @test vertices(q) ≈ [
+      1.364296075802927 3.274969054054139 1.7285921516058538
+      4.206193184912552 4.7972335982352305 6.412386369825103
+    ]
+    @test moment(q, 1, 1) ≈ 21.7832305372181
+    @test_throws DimensionMismatch Geometry2D.transform(q, [1 0; 0 1])
+  end
+
+  @testset "intersect" begin
+    square = Polygon2([-1 1 1 -1; -1 -1 1 1])
+    shift(x, y) = Geometry2D.transform(square, [1 0 x; 0 1 y; 0 0 1])
+    @test !Geometry2D.intersect(square, shift(2, 3))
+    @test Geometry2D.intersect(square, shift(1, 1))
+    @test Geometry2D.intersect(square, square)
+    @test Geometry2D.intersect(square, shift(2, 0))  # shared edge
+    @test Geometry2D.intersect(square, shift(2, 2))  # shared corner
+    @test !Geometry2D.intersect(square, shift(2.001, 0))
+    big = Polygon2([-5 5 5 -5; -5 -5 5 5])
+    @test Geometry2D.intersect(square, big) && Geometry2D.intersect(big, square)
+    # A cross: no vertex of either is inside the other.
+    wide, tall = Polygon2([-3 3 3 -3; -1 -1 1 1]), Polygon2([-1 1 1 -1; -3 -3 3 3])
+    @test Geometry2D.intersect(wide, tall)
+
+    @test Geometry2D.intersect(square, [shift(5, 5), shift(1, 1)])
+    @test !Geometry2D.intersect(square, [shift(5, 5), shift(2, 3)])
+    @test !Geometry2D.intersect(square, Polygon2{Int}[])
+  end
+
   @testset "intersect line" begin
     p = Polygon2([-1 1 1 -1; -1 -1 1 1])
     hit = join_points((-10, 0), (10, 0))
@@ -107,11 +147,7 @@ using LinearAlgebra
     @test !Geometry2D.intersect(p, [miss, miss])
   end
 
-  @testset "missing" begin
-    "FIXME: Polygon2 missing methods"
-    p = Polygon2([(1, 2), (3, 2), (2, 4)])
-    @test_broken Geometry2D.transform(p)
-    @test_broken Geometry2D.intersect(p)
-    @test_broken Geometry2D.intersect_linet(p, Line2([1, 2]))
+  @testset "ambiguities" begin
+    @test isempty(Test.detect_ambiguities(Geometry2D))
   end
 end
