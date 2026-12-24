@@ -111,3 +111,54 @@ end
   @test isparallel(l, line([0, 0, 0], [1, 1e-9, 0]); tol = 1e8)
   @test isparallel(l, line([0, 0, 0], [1e8, 0.1, 0]); tol = 1e8)
 end
+
+@testset "Line3 distance" begin
+  for (p1, w1, p2, w2, d) in (
+      ([0, 0, 0], [1, 0, 0], [0, 3, 4], [1, 0, 0], 5),
+      ([1, 2, 3], [1, 0, 0], [4, 2, 3], [-1, 0, 0], 0),
+      ([1, 2, 3], [2, 0, 0], [1, 2, 3], [0, 5, 0], 0),
+      ([0, 0, 0], [1, 0, 0], [0, 0, 2], [0.6, 0.8, 0], 2),
+      ([1, 2, 3], [2, 0, 0], [1, 2, 5], [3, 4, 0], 2),
+    ),
+    (s1, s2) in ((1, 1), (2, 5), (-2, 0.25), (1e-8, 1e-8))
+
+    L1, L2 = line(p1, s1 * w1), line(p2, s2 * w2)
+    @test distance(L1, L2) ≈ d atol = 1e-12
+    @test distance(L2, L1) ≈ d atol = 1e-12
+  end
+  L1, L2 = line([0, 0, 0], [1, 0, 0]), line([0, 1, 2], [1, 1e-8, 0])
+  @test distance(L1, L2) ≈ 2
+  @test distance(L1, L2; tol = 1e8) ≈ sqrt(5)
+  @test distance(L1, (7, 3, 4)) == 5
+end
+
+@testset "closest points" begin
+  P, Q = [2, 3, 7], [2, 1, 0]
+  L = from_points(Line3, P, Q)
+  for x in (P, Q)
+    p, d = closest_to_point(L, x)
+    @test p ≈ x
+    @test d ≈ 0 atol = 1e-14
+  end
+  L = from_points(Line3, [-1, 1, 2], [1, 1, 2])
+  @test closest_to_point(L, [5, 1, 2]).p ≈ [5, 1, 2]
+  @test closest_to_point(L, [0, 0, 0]) == (; p = pp(L), d = ppd(L))
+  p, d = closest_to_point(L, [5, 1, 0])
+  @test p ≈ [5, 1, 2]
+  @test d ≈ 2
+
+  # Reference values from spatialmath-python.
+  a, b = line([1, 2, 3], [0.5, -1, 2]), line([-2, 0.5, 1], [1, 3, -0.7])
+  p, d = closest_to_point(a, [4, 5, 6])
+  @test p ≈ [1.4285714285714286, 1.1428571428571428, 4.714285714285714]
+  @test d ≈ 4.810702354423639
+  p1, d1 = closest_to_line(a, b)
+  p2, d2 = closest_to_line(b, a)
+  @test p1 ≈ [0.1752900595798056, 3.649419880840389, -0.29883976168077775]
+  @test p2 ≈ [-0.8052681091251174, 4.084195672624647, 0.1636876763875823]
+  @test d1 ≈ d2 ≈ norm(p1 - p2) ≈ 1.1680992861489399
+
+  p, d = closest_to_line(L, line([0, 0, 0], [2, 0, 0]))
+  @test p ≈ pp(L)
+  @test d ≈ sqrt(5)
+end

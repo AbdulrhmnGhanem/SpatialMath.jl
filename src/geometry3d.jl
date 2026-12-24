@@ -3,12 +3,13 @@
 # Sign convention: the moment of a line is v = w × p, for direction w and any point p on
 # the line. Many texts use p × w instead, which is the negative.
 
-import .Geometry2D: from_points
+import .Geometry2D: distance, from_points
 
 export Line3
 export uw, pp, ppd, point, lam
 export from_points, from_point_direction
 export issameline, isparallel
+export distance, closest_to_point, closest_to_line
 
 """
     Line3(v, w; check = true)
@@ -170,4 +171,44 @@ applies to the sine of the angle between them.
 function isparallel(L1::Line3, L2::Line3; tol::Real = 20)
   s = cross(uw(L1), uw(L2))
   return _length(s) <= _slack3(tol, eltype(s))
+end
+
+"""
+    distance(L::Line3, p)
+    distance(L1::Line3, L2::Line3; tol = 20)
+
+Shortest distance between a line and a point, or between two lines. Lines that are
+[`isparallel`](@ref) within `tol` are treated as exactly parallel.
+"""
+distance(L::Line3, p) = _length(cross(TransformsND._svec(Val(3), p) - pp(L), uw(L)))
+function distance(L1::Line3, L2::Line3; tol::Real = 20)
+  isparallel(L1, L2; tol) && return distance(L1, pp(L2))
+  n = cross(uw(L1), uw(L2))
+  return abs(dot(pp(L2) - pp(L1), n)) / _length(n)
+end
+
+"""
+    closest_to_point(L::Line3, x) -> (; p, d)
+
+Point `p` of the line closest to the point `x`, and the distance `d` between them.
+"""
+function closest_to_point(L::Line3, x)
+  q = TransformsND._svec(Val(3), x)
+  p = point(L, lam(L, q))
+  return (; p, d = _length(q - p))
+end
+
+"""
+    closest_to_line(L1::Line3, L2::Line3; tol = 20) -> (; p, d)
+
+Point `p` of the line `L1` closest to `L2`, and the distance `d` between the lines. Swap the
+arguments for the point on `L2`. All points of parallel lines are equally close, and `p` is
+then the principal point of `L1`.
+"""
+function closest_to_line(L1::Line3, L2::Line3; tol::Real = 20)
+  d = distance(L1, L2; tol)
+  isparallel(L1, L2; tol) && return (; p = pp(L1), d)
+  w1, w2 = uw(L1), uw(L2)
+  n = cross(w1, w2)
+  return (; p = point(L1, dot(cross(pp(L2) - pp(L1), w2), n) / dot(n, n)), d)
 end
