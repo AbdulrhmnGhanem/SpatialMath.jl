@@ -14,12 +14,16 @@ const POSES = (
   @test X * inv(X) == one(X) == one(P)
   @test X / X == one(P) == X \ X
   @test X^0 == one(P)
+  @test X^1 == X
+  @test X^-1 == inv(X)
   @test X^3 == X * X * X
   @test X^-2 == inv(X) * inv(X)
   @test prod([X, X, X]) == X^3
   @test matrix(X * X) == matrix(X) * matrix(X)
   @test X ≈ X && !(X ≈ X * X)
   @test hash(X) == hash(P(matrix(X)))
+  @test hash(inv(inv(X))) == hash(X)
+  @test hash(X * inv(X)) == hash(one(X))
   @test det(X) ≈ 1
   @test (@inferred X * X) isa P
   @test (@allocated inv(X)) == 0

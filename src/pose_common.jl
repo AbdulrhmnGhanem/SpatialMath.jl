@@ -18,7 +18,8 @@ for P in (:SO2, :SE2, :SO3, :SE3)
     Base.:*(X::$P, Y::$P) = $P(X.A * Y.A, unchecked)
     Base.:(==)(X::$P, Y::$P) = X.A == Y.A
     Base.isapprox(X::$P, Y::$P; kwargs...) = isapprox(X.A, Y.A; kwargs...)
-    Base.hash(X::$P, h::UInt) = hash(X.A, hash($(QuoteNode(P)), h))
+    # Adding zero turns -0.0 into 0.0: they are equal, so they must hash alike.
+    Base.hash(X::$P, h::UInt) = hash(X.A .+ zero(eltype(X.A)), hash($(QuoteNode(P)), h))
   end
 end
 
@@ -41,6 +42,8 @@ Base.:/(X::AbstractPose{N}, Y::AbstractPose{N}) where {N} = X * inv(Y)
 Composition of the inverse of `X` with `Y`: the pose of `Y` relative to `X`.
 """
 Base.:\(X::AbstractPose{N}, Y::AbstractPose{N}) where {N} = inv(X) * Y
+
+Base.copy(X::AbstractPose) = X # immutable; needed by power_by_squaring
 
 function Base.:^(X::AbstractPose, n::Integer)
   return n < 0 ? Base.power_by_squaring(inv(X), -n) : Base.power_by_squaring(X, n)
