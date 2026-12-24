@@ -94,3 +94,38 @@ The twist as an augmented skew-symmetric matrix, an element of se(2) or se(3).
 """
 matrix(S::AbstractTwist) = skewa(S.S)
 TransformsND.skewa(S::AbstractTwist) = matrix(S)
+
+for P in (:Twist2, :Twist3)
+  @eval begin
+    Base.zero(::Type{$P}) = zero($P{Float64})
+    Base.zero(::Type{$P{T}}) where {T<:Real} =
+      $P{T}(zero(fieldtype($P{T}, :S)), unchecked)
+    Base.one(::Type{P}) where {P<:$P} = zero(P)
+
+    Base.:(==)(S::$P, U::$P) = S.S == U.S
+    Base.isapprox(S::$P, U::$P; kwargs...) = isapprox(S.S, U.S; kwargs...)
+    Base.hash(S::$P, h::UInt) = hash(S.S, hash($(QuoteNode(P)), h))
+
+    Base.:*(S::$P, a::Real) = $P(S.S * a, unchecked)
+    Base.:*(a::Real, S::$P) = $P(a * S.S, unchecked)
+    Base.:/(S::$P, a::Real) = $P(S.S / a, unchecked)
+    Base.:-(S::$P) = $P(-S.S, unchecked)
+  end
+end
+
+"""
+    zero(S)
+    one(S)
+
+The null twist, whose exponential is the identity pose. As twists compose under `*`, it is
+also their multiplicative identity.
+"""
+Base.zero(S::AbstractTwist) = zero(typeof(S))
+Base.one(S::AbstractTwist) = zero(typeof(S))
+
+"""
+    inv(S)
+
+Twist of the inverse motion, `-S`.
+"""
+Base.inv(S::AbstractTwist) = -S

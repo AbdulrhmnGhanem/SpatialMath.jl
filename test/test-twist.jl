@@ -55,3 +55,18 @@ end
   @test_throws DomainError Twist3([zeros(3, 4); 0 0 0 1])
   @test_throws DomainError Twist2([0 1 0; 1 0 0; 0 0 0])
 end
+
+@testset "algebra of $(nameof(P))" for (P, n) in ((Twist2, 3), (Twist3, 6))
+  S = P(1:n)
+  @test S * 2 == 2 * S == P(2:2:2n)
+  @test S / 2 == P((1:n) / 2)
+  @test inv(S) == -S == P(-1:-1:-n)
+  @test zero(P) == one(P) == zero(S) == one(S) == P(zeros(n))
+  @test zero(P) isa P{Float64} && one(P{Float32}) isa P{Float32}
+  @test S != 2 * S
+  @test S == P{Float32}(S) && hash(S) == hash(P{Float32}(S))
+  @test S ≈ S * (1 + 1e-12)
+  @test !(S ≈ S * 1.01)
+  @test isapprox(S, S * 1.01; rtol = 0.1)
+  @test [S, S] .* 2 == [2 * S, 2 * S]
+end
