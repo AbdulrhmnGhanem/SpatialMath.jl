@@ -11,7 +11,7 @@ using ..TransformsND
 using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2
+  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -297,5 +297,42 @@ function tr2jac2(T::AbstractMatrix)
   size(T) == (3, 3) || throw(DimensionMismatch("expected a 3×3 matrix, got $(size(T))"))
   return r2t(t2r(T))
 end
+
+"""
+    trinterp2(start, stop, s; shortest = true)
+    trinterp2(stop, s)
+
+Interpolate between two SO(2) or SE(2) matrices: `start` at `s = 0`, `stop` at `s = 1`.
+The angle and the translation are each interpolated linearly. `start` may be omitted or
+`nothing`, meaning the identity. With `shortest` the rotation is at most half a turn,
+otherwise it goes directly between the two angles in (-π, π].
+"""
+function trinterp2(
+  start::AbstractMatrix,
+  stop::AbstractMatrix,
+  s::Real;
+  shortest::Bool = true,
+)
+  size(start) == size(stop) ||
+    throw(DimensionMismatch("sizes differ: $(size(start)) and $(size(stop))"))
+  if size(stop) == (2, 2)
+    R0, R1 = _smat(Val(2), start), _smat(Val(2), stop)
+    θ0 = _angle(R0)
+    Δ = shortest ? _angle(transpose(R0) * R1) : _angle(R1) - θ0
+    return rot2(θ0 + s * Δ)
+  elseif size(stop) == (3, 3)
+    (R0, t0), (R1, t1) = tr2rt(start), tr2rt(stop)
+    return rt2tr(trinterp2(R0, R1, s; shortest), (1 - s) * t0 + s * t1)
+  end
+  _badsize(stop)
+end
+function trinterp2(stop::AbstractMatrix, s::Real)
+  size(stop) == (2, 2) && return rot2(s * _angle(stop))
+  size(stop) == (3, 3) || _badsize(stop)
+  R, t = tr2rt(stop)
+  return rt2tr(trinterp2(R, s), s * t)
+end
+trinterp2(::Nothing, stop::AbstractMatrix, s::Real; shortest::Bool = true) =
+  trinterp2(stop, s)
 
 end # module

@@ -185,3 +185,34 @@ end
   @test tr2jac2(trot2(0.3; t = [4, 5])) == trot2(0.3)
   @test_throws DimensionMismatch tr2jac2(rot2(0.3))
 end
+
+@testset "trinterp2" begin
+  for (X0, X1, mid) in (
+    (rot2(-0.3), rot2(0.3), I(2)),
+    (trot2(-0.3), trot2(0.3), I(3)),
+    (transl2(-1, -2), transl2(1, 2), I(3)),
+    (xyt2tr([-1, -2, -0.3]), xyt2tr([1, 2, 0.3]), I(3)),
+  )
+    @test trinterp2(X0, X1, 0) ≈ X0
+    @test trinterp2(X0, X1, 1) ≈ X1
+    @test trinterp2(X0, X1, 0.5) ≈ mid
+    @test trinterp2(nothing, X1, 0) == one(X1)
+    @test trinterp2(X1, 1) ≈ X1
+  end
+  @test trinterp2(rot2(0.3), 0.5) ≈ rot2(0.15)
+  @test trinterp2(nothing, xyt2tr([1, 2, 0.3]), 0.5) ≈ xyt2tr([0.5, 1, 0.15])
+  # MATLAB TransformationsTest.m, trinterp2: half a turn
+  T0, T1 = transl2(1, 2), transl2(-1, -2) * trot2(π)
+  @test trinterp2(T0, T1, 0.5) ≈ trot2(π / 2)
+  @test trinterp2(transl2(2, 4) * trot2(π), 0.5) ≈ transl2(1, 2) * trot2(π / 2)
+  # across ±π, golden values from Python
+  T0, T1 = trot2(-2.9; t = (1, 2)), trot2(2.8; t = (-3, 5))
+  T = trinterp2(T0, T1, 0.3)
+  @test T[:, 1] ≈ [-0.9977805724842488, -0.06658775542849288, 0]
+  @test T[:, 3] ≈ [-0.2, 2.9, 1]
+  T = trinterp2(T0, T1, 0.3; shortest = false)
+  @test T[:, 1] ≈ [0.371659872260533, -0.9283689672491666, 0]
+  @test trinterp2(T0, T1, 1; shortest = false) ≈ T1
+  @test_throws DimensionMismatch trinterp2(rot2(0.1), trot2(0.1), 0.5)
+  @test_throws DimensionMismatch trinterp2(ones(4, 4), 0.5)
+end
