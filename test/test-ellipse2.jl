@@ -86,4 +86,31 @@ using SpatialMath.Geometry2D
     @test contains(e, p) == [true, false]
     @test p == [5 0; 5 0]
   end
+
+  @testset "points and polygon" begin
+    e = Ellipse((1, 2); theta = 0.3, centre = (3, 4))
+    @test points(e; resolution = 5)' ≈ [
+      4.08733219254516 3.7176787633024824
+      3.0675006741777464 5.731813121775404
+      1.9543855183602192 5.3526406081177775
+      2.2862740370397656 3.10416474860471
+      3.6045075778771074 2.093702758199626
+    ]
+    @test size(points(e)) == (2, 20)
+    @test all(x -> dot(x - e.centre, e.E, x - e.centre) ≈ 1, eachcol(points(e)))
+    p = polygon(e; resolution = 5)
+    @test string(p) == "Polygon2 with 5 vertices"
+    @test vertices(p) ≈ points(e; resolution = 4)
+    @test length(polygon(e)) == 9
+    @test area(polygon(e; resolution = 1001)) ≈ area(e) rtol = 1e-4
+    @test centroid(polygon(e)) ≈ e.centre
+  end
+
+  @testset "element types" begin
+    e = Ellipse((big"1", 2); theta = big"0.3", centre = (3, 4))
+    @test e isa Ellipse{BigFloat}
+    @test eltype(points(e)) == BigFloat
+    @test Ellipse((1.0f0, 2.0f0); theta = 0.3f0) isa Ellipse{Float32}
+    @test @inferred(radii(Ellipse([1 1; 1 3]))) isa AbstractVector{Float64}
+  end
 end

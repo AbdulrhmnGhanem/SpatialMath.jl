@@ -5,7 +5,7 @@ Points are vectors or tuples; a set of points is a 2×N matrix with one point pe
 """
 module Geometry2D
 
-using LinearAlgebra: LinearAlgebra, cross, det, dot, norm
+using LinearAlgebra: LinearAlgebra, I, cross, det, dot, norm, tr
 using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND: homtrans
 
@@ -33,6 +33,8 @@ export Line2,
   transform,
   Ellipse,
   from_polynomial,
+  points,
+  polygon,
   polynomial,
   radii,
   theta
@@ -573,5 +575,34 @@ function contains(e::Ellipse{T}, p; tol::Real = 20) where {T}
 end
 contains(e::Ellipse, points::AbstractMatrix; tol::Real = 20) =
   [contains(e, p; tol) for p in _columns(points)]
+
+"""
+    points(e; resolution = 20)
+
+`resolution` points around the perimeter, as the columns of a matrix. The first is not
+repeated at the end.
+"""
+function points(e::Ellipse{T}; resolution::Integer = 20) where {T}
+  resolution > 0 || throw(DomainError(resolution, "resolution must be positive"))
+  # Principal square root of a 2×2 matrix, by Cayley-Hamilton.
+  A = inv(e.E)
+  s = sqrt(det(A))
+  R = (A + s * I) / sqrt(tr(A) + 2s)
+  xy = Matrix{T}(undef, 2, resolution)
+  for i = 1:resolution
+    sn, cs = sincospi(T(2 * (i - 1)) / resolution)
+    xy[:, i] = R * SVector(cs, sn) + e.centre
+  end
+  return xy
+end
+
+"""
+    polygon(e; resolution = 10)
+
+Polygon approximating the ellipse. As upstream, `resolution` counts the vertex that closes
+the polygon, so there are `resolution - 1` distinct ones.
+"""
+polygon(e::Ellipse; resolution::Integer = 10) =
+  Polygon2(points(e; resolution = resolution - 1))
 
 end  # module
