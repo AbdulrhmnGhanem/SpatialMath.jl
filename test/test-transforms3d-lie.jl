@@ -448,4 +448,33 @@ end
   @test_throws DimensionMismatch tr2delta(I(3))
 end
 
+@testset "tr2jac, tr2adjoint" begin
+  R = rpy((-1.1, 0.7, 2.5), :zyx)
+  T = hom(R, [-4, 5, 0.5])
+  @test tr2jac(T) == [R zeros(3, 3); zeros(3, 3) R]
+  @test tr2jac(hom(I(3), [1, 2, 3])) == I
+  @test_throws DimensionMismatch tr2jac(R)
+
+  # MATLAB's samebody option
+  for T in (hom(I(3), [1, 2, 3]), hom(Rx(π / 2) * Rz(π / 2), [1, 2, 3]), T)
+    Q, t = T[1:3, 1:3], T[1:3, 4]
+    J = tr2jac(T; samebody = true)
+    @test J ≈ [Q' (skew(t) * Q)'; zeros(3, 3) Q'] atol = 1e-14
+    @test J ≈ inv(tr2adjoint(T)) atol = 1e-13
+  end
+
+  @test tr2adjoint(R) == R
+  # Python reference
+  @test tr2adjoint(T)[1:3, 4:6] ≈ [
+    -3.449956808051109 -3.0546662464368106 2.004198629243482
+    -2.883244966572724 -2.632283357427849 1.003983460491967
+    1.2327952013183694 1.885503602784 5.993754429028183
+  ] atol = 1e-14
+  ξ = [1, -2, 3, 0.4, -0.5, 1.6]
+  @test skewa(tr2adjoint(T) * ξ) ≈ T * skewa(ξ) * inv(T) atol = 1e-13
+  @test trexp(tr2adjoint(T) * ξ) ≈ T * trexp(ξ) * trinv(T) atol = 1e-13
+  @test tr2adjoint(T) * tr2adjoint(trinv(T)) ≈ I atol = 1e-14
+  @test_throws DimensionMismatch tr2adjoint(I(2))
+end
+
 end # module

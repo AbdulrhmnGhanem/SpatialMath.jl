@@ -431,3 +431,39 @@ function tr2delta(T::AbstractMatrix)
   return vcat(t, vex(R))
 end
 tr2delta(T0::AbstractMatrix, T1::AbstractMatrix) = tr2delta(trinv(T0) * _smat(Val(4), T1))
+
+export tr2jac, tr2adjoint
+
+_blockdiag(A::SMatrix{3,3}, B::SMatrix{3,3}) =
+  vcat(hcat(A, zero(A)), hcat(zero(B), B))
+
+"""
+    tr2jac(T; samebody = false)
+
+6×6 matrix mapping spatial velocities `[v; ω]` between the frames A and B, where `T` is the
+pose of B relative to A.
+
+By default it is `[R 0; 0 R]`, which maps from B to A and only changes the orientation of
+the axes. If `samebody` is set, both frames are attached to the same moving body and the
+result is `tr2adjoint(trinv(T))`. Note that this maps the other way, from A to B: each
+form follows the toolbox it comes from (Python and MATLAB). See [`tr2adjoint`](@ref) for
+the map from B to A for the same body.
+"""
+function tr2jac(T::AbstractMatrix; samebody::Bool = false)
+  R, t = _split4(T)
+  samebody && return tr2adjoint(rt2tr(transpose(R), -(transpose(R) * t)))
+  return _blockdiag(R, R)
+end
+
+"""
+    tr2adjoint(T)
+
+Adjoint matrix: `R` itself for a rotation matrix, or the 6×6 matrix `[R [t]×R; 0 R]` acting
+on twists `[v; ω]` for a homogeneous transform.
+"""
+function tr2adjoint(T::AbstractMatrix)
+  size(T) == (3, 3) && return _smat(Val(3), T)
+  size(T) == (4, 4) || _throwsize(T)
+  R, t = _split4(T)
+  return vcat(hcat(R, skew(t) * R), hcat(zero(R), R))
+end
