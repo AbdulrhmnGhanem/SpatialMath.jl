@@ -227,3 +227,51 @@ function LinearAlgebra.normalize(q::AbstractQuaternion)
   u = UnitQuaternion(vec(q))
   return dot(u, q) < 0 ? -u : u
 end
+
+# Below this squared angle, Taylor series replace divisions by the angle. This keeps
+# derivatives finite at zero.
+_smallsq(x) = x < sqrt(eps(typeof(float(x))))
+
+"`(cos(θ), sin(θ) / θ)` for `x = θ²`."
+function _cossinc(x::Real)
+  _smallsq(x) && return 1 - x / 2 * (1 - x / 12), 1 - x / 6 * (1 - x / 20)
+  θ = sqrt(x)
+  return cos(θ), sin(θ) / θ
+end
+
+"Vector part of the logarithm of a quaternion: its axis times half the rotation angle."
+function _logvec(q::AbstractQuaternion)
+  s, v = q.s, q.v
+  x = dot(v, v)
+  if s > 0 && _smallsq(x / s^2)
+    r = x / s^2
+    return v * ((1 - r / 3 * (1 - 3 * r / 5)) / s)
+  end
+  n = norm(v)
+  return iszero(n) ? zero(v / one(n)) : v * (atan(n, s) / n)
+end
+
+"""
+    exp(q)
+
+Exponential of a quaternion. It has unit length if `q` is pure, but is always a
+`Quaternion`: `UnitQuaternion(exp(q))` is the rotation by `2 * norm(q)` about `vec3(q)`.
+See also [`from_eulervec`](@ref).
+"""
+function Base.exp(q::AbstractQuaternion)
+  c, k = _cossinc(dot(q.v, q.v))
+  r = exp(q.s)
+  return Quaternion(r * c, (r * k) * q.v)
+end
+
+"""
+    log(q)
+
+Principal logarithm of a quaternion: scalar part `log(norm(q))`, and a vector part no longer
+than π. It is the inverse of `exp`, and it is pure for a unit quaternion.
+
+A negative real quaternion has no unique logarithm. Its vector part is then returned as
+zero, so `exp(log(q))` is `-q` in that case only.
+"""
+Base.log(q::Quaternion) = Quaternion(log(norm(q)), _logvec(q))
+Base.log(q::UnitQuaternion) = Pure(Quaternion, _logvec(q))

@@ -231,3 +231,60 @@ end
   @test abs(norm(q) - 1) < 1e-10
   @test abs(norm(normalize(q)) - 1) < 1e-15
 end
+
+@testset "quaternion exponential and logarithm" begin
+  q1, q2 = Quaternion(4, 3, 2, 1), Quaternion(-1, 2, -3, 4)
+  @test exp(log(q1)) ≈ q1
+  @test exp(log(q2)) ≈ q2
+  # from spatialmath-python
+  @test log(Quaternion(1, 2, 3, 4)) ≈ Quaternion(
+    1.7005986908310777,
+    0.515190292664085,
+    0.7727854389961275,
+    1.03038058532817,
+  )
+  @test exp(Quaternion(0.1, 0.2, 0.3, 0.4)) ≈ Quaternion(
+    0.9487565951592432,
+    0.2105047075571601,
+    0.3157570613357401,
+    0.4210094151143202,
+  )
+  @test exp(zero(Quaternion)) == one(Quaternion)
+  @test log(one(Quaternion)) == zero(Quaternion)
+  @test exp(Quaternion(2, 0, 0, 0)) ≈ Quaternion(exp(2), 0, 0, 0)
+  # a negative real quaternion
+  @test log(Quaternion(-2, 0, 0, 0)) ≈ Quaternion(log(2), 0, 0, 0)
+end
+
+@testset "exponential and logarithm of unit quaternions" begin
+  u = UnitQuaternion(1, 2, 3, 4)
+  @test log(u) isa Quaternion
+  @test real(log(u)) == 0
+  @test log(one(UnitQuaternion)) == zero(Quaternion)
+  @test UnitQuaternion(exp(log(u))) ≈ u
+  @test exp(log(-u)) ≈ Quaternion(-u)
+end
+
+@testset "logarithm of small rotations" begin
+  axis = SA[1, -2, 3] / sqrt(14)
+  for θ in (1e-12, -1e-9, 1e-7, 1e-4, 2.4e-4, 2.5e-4, 0.3), k in (1, 3, 1e-6)
+    q = k * Quaternion(cos(θ / 2), sin(θ / 2) * axis)
+    l = log(q)
+    @test vec3(l) ≈ θ / 2 * axis rtol = 1e-13
+    @test real(l) ≈ log(k) atol = 1e-15
+    @test vec3(exp(l)) ≈ vec3(q) rtol = 1e-13
+    @test exp(l) ≈ q rtol = 1e-13
+  end
+  # close to the branch cut
+  q = Quaternion(-cos(1e-7), sin(1e-7), 0, 0)
+  @test vec(log(q)) ≈ [0, π - 1e-7, 0, 0] atol = 1e-15
+end
+
+@testset "exponential in high precision" begin
+  for x in (big"1e-30", big"1e-20", big"1e-10", big"0.5")
+    q = Pure(Quaternion, (x, 0, 0))
+    @test vec(exp(q)) ≈ [cos(x), sin(x), 0, 0] rtol = 1e-75
+    @test vec(log(exp(q))) ≈ vec(q) atol = 1e-75
+    @test vec3(log(exp(q))) ≈ vec3(q) rtol = 1e-75
+  end
+end
