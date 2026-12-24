@@ -52,3 +52,15 @@ end
   @test [one(UnitDualQuaternion{Float32}), U] isa Vector{UnitDualQuaternion{Float64}}
   @test [U, DQ1] isa Vector{DualQuaternion{Float64}}
 end
+
+@testset "compare" begin
+  @test DQ1 == DualQuaternion(1:8) != DQ2
+  @test DQ1 ≈ DualQuaternion((1:8) .+ 1e-12) != DQ1
+  @test !(DQ1 ≈ DQ2)
+  @test isapprox(DQ1, DualQuaternion((1:8) .+ 0.1); atol = 1)
+  @test one(UnitDualQuaternion) == one(DualQuaternion)
+  @test hash(one(UnitDualQuaternion)) == hash(one(DualQuaternion))
+  negzero = DualQuaternion([1, -0.0, -0.0, 0, 0, 0, 0, 0])
+  @test negzero == one(DualQuaternion) && hash(negzero) == hash(one(DualQuaternion))
+  @test length(Set([DQ1, DualQuaternion(1:8), DQ2])) == 2
+end

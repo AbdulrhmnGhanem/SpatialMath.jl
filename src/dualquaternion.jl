@@ -115,3 +115,11 @@ Base.convert(::Type{DualQuaternion{T}}, X::UnitDualQuaternion) where {T<:Real} =
   DualQuaternion{T}(X)
 Base.promote_rule(::Type{DualQuaternion{T}}, ::Type{UnitDualQuaternion{S}}) where {T,S} =
   DualQuaternion{promote_type(T, S)}
+
+# These compare coefficients, so a unit dual quaternion differs from its negative.
+Base.:(==)(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) = vec(X) == vec(Y)
+Base.isapprox(X::AbstractDualQuaternion, Y::AbstractDualQuaternion; kwargs...) =
+  isapprox(vec(X), vec(Y); kwargs...)
+# Adding zero turns -0.0 into 0.0: they are equal, so they must have the same hash.
+Base.hash(X::AbstractDualQuaternion, h::UInt) =
+  hash(vec(X) .+ zero(eltype(X)), hash(:DualQuaternion, h))
