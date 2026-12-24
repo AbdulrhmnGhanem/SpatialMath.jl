@@ -113,3 +113,28 @@ end
   @test Rx(Twist3{Float32}, 1) isa Twist3{Float32}
   @test_throws ArgumentError Rx(Twist3, 1; unit = :grad)
 end
+
+@testset "predicates" begin
+  R = unit_revolute(Twist3, [1, 2, 3], [4, 5, 6])
+  P = unit_prismatic(Twist3, [1, 2, 3])
+  H = unit_revolute(Twist3, [1, 2, 3], [4, 5, 6]; pitch = 0.1)
+  @test isrevolute(R) && !isprismatic(R)
+  @test !isrevolute(P) && isprismatic(P)
+  @test !isrevolute(H) && !isprismatic(H)
+  @test all(isunittwist, (R, P, H))
+  @test !any(isunittwist, (2 * R, P / 2, 3 * H, zero(R)))
+  @test isrevolute(2 * R)
+
+  R2, P2 = unit_revolute(Twist2, [1, 2]), unit_prismatic(Twist2, [1, 2])
+  @test isrevolute(R2) && !isprismatic(R2) && isunittwist(R2) && !isunittwist(2 * R2)
+  @test !isrevolute(P2) && isprismatic(P2) && isunittwist(P2) && !isunittwist(2 * P2)
+
+  # the null twist
+  @test isprismatic(zero(Twist3)) && !isrevolute(zero(Twist3)) && !isunittwist(zero(Twist3))
+
+  # tolerance
+  N = Twist3([1, 0, 0], [0, 0, 1e-12])
+  @test !isprismatic(N) && isprismatic(N; tol = 1e5)
+  @test isprismatic(Twist3([1, 0, 0], [0, 0, 1e-15]))
+  @test isunittwist(Twist3{Float32}(R)) && isrevolute(Twist3{Float32}(R))
+end

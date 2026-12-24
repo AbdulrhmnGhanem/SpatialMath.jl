@@ -227,3 +227,41 @@ Rz(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:Twist3} =
 
 _axistwist(::Type{P}, x::Real, k::Int) where {P<:Twist3} =
   P(SVector(ntuple(i -> i == k ? x : zero(x), Val(6))), unchecked)
+
+export isprismatic, isrevolute, isunittwist
+
+"Absolute tolerance for `tol` units of the machine epsilon of a twist's element type."
+_twisttol(::AbstractTwist{N,T}, tol) where {N,T} = tol * TransformsND._eps(T)
+
+"""
+    isprismatic(S; tol = 20)
+
+Test whether the twist `S` is a pure translation, that is, whether `ω` is zero. This holds
+for the null twist too. `tol` is in units of eps.
+"""
+isprismatic(S::AbstractTwist; tol::Real = 20) = norm(angular(S)) <= _twisttol(S, tol)
+
+"""
+    isrevolute(S; tol = 20)
+
+Test whether the twist `S` is a pure rotation about some axis, not necessarily through the
+origin: `ω` is not zero and the pitch is. `tol` is in units of eps.
+"""
+isrevolute(S::Twist2; tol::Real = 20) = !isprismatic(S; tol)
+function isrevolute(S::Twist3; tol::Real = 20)
+  isprismatic(S; tol) && return false
+  v, ω = linear(S), angular(S)
+  # translation along the axis, relative to the size of v if that is large
+  return abs(dot(v, ω)) <= _twisttol(S, tol) * norm(ω) * max(norm(v), 1)
+end
+
+"""
+    isunittwist(S; tol = 20)
+
+Test whether `S` is a unit twist: `ω` has unit length or, for a pure translation, `v` has.
+`tol` is in units of eps. See [`normalize`](@ref LinearAlgebra.normalize(::AbstractTwist)).
+"""
+function isunittwist(S::AbstractTwist; tol::Real = 20)
+  x = isprismatic(S; tol) ? linear(S) : angular(S)
+  return abs(norm(x) - 1) <= _twisttol(S, tol)
+end
