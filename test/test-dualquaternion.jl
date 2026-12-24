@@ -195,3 +195,53 @@ end
   @test dq * DualQuaternion(p) * dualconj(conj(dq)) ≈ DualQuaternion(dq * p)
   @test_throws DimensionMismatch dq * [1, 2]
 end
+
+@testset "interpolate along a screw" begin
+  rng = Xoshiro(3)
+  for _ in 1:20
+    A, B = randpose(rng), randpose(rng)
+    a, b = UnitDualQuaternion(A), UnitDualQuaternion(B)
+    for shortest in (true, false)
+      @test interp(a, b, 0; shortest) ≈ a
+      @test SE3(interp(a, b, 1; shortest)) ≈ B
+      # constant speed along one screw: the same step takes each value to the next
+      step = a \ interp(a, b, 0.25; shortest)
+      @test SE3(a * step^2) ≈ SE3(interp(a, b, 0.5; shortest))
+      @test SE3(a * step^4) ≈ B
+      # it does not depend on the reference frame
+      @test SE3(a * interp(one(a), a \ b, 0.3; shortest)) ≈ SE3(interp(a, b, 0.3; shortest))
+    end
+    @test SE3(interp(a, -b, 0.3)) ≈ SE3(interp(a, b, 0.3)) # double cover
+    @test collect(norm(interp(a, b, 0.3))) ≈ [1, 0] atol = 1e-13
+  end
+end
+
+@testset "interpolate a known screw" begin
+  # a quarter turn around the vertical axis through (1, 0), while rising by 2
+  T = pose(π / 2, [0, 0, 1], [1, -1, 2])
+  dq = UnitDualQuaternion(T)
+  c = sqrt(0.5)
+  @test SE3(interp(dq, 0.5)) ≈ pose(π / 4, [0, 0, 1], [1 - c, -c, 1])
+  long = interp(-dq, 0.5; shortest = false) # three quarters of a turn the other way
+  @test SE3(long) ≈ pose(-3π / 4, [0, 0, 1], [1 + c, c, 1])
+  @test SE3(interp(-dq, 0.5)) ≈ SE3(interp(dq, 0.5))
+end
+
+@testset "interpolate with little or no rotation" begin
+  a, t = one(UnitDualQuaternion), [1, 2, 3]
+  for θ in (0, 1e-200, 1e-15, 1e-12, 1e-8)
+    b = UnitDualQuaternion(pose(θ, [0, 0, 1], t))
+    @test SE3(interp(a, b, 0.25)) ≈ pose(θ / 4, [0, 0, 1], t / 4) atol = 1e-7
+  end
+  @test interp(a, a, 0.5) == a
+  @test SE3(interp(a, -a, 0.5; shortest = false)) == one(SE3)
+  half = interp(a, UnitDualQuaternion(pose(π, [0, 0, 1], t)), 0.5)
+  @test 2 * acos(half.real.s) ≈ π / 2
+end
+
+@testset "interpolation arguments" begin
+  a = UnitDualQuaternion(TREF)
+  @test_throws DomainError interp(a, 1.1)
+  @test_throws DomainError interp(a, a, -0.1)
+  @test interp(one(UnitDualQuaternion{Float32}), 0.5f0) isa UnitDualQuaternion{Float32}
+end

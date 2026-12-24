@@ -269,3 +269,48 @@ Transform the point `p`, or each column of a matrix of points, by a unit dual qu
 Base.:*(X::UnitDualQuaternion, p::AbstractVector{<:Real}) = SE3(X) * p
 Base.:*(X::UnitDualQuaternion, p::AbstractMatrix{<:Real}) = SE3(X) * p
 Base.:*(X::UnitDualQuaternion, p::NTuple{3,Real}) = SE3(X) * p
+
+"""
+    interp(X::UnitDualQuaternion, Y::UnitDualQuaternion, s; shortest = true)
+    interp(Y::UnitDualQuaternion, s; shortest = true)
+
+Screw linear interpolation (ScLERP) from `X` (default: the identity) at `s = 0` to `Y` at
+`s = 1`: a motion at constant speed along and around one fixed screw axis.
+
+With `shortest`, take the way of the smaller rotation. It ends at `-Y`, the same pose as
+`Y`, if that is nearer to `X`. Otherwise the rotation can be up to 2π; if it is 2π the screw
+axis is undefined, and the motion is a pure translation.
+"""
+function interp(
+  X::UnitDualQuaternion,
+  Y::UnitDualQuaternion,
+  s::Real;
+  shortest::Bool = true,
+)
+  0 <= s <= 1 || throw(DomainError(s, "s must be in the interval [0, 1]"))
+  return X * _screwpow(X \ Y, s, shortest)
+end
+interp(Y::UnitDualQuaternion, s::Real; shortest::Bool = true) =
+  interp(one(Y), Y, s; shortest)
+
+"Fraction `s` of the screw motion `X`."
+function _screwpow(X::UnitDualQuaternion, s, shortest)
+  shortest && X.real.s < 0 && return _screwpow(-X, s, false)
+  t = translation(X)
+  v = X.real.v
+  n = norm(v)
+  # Without a rotation the motion is a translation.
+  if n <= 20 * TransformsND._eps(typeof(n))
+    return UnitDualQuaternion(_rt2parts(qeye(typeof(s * n)), s * t)..., unchecked)
+  end
+  l = v / n
+  h = atan(n, X.real.s) # half the rotation angle
+  sinsh, cossh = sincos(s * h)
+  # The translation along the axis is linear in s. The one perpendicular to it, taken as a
+  # complex number, is scaled by (exp(2ish) - 1) / (exp(2ih) - 1).
+  along = dot(l, t) * l
+  perp = t - along
+  sinr, cosr = sincos((s - 1) * h)
+  ts = s * along + sinsh / n * (cosr * perp + sinr * cross(l, perp))
+  return UnitDualQuaternion(_rt2parts(SA[cossh, (sinsh * l)...], ts)..., unchecked)
+end
