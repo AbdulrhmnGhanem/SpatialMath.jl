@@ -224,3 +224,14 @@ end
   @test !isnearzero(-100eps())
   @test isnearzero(1e-10; tol = 1e8)
 end
+
+@testset "unitvec_norm" begin
+  u, n = unitvec_norm([1, 2, 3])
+  @test u ≈ [0.2672612419124244, 0.5345224838248488, 0.8017837257372732]
+  @test n ≈ 3.7416573867739413
+  @test @inferred(unitvec_norm(SA[0.0, 3, 4])) === (SA[0.0, 0.6, 0.8], 5.0)
+  @test unitvec((0, 3, 4)) === SA[0.0, 0.6, 0.8]
+  @test_throws DomainError unitvec_norm([0, 0, 0])
+  @test_throws DomainError unitvec([1e-16, 0, 0])
+  @test unitvec([1e-16, 0, 0]; tol = 0) == [1, 0, 0]
+end

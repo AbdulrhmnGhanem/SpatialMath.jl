@@ -1,6 +1,7 @@
 module Vector
 
 export unitvec,
+  unitvec_norm,
   isunitvec,
   normsq,
   iszerovec,
@@ -17,15 +18,28 @@ using StaticArrays: SVector
 
 using ..TransformsND: _svec
 
-function unitvec(v)
-  norm_v = norm(v)
-  if norm_v == 0
-    throw(DomainError("Zero vector has no direction"))
-  end
-  return v / norm_v
-end
+"""
+    unitvec(v; tol = 20)
 
-unitvec(v::Tuple) = unitvec(collect(v))
+Unit vector parallel to `v`. Throws a `DomainError` if the length of `v` is not more than
+`tol * eps(Float64)`.
+"""
+unitvec(v; tol = 20) = first(unitvec_norm(v; tol))
+
+"""
+    unitvec_norm(v; tol = 20) -> (u, n)
+
+Unit vector `u` parallel to `v` and the length `n` of `v`, such that `v = u * n`.
+"""
+function unitvec_norm(v; tol = 20)
+  n = norm(v)
+  # `=== true` skips the check for symbolic lengths, whose comparison isn't a Bool.
+  if (n <= tol * eps(Float64)) === true
+    throw(DomainError(v, "Zero vector has no direction"))
+  end
+  return v / n, n
+end
+unitvec_norm(v::Tuple; tol = 20) = unitvec_norm(SVector(promote(v...)); tol)
 
 """
     isunitvec(v; tol = 20)
