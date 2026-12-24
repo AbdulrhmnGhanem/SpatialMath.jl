@@ -314,3 +314,10 @@ end
   @test_throws ArgumentError tr2str(T; orient = "foo")
   @test_throws ArgumentError tr2str(T; orient = "exp")
 end
+
+@testset "trprint" begin
+  T = trotx(0.3; t = [1, 2, 3])
+  @test sprint(trprint, T) == tr2str(T) * "\n"
+  @test sprint(io -> trprint(io, T; orient = "eul", label = "T")) ==
+        tr2str(T; orient = "eul", label = "T") * "\n"
+end

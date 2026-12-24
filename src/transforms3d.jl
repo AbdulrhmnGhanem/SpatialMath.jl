@@ -472,6 +472,16 @@ end
 _vec2str(f, v, suffix = "") =
   join((Printf.format(f, abs(x) > 1e-6 ? x : zero(x)) * suffix for x in v), ", ")
 
+export trprint
+
+"""
+    trprint([io = stdout], T; kwargs...)
+
+Print an SO(3) or SE(3) matrix on a single line. Keywords are those of [`tr2str`](@ref).
+"""
+trprint(io::IO, T::AbstractMatrix; kwargs...) = println(io, tr2str(T; kwargs...))
+trprint(T::AbstractMatrix; kwargs...) = trprint(stdout, T; kwargs...)
+
 include("transforms3d_lie.jl")
 
 end # module
