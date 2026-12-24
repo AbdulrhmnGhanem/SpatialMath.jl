@@ -202,3 +202,26 @@ function SE3(X::SE2; z::Real = 0)
 end
 SE3{T}(X::Union{SO3,SE2}) where {T<:Real} = SE3{T}(SE3(X))
 SO3{T}(X::SE3) where {T<:Real} = SO3{T}(SO3(X))
+
+export nvec, ovec, avec
+
+"""
+    nvec(X)
+
+Direction of the x-axis of a 3D orientation or pose: the first column of its rotation.
+"""
+nvec(X::Union{SO3,SE3}) = rotation(X)[:, 1]
+
+"""
+    ovec(X)
+
+Direction of the y-axis of a 3D orientation or pose: the second column of its rotation.
+"""
+ovec(X::Union{SO3,SE3}) = rotation(X)[:, 2]
+
+"""
+    avec(X)
+
+Direction of the z-axis of a 3D orientation or pose: the third column of its rotation.
+"""
+avec(X::Union{SO3,SE3}) = rotation(X)[:, 3]

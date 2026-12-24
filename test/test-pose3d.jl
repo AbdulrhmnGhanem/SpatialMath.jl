@@ -157,3 +157,10 @@ end
   @test SE3{Float32}(Rx(SO3, 0.1)) isa SE3{Float32}
   @test SO3{Float32}(Rx(SE3, 0.1)) isa SO3{Float32}
 end
+
+@testset "axis directions" begin
+  R = from_rpy(SO3, RPY1...)
+  @test hcat(nvec(R), ovec(R), avec(R)) == matrix(R)
+  @test nvec(SE3(R, (1, 2, 3))) === nvec(R)
+  @test avec(Rx(SO3, 90; unit = :deg)) == [0, -1, 0]
+end
