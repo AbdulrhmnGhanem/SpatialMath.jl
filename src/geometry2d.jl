@@ -417,13 +417,30 @@ function edges(p::Polygon2)
   return ((Tuple(_vertex(p, i)), Tuple(_vertex(p, mod1(i + 1, n)))) for i = 1:n)
 end
 
-function intersect(p::Polygon2)
-  return false
-end
+"""
+    intersects(p::Polygon2, other; tol = 20)
 
-function intersect_line(::Polygon2, ::Line2)
-  return false
-end
+Test whether a polygon has a point in common with a line, a segment or another polygon, or
+with any element of a vector of those. Polygons are filled, so one inside the other counts,
+and so does touching.
+"""
+intersects(p::Polygon2, l::Line2; tol::Real = 20) =
+  any(s -> intersects(l, s; tol), _segments(p))
+intersects(p::Polygon2, s::LineSegment2; tol::Real = 20) =
+  _inside(p, s.p1) || any(e -> intersects(e, s; tol), _segments(p))
+intersects(p::Polygon2, q::Polygon2; tol::Real = 20) =
+  _inside(q, _vertex(p, 1)) || any(s -> intersects(p, s; tol), _segments(q))
+intersects(p::Polygon2, v::AbstractVector{<:Union{Line2,LineSegment2,Polygon2}}; kw...) =
+  any(x -> intersects(p, x; kw...), v)
+intersects(x::Union{Line2,LineSegment2}, p::Polygon2; tol::Real = 20) =
+  intersects(p, x; tol)
+
+"""
+    intersect_line(p::Polygon2, l::Line2; tol = 20)
+
+Test whether a line meets a polygon. Same as [`intersects`](@ref).
+"""
+intersect_line(p::Polygon2, l::Line2; tol::Real = 20) = intersects(p, l; tol)
 
 function transform(::Polygon2)
   return false

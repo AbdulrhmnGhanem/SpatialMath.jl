@@ -94,6 +94,19 @@ using LinearAlgebra
     @test !contains(notched, (2, 2)) && contains(notched, (2, 0.5))
   end
 
+  @testset "intersect line" begin
+    p = Polygon2([-1 1 1 -1; -1 -1 1 1])
+    hit = join_points((-10, 0), (10, 0))
+    miss = join_points((-10, 1.1), (10, 1.1))
+    @test Geometry2D.intersect_line(p, hit)
+    @test !Geometry2D.intersect_line(p, miss)
+    @test Geometry2D.intersect(p, hit) && Geometry2D.intersect(hit, p)
+    @test Geometry2D.intersect_line(p, join_points((-10, 1), (10, 1)))  # along an edge
+    @test Geometry2D.intersect_line(p, join_points((0, 2), (2, 0)))  # through a corner
+    @test Geometry2D.intersect(p, [miss, hit])
+    @test !Geometry2D.intersect(p, [miss, miss])
+  end
+
   @testset "missing" begin
     "FIXME: Polygon2 missing methods"
     p = Polygon2([(1, 2), (3, 2), (2, 4)])

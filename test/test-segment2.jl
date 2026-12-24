@@ -40,4 +40,12 @@ using SpatialMath.Geometry2D
     @test !hits((0, 1), (4, 3))  # parallel
     @test !hits((3, 0), (4, 1.9))
   end
+
+  @testset "with a polygon" begin
+    p = Polygon2([-1 1 1 -1; -1 -1 1 1])
+    hits(a, b) = Geometry2D.intersects(p, LineSegment2(a, b))
+    @test hits((0, 0), (0.5, 0.5))
+    @test hits((-3, 0), (3, 0)) && hits((0, 0), (3, 0)) && hits((3, 0), (0, 0))
+    @test !hits((2, 0), (3, 0))
+  end
 end
