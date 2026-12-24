@@ -216,3 +216,17 @@ end
   @test_throws DimensionMismatch trinterp2(rot2(0.1), trot2(0.1), 0.5)
   @test_throws DimensionMismatch trinterp2(ones(4, 4), 0.5)
 end
+
+@testset "tr2str2 and trprint2" begin
+  T = trot2(0.7; t = (3, -4))
+  @test tr2str2(T) == "t = 3, -4; 40.1°"
+  @test tr2str2(T; label = "A") == "A: t = 3, -4; 40.1°"
+  @test tr2str2(T; unit = :rad) == "t = 3, -4; 0.7 rad"
+  @test tr2str2(T; digits = 5) == "t = 3, -4; 40.107°"
+  @test tr2str2(rot2(0.3)) == "17.2°"
+  @test tr2str2(rot2(0.3f0); label = "R", unit = :rad) == "R: 0.3 rad"
+  @test tr2str2(transl2(1e-20, 1e10)) == "t = 0, 1e10; 0°"
+  @test sprint(trprint2, T) == "t = 3, -4; 40.1°\n"
+  @test_throws ArgumentError tr2str2(T; unit = :grad)
+  @test_throws DimensionMismatch tr2str2(ones(4, 4))
+end

@@ -11,7 +11,7 @@ using ..TransformsND
 using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2
+  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2, tr2str2, trprint2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -334,5 +334,40 @@ function trinterp2(stop::AbstractMatrix, s::Real)
 end
 trinterp2(::Nothing, stop::AbstractMatrix, s::Real; shortest::Bool = true) =
   trinterp2(stop, s)
+
+"""
+    tr2str2(T; label = "", digits = 3, unit = :deg)
+
+Compact single-line string for an SO(2) or SE(2) matrix, such as `"t = 1, 2; 17.2°"`.
+Numbers are rounded to `digits` significant digits.
+"""
+function tr2str2(
+  T::AbstractMatrix;
+  label::AbstractString = "",
+  digits::Integer = 3,
+  unit::Symbol = :deg,
+)
+  ishom2(T) || isrot2(T) || _badsize(T)
+  fmt(x) = _num2str(x, digits)
+  prefix = isempty(label) ? "" : "$label: "
+  pos = ishom2(T) ? "t = $(join(map(fmt, tr2pos2(T)), ", ")); " : ""
+  θ = fmt(_fromrad(_angle(T), unit))
+  return string(prefix, pos, θ, unit === :deg ? "°" : " rad")
+end
+
+_num2str(x::Real, digits) = string(x)
+function _num2str(x::Union{AbstractFloat,Integer,Rational}, digits)
+  y = Float64(x)
+  abs(y) ≤ 20 * eps(Float64) && return "0"
+  return replace(string(round(y; sigdigits = digits)), r"\.0(?=$|e)" => "")
+end
+
+"""
+    trprint2([io = stdout], T; label = "", digits = 3, unit = :deg)
+
+Print the string made by [`tr2str2`](@ref) and a newline.
+"""
+trprint2(io::IO, T::AbstractMatrix; kwargs...) = println(io, tr2str2(T; kwargs...))
+trprint2(T::AbstractMatrix; kwargs...) = trprint2(stdout, T; kwargs...)
 
 end # module
