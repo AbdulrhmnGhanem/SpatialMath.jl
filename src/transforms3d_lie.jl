@@ -512,3 +512,65 @@ frame: the left Jacobian of SO(3). It is singular when `norm(w)` is a non-zero m
 2π.
 """
 exp2jac(w) = _leftjac(_fsvec(Val(3), w))
+
+export rotvelxform
+
+function _ratematrix_inv(rep::Symbol, sb, cb, sg, cg)
+  if rep === :eul
+    return SA[-cg*cb/sb -sg*cb/sb 1; -sg cg 0; cg/sb sg/sb 0]
+  end
+  tb = sb / cb
+  rep === :xyz && return SA[0 -sg/cb cg/cb; 0 cg sg; 1 sg*tb -cg*tb]
+  rep === :zyx && return SA[cg/cb sg/cb 0; -sg cg 0; cg*tb sg*tb 1]
+  rep === :yxz && return SA[sg/cb 0 cg/cb; cg 0 -sg; sg*tb 1 cg*tb]
+  throw(ArgumentError("unknown rotation representation :$rep"))
+end
+
+"Sines and cosines `(sb, cb, sg, cg)` needed by `_ratematrix`."
+function _ratetrig(rep::Symbol, Γ::SVector{3})
+  β, γ = Γ[2], rep === :eul ? Γ[1] : Γ[3]
+  return sin(β), cos(β), sin(γ), cos(γ)
+end
+
+# Rotation parameters given as a vector or a rotation matrix
+_rotparams(Γ, rep::Symbol) = rep === :exp ? _fsvec(Val(3), Γ) : _svec(Val(3), Γ)
+function _rotparams(R::AbstractMatrix, rep::Symbol)
+  A = float.(_smat(Val(3), R))
+  rep === :exp && return _logso3(A)
+  return rep === :eul ? tr2eul(A) : tr2rpy(A; order = rep)
+end
+
+function _velxform(w::SVector{3}, rep::Symbol, inverse::Bool)
+  if rep === :exp
+    inverse || return _leftjac(w)
+    S = skew(w)
+    return I - S / 2 + _logcoeff(dot(w, w)) * (S * S)
+  end
+  trig = _ratetrig(rep, w)
+  return inverse ? _ratematrix_inv(rep, trig...) : _ratematrix(rep, trig...)
+end
+
+"""
+    rotvelxform(Γ; inverse = false, full = false, representation = "rpy/xyz")
+
+Matrix mapping the rate of the rotation parameters `Γ` to angular velocity in the world
+frame, or the opposite if `inverse` is set. `Γ` is a 3-vector of angles in radians or
+exponential coordinates, or a rotation matrix.
+
+`representation` is `"rpy/xyz"`, `"rpy/zyx"`, `"rpy/yxz"`, `"eul"` or `"exp"`, as a string
+or `Symbol`, or one of the aliases listed under [`r2x`](@ref).
+
+If `full` is set the result is 6×6 and applies to a spatial velocity `[v; ω]`, leaving the
+translational part alone. The inverse has infinite or huge elements at a singularity of the
+representation.
+"""
+@inline function rotvelxform(
+  Γ;
+  inverse::Bool = false,
+  full::Bool = false,
+  representation::Union{Symbol,AbstractString} = :rpy_xyz,
+)
+  rep = _representation(representation)
+  A = _velxform(_rotparams(Γ, rep), rep, inverse)
+  return full ? _blockdiag(one(A), A) : A
+end

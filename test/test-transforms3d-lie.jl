@@ -512,4 +512,72 @@ const GAMMAS =
   @test exp2jac([2e-9, 0, 0])[3, 2] == 1e-9
 end
 
+const REPS = ("rpy/xyz", "rpy/zyx", "rpy/yxz", "eul", "exp")
+const ROTATIONS = Dict(
+  "rpy/xyz" => g -> rpy(g, :xyz), "rpy/zyx" => g -> rpy(g, :zyx),
+  "rpy/yxz" => g -> rpy(g, :yxz), "eul" => eul, "exp" => exp2r,
+)
+
+@testset "rotvelxform" begin
+  Γ = [0.3, 0.4, 0.5]
+  @test rotvelxform(Γ) == rpy2jac(Γ; order = :xyz)
+  @test rotvelxform(Γ; representation = "rpy/zyx") == rpy2jac(Γ; order = :zyx)
+  @test rotvelxform(Γ; representation = "rpy/yxz") == rpy2jac(Γ; order = :yxz)
+  @test rotvelxform(Γ; representation = "eul") == eul2jac(Γ)
+  @test rotvelxform(Γ; representation = "exp") == exp2jac(Γ)
+
+  # Python reference
+  @test rotvelxform(Γ; representation = "eul", inverse = true) ≈ [
+    -2.259583282761333 -0.6989710183699915 1.0
+    -0.29552020666133955 0.955336489125606 0.0
+    2.453239576394715 0.758875929955842 0.0
+  ] atol = 1e-14
+  @test rotvelxform(Γ; representation = "exp", inverse = true) ≈ [
+    0.9655451786496441 0.2600843379562017 -0.1873945775547478
+    -0.23991566204379824 0.971427709124095 0.16680722992700292
+    0.2126054224452522 -0.13319277007299707 0.9789909625912464
+  ] atol = 1e-14
+
+  for representation in REPS, Γ in ([0.1, 0.2, 0.3], [-0.5, 1.1, 0.7], [0.2, 0.9, -2.8])
+    A = rotvelxform(Γ; representation)
+    Ai = rotvelxform(Γ; representation, inverse = true)
+    @test Ai * A ≈ I atol = 1e-14
+    A6 = rotvelxform(Γ; representation, full = true)
+    @test A6 == [I(3) zeros(3, 3); zeros(3, 3) A]
+    @test rotvelxform(Γ; representation, full = true, inverse = true) * A6 ≈ I atol = 1e-14
+
+    # from a rotation matrix
+    R = ROTATIONS[representation](Γ)
+    @test rotvelxform(R; representation) ≈ A atol = 2e-14
+    @test rotvelxform(R; representation, inverse = true) ≈ Ai atol = 2e-14
+  end
+
+  # rotation matrix in the singular configuration: roll (or φ) is taken as zero
+  for (representation, β) in
+      (("rpy/xyz", π / 2), ("rpy/zyx", -π / 2), ("rpy/yxz", π / 2), ("eul", 0), ("eul", π))
+    Γ = [0, β, 0.3]
+    R = ROTATIONS[representation](Γ)
+    @test rotvelxform(R; representation) ≈ rotvelxform(Γ; representation) atol = 1e-15
+  end
+
+  # exponential coordinates at and near zero, and at π
+  @test rotvelxform(zeros(3); representation = :exp) == I
+  @test rotvelxform(zeros(3); representation = :exp, inverse = true) == I
+  @test rotvelxform(I(3); representation = :exp, inverse = true) == I
+  for w in ([1e-9, 0, 2e-9], [1e-4, 0, 0], [π, 0, 0], [0, 2.5, 5])
+    A = rotvelxform(w; representation = :exp)
+    @test rotvelxform(w; representation = :exp, inverse = true) * A ≈ I atol = 1e-13
+  end
+
+  for (a, b) in (
+    :arm => "rpy/xyz", :vehicle => "rpy/zyx", :camera => "rpy/yxz", "arm" => "rpy/xyz",
+    :rpy_xyz => "rpy/xyz", :rpy_zyx => "rpy/zyx", :rpy_yxz => "rpy/yxz", :eul => "eul",
+  )
+    @test rotvelxform(Γ; representation = a) == rotvelxform(Γ; representation = b)
+  end
+  @test_throws ArgumentError rotvelxform(Γ; representation = "rpy/zzz")
+  @test_throws DimensionMismatch rotvelxform(I(4))
+  @test_throws DimensionMismatch rotvelxform([1, 2])
+end
+
 end # module
