@@ -185,3 +185,31 @@ end
   @test_throws DomainError oa2r([1, 2, 3], [2, 4, 6])
   @test_throws DomainError oa2r([0, 0, 0], [0, 0, 1])
 end
+
+@testset "tr2eul" begin
+  eul = [0.1, 0.2, 0.3]
+  for T in (eul2r(eul), eul2tr(eul), Matrix(eul2r(eul)))
+    @test tr2eul(T) ≈ eul
+    @test tr2eul(T; unit = :deg) ≈ rad2deg.(eul)
+  end
+  # singularities
+  for θ in (0, π, -π)
+    R = eul2r(0.4, θ, 1.1)
+    @test tr2eul(R)[1] == 0
+    @test eul2r(tr2eul(R)) ≈ R
+    @test eul2r(tr2eul(R; flip = true)) ≈ R
+    @test eul2r(tr2eul(R; unit = :deg); unit = :deg) ≈ R
+  end
+  @test tr2eul(eul2r(0.4, 0, 1.1)) ≈ [0, 0, 1.5]
+  @test tr2eul(eul2r(0.4, π, 1.1)) ≈ [0, π, 0.7]
+  # flip
+  R = eul2r(-0.1, 0.2, 0.3)
+  @test tr2eul(R; flip = true)[1] > 0
+  @test eul2r(tr2eul(R; flip = true)) ≈ R
+  R = eul2r(0.1, -0.7, 2.5)
+  @test tr2eul(R) ≈ [0.1 - π, 0.7, 2.5 - π]
+  @test tr2eul(R; flip = true) ≈ [0.1, -0.7, 2.5]
+  @test tr2eul([1 0 0; 0 1 0; 0 0 1]) == [0, 0, 0]
+  @test_throws DomainError tr2eul(ones(3, 3); check = true)
+  @test_throws DimensionMismatch tr2eul(ones(2, 2))
+end

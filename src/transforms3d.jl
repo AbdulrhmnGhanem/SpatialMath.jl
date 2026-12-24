@@ -279,6 +279,37 @@ Homogeneous transform from orientation and approach vectors, see [`oa2r`](@ref).
 """
 oa2tr(o, a) = r2t(oa2r(o, a))
 
+export tr2eul
+
+"""
+    tr2eul(T; unit = :rad, flip = false, check = false, tol = 20)
+
+ZYZ Euler angles `[φ, θ, ψ]` of an SO(3) or SE(3) matrix. By default `θ ≥ 0`; `flip`
+selects the other solution, with `θ ≤ 0`. At the singularity, where `sin(θ)` is within
+`tol` eps of zero, `φ` is set to zero.
+"""
+function tr2eul(
+  T::AbstractMatrix;
+  unit::Symbol = :rad,
+  flip::Bool = false,
+  check::Bool = false,
+  tol::Real = 20,
+)
+  R = _rotpart(T; check, tol)
+  x, y = R[1, 3], R[2, 3]
+  δ = tol * eps(float(eltype(R)))
+  if abs(x) < δ && abs(y) < δ
+    φ = zero(atan(y, x))
+  else
+    φ = flip ? atan(-y, -x) : atan(y, x)
+  end
+  # Given φ, the other two angles are well conditioned everywhere.
+  s, c = sincos(φ)
+  θ = atan(c * x + s * y, R[3, 3])
+  ψ = atan(c * R[2, 1] - s * R[1, 1], c * R[2, 2] - s * R[1, 2])
+  return _fromrad(SA[φ, θ, ψ], unit)
+end
+
 include("transforms3d_lie.jl")
 
 end # module
