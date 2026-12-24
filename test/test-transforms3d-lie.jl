@@ -306,4 +306,36 @@ end
   @test_throws DimensionMismatch tr2angvec(I(2))
 end
 
+@testset "trnorm, trinv" begin
+  R1 = rpy((-1.1, 0.7, 2.5), :zyx)
+  Rr = round.(R1; digits = 3)
+  @test !isR(Rr)
+  R = trnorm(Rr)
+  @test isR(R)
+  # Python reference
+  @test R ≈ [
+    -0.6130693397453257 0.18814136132550896 -0.7672996890542929
+    0.4579643281453018 -0.706767712831052 -0.5392106028686622
+    -0.6437504631537384 -0.6819693748682181 0.34713558292286784
+  ] atol = 1e-15
+  @test trnorm(hom(Rr, [3, 4, 5])) == hom(R, [3, 4, 5])
+  @test trnorm(R1) ≈ R1 atol = 1e-15
+  # far from orthogonal
+  Rb = [0.9 0 0; 0.2 0.6 0.3; 0.1 0.2 0.4]'
+  Rn = trnorm(Rb)
+  @test isR(Rn)
+  @test det(Rn) ≈ 1 atol = 1e-14
+  @test Rn[:, 3] ≈ normalize(Rb[:, 3]) atol = 1e-15
+  @test trnorm(hom(Rb, [1, 2, 3])) == hom(Rn, [1, 2, 3])
+  @test_throws DomainError trnorm(zeros(3, 3))
+  @test_throws DimensionMismatch trnorm(I(2))
+
+  @test trinv(I(4)) == I
+  for T in (hom(Rx(0.3)), hom(I(3), [1, 2, 3]), hom(R1, [-4, 5, 0.5]))
+    @test trinv(T) * T ≈ I atol = 1e-14
+    @test trinv(T) ≈ inv(T) atol = 1e-14
+  end
+  @test_throws DimensionMismatch trinv(I(3))
+end
+
 end # module

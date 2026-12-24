@@ -309,3 +309,36 @@ function tr2angvec(T::AbstractMatrix; unit::Symbol = :rad, check::Bool = false)
   v = iszero(θ) ? zero(w) : w / θ
   return _fromrad(θ, unit), v
 end
+
+export trnorm, trinv
+
+"""
+    trnorm(T)
+
+Restore a rotation matrix or homogeneous transform degraded by rounding to a proper one.
+The direction of the third column is kept, and the second stays in the plane it spanned
+with the third. The translation is unchanged.
+"""
+function trnorm(T::AbstractMatrix)
+  size(T) == (3, 3) && return _normso3(_smat(Val(3), T))
+  size(T) == (4, 4) || _throwsize(T)
+  R, t = _split4(T)
+  return rt2tr(_normso3(R), t)
+end
+
+function _normso3(R::SMatrix{3,3})
+  o, a = R[:, 2], R[:, 3]
+  n = cross(o, a)
+  iszero(n) && throw(DomainError(R, "second and third columns are parallel"))
+  return hcat(normalize(n), normalize(cross(a, n)), normalize(a))
+end
+
+"""
+    trinv(T)
+
+Inverse of a 4×4 homogeneous transform, computed from its structure.
+"""
+function trinv(T::AbstractMatrix)
+  R, t = _split4(T)
+  return rt2tr(transpose(R), -(transpose(R) * t))
+end
