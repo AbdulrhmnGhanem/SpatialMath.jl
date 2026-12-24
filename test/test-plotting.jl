@@ -1,4 +1,5 @@
 using LinearAlgebra: norm, normalize
+using RecipesBase: RecipesBase
 using SpatialMath
 using SpatialMath.TransformsND: homtrans, skew
 using Test
@@ -289,4 +290,70 @@ end
   @test_throws DimensionMismatch expand_dims([1, 2, 3])
   @test_throws DimensionMismatch expand_dims([1, 2, 3, 4], 3)
   @test_throws ArgumentError expand_dims(3, 4)
+end
+
+# Only the output of the recipes is tested. Rendering it needs Plots.jl, which is not a
+# test dependency.
+@testset "recipes" begin
+  # Plots.jl defines this to say which attributes it knows; it drops the others.
+  RecipesBase.is_key_supported(k::Symbol) = !startswith(string(k), "pose")
+
+  # Apply recipes until no poses are left, as Plots.jl does.
+  function series(args...; kw...)
+    out = RecipesBase.RecipeData[]
+    for r in RecipesBase.apply_recipe(Dict{Symbol,Any}(kw), args...)
+      posed = any(a -> a isa Union{AbstractPose,AbstractVector{<:AbstractPose}}, r.args)
+      append!(out, posed ? series(r.args...; r.plotattributes...) : [r])
+    end
+    return out
+  end
+  attr(s, k) = s.plotattributes[k]
+  T3 = SE3([0.0 -1 0 1; 1 0 0 2; 0 0 1 3; 0 0 0 1])
+  T2 = SE2([0.0 -1 1; 1 0 2; 0 0 1])
+
+  @testset "SE3" begin
+    s = series(T3)
+    @test length(s) == 4
+    @test attr.(s, :seriestype) == [:path3d, :path3d, :path3d, :scatter3d]
+    @test attr.(s[1:3], :linecolor) == [:red, :green, :blue]
+    @test all(attr.(s[1:3], :arrow))
+    @test all(isequal.(s[1].args, ([1, 1, NaN], [2, 3, NaN], [3, 3, NaN])))
+    @test all(isequal.(s[2].args, ([1, 0, NaN], [2, 2, NaN], [3, 3, NaN])))
+    @test s[4].args == ([1], [2], [3])
+    @test attr(s[4], :projection) == "3d"
+    @test [a[4] for a in attr(s[4], :annotations)] ==
+          [("X", :red), ("Y", :green), ("Z", :blue)]
+    @test collect(attr(s[4], :annotations)[1][1:3]) ≈ [1, 3.15, 3]
+    # annotations are on the last series only, and our own options are used up
+    @test !any(r -> haskey(r.plotattributes, :annotations), s[1:3])
+    @test !any(k -> startswith(string(k), "pose"), keys(s[4].plotattributes))
+  end
+
+  @testset "SE2, SO2 and SO3" begin
+    s = series(T2)
+    @test attr.(s, :seriestype) == [:path, :path, :scatter]
+    @test all(isequal.(s[2].args, ([1, 0, NaN], [2, 2, NaN])))
+    @test !haskey(s[3].plotattributes, :projection)
+    s = series(SO2(rotation(T2)))
+    @test all(isequal.(s[1].args, ([0, 0, NaN], [0, 1, NaN])))
+    s = series(SO3(rotation(T3)))
+    @test s[4].args == ([0], [0], [0])
+  end
+
+  @testset "options" begin
+    s = series(T2; posename = "A", poselength = 2, posecolors = (:cyan, :black))
+    @test attr.(s[1:2], :linecolor) == [:cyan, :black]
+    @test all(isequal.(s[1].args, ([1, 1, NaN], [2, 4, NaN])))
+    a = attr(s[3], :annotations)
+    @test last.(a) == ["{A}", ("X_A", :cyan), ("Y_A", :black)]
+    @test collect(a[1][1:2]) ≈ [1.2, 1.8]
+
+    s = series(T2; poselabels = ("N", "E"), arrow = false, posedims = 5)
+    @test last.(attr(s[3], :annotations)) == [("N", :red), ("E", :green)]
+    @test !attr(s[1], :arrow)
+    @test attr(s[1], :xlims) == attr(s[3], :ylims) == (-5, 5)
+    @test !haskey(series(T2; poselabels = false)[3].plotattributes, :annotations)
+    @test length(attr(series(T2; annotations = (0, 0, "hi"))[3], :annotations)) == 3
+    @test_throws DimensionMismatch series(T2; poselabels = ("N",))
+  end
 end
