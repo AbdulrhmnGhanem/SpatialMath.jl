@@ -8,6 +8,7 @@ export unitvec,
   isnearzero,
   removesmall,
   project,
+  orthogonalize,
   isunittwist,
   isunittwist2,
   unittwist,
@@ -97,6 +98,25 @@ function project(v1, v2)
   return (dot(v1, u) / (degenerate ? one(d) : d)) * u
 end
 project(v1::Tuple, v2::Tuple) = project(SVector(promote(v1...)), SVector(promote(v2...)))
+
+"""
+    orthogonalize(v1, v2; normalize = true)
+
+Component of `v1` orthogonal to `v2`, scaled to unit length unless `normalize` is false.
+Throws a `DomainError` if it has no direction because `v1` is parallel to `v2`.
+"""
+function orthogonalize(v1, v2; normalize::Bool = true)
+  v = v1 - project(v1, v2)
+  normalize || return v
+  n = norm(v)
+  # The rounding error of the subtraction is relative to the length of v1.
+  if (n <= 20 * eps(Float64) * norm(v1)) === true
+    throw(DomainError(v1, "Vector is zero or parallel to the reference vector"))
+  end
+  return v / n
+end
+orthogonalize(v1::Tuple, v2::Tuple; normalize::Bool = true) =
+  orthogonalize(SVector(promote(v1...)), SVector(promote(v2...)); normalize)
 
 """
     isunittwist(S; tol = 20)

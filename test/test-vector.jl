@@ -258,3 +258,17 @@ end
   @test @inferred(project(SA[3.0, 1, 4], SA[2.0, 2, 0])) === SA[2.0, 2.0, 0.0]
   @test_throws DimensionMismatch project([1, 2, 3], [1, 2])
 end
+
+@testset "orthogonalize" begin
+  v = orthogonalize([3, 1, 4], [2, 2, 0]; normalize = false)
+  @test v ≈ [1, -1, 4]
+  u = orthogonalize([3, 1, 4], [2, 2, 0])
+  @test norm(u) ≈ 1
+  @test dot(u, [2, 2, 0]) ≈ 0 atol = 1e-15
+  @test orthogonalize([1, 2, 3], [4, -5, 6.5]) ≈
+        [0.10223551093896367, 0.817884087511709, 0.5662274452004141]
+  @test orthogonalize((3, 1, 4), (2, 2, 0)) isa SVector{3,Float64}
+  @test orthogonalize([1e-20, 1e-20, 0], [1, 0, 0]) ≈ [0, 1, 0]
+  @test_throws DomainError orthogonalize([1, 2, 3], [0.1, 0.2, 0.3])
+  @test_throws DomainError orthogonalize([0, 0, 0], [1, 0, 0])
+end
