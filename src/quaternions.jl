@@ -232,4 +232,27 @@ The result is again the vector part for a non-negative scalar part, so
 """
 vvmul(v1, v2) = q2v(qqmul(v2q(v1), v2q(v2)))
 
+export q2r
+
+_checkorder(order) =
+  order in (:sxyz, :xyzs) ||
+  throw(ArgumentError("order must be :sxyz or :xyzs, got $(repr(order))"))
+
+"""
+    q2r(q; order = :sxyz)
+
+Rotation matrix of the unit quaternion `q`, whose elements are stored in the given `order`:
+`:sxyz` or `:xyzs`.
+"""
+function q2r(q; order::Symbol = :sxyz)
+  _checkorder(order)
+  p = _quat(q)
+  s, x, y, z = order === :sxyz ? p : p[SA[4, 1, 2, 3]]
+  return SA[
+    1-2*(y^2+z^2) 2*(x*y-s*z) 2*(x*z+s*y)
+    2*(x*y+s*z) 1-2*(x^2+z^2) 2*(y*z-s*x)
+    2*(x*z-s*y) 2*(y*z+s*x) 1-2*(x^2+y^2)
+  ]
+end
+
 end # module

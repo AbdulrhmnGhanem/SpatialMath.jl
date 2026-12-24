@@ -112,3 +112,17 @@ end
   @test qqmul(v2q(a), v2q(b))[1] < 0
   @test qisequal(v2q(vvmul(a, b)), qqmul(v2q(a), v2q(b)); unitq = true)
 end
+
+@testset "q2r" begin
+  @test q2r([0, 1, 0, 0]) ≈ _qtest_rx(π)
+  @test q2r([0, 0, 1, 0]) ≈ _qtest_ry(π)
+  @test q2r([0, 0, 0, 1]) ≈ _qtest_rz(π)
+  R = [-2/3 2/15 11/15; 2/3 -1/3 2/3; 1/3 14/15 2/15]
+  @test q2r(_QTEST_A) ≈ R
+  @test q2r(_QTEST_A[SA[2, 3, 4, 1]]; order = :xyzs) ≈ R
+  @test q2r(_QTEST_A; order = :xyzs)[1, :] ≈
+        [0.13333333333333353, -0.6666666666666666, 0.7333333333333332]
+  @test q2r(-_QTEST_A) ≈ R
+  @test q2r(_QTEST_A) * [0.3, -0.2, 0.5] ≈ qvmul(_QTEST_A, [0.3, -0.2, 0.5])
+  @test_throws ArgumentError q2r(_QTEST_A; order = :aaa)
+end
