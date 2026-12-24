@@ -97,3 +97,21 @@ Base.vec(X::AbstractDualQuaternion) = vcat(_parts(X)...)
 
 Base.eltype(::Type{<:AbstractDualQuaternion{T}}) where {T} = T
 Base.broadcastable(X::AbstractDualQuaternion) = Ref(X)
+
+for D in (:DualQuaternion, :UnitDualQuaternion)
+  @eval begin
+    $D{T}(X::$D) where {T<:Real} = $D{T}(_parts(X)..., unchecked)
+    Base.convert(::Type{$D{T}}, X::$D) where {T<:Real} = $D{T}(X)
+    Base.promote_rule(::Type{$D{T}}, ::Type{$D{S}}) where {T,S} = $D{promote_type(T, S)}
+    Base.copy(X::$D) = X # `X^1` needs it
+    Base.one(::Type{$D}) = one($D{Float64})
+    Base.one(::Type{$D{T}}) where {T<:Real} = $D{T}(qeye(T), zero(SVector{4,T}), unchecked)
+    Base.one(::$D{T}) where {T} = one($D{T})
+  end
+end
+DualQuaternion{T}(X::UnitDualQuaternion) where {T<:Real} =
+  DualQuaternion{T}(_parts(X)..., unchecked)
+Base.convert(::Type{DualQuaternion{T}}, X::UnitDualQuaternion) where {T<:Real} =
+  DualQuaternion{T}(X)
+Base.promote_rule(::Type{DualQuaternion{T}}, ::Type{UnitDualQuaternion{S}}) where {T,S} =
+  DualQuaternion{promote_type(T, S)}

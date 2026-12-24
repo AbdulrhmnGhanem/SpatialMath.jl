@@ -42,3 +42,13 @@ end
   @test vec(UnitDualQuaternion(1:8; check = false)) == 1:8
   @test_throws DimensionMismatch UnitDualQuaternion(1:3)
 end
+
+@testset "element types and identity" begin
+  U = one(UnitDualQuaternion)
+  @test U isa UnitDualQuaternion{Float64}
+  @test vec(U) == vec(one(DQ1)) == [1, 0, 0, 0, 0, 0, 0, 0]
+  @test DualQuaternion{Float32}(DQ1) isa DualQuaternion{Float32}
+  @test [one(DualQuaternion{Float32}), DQ1] isa Vector{DualQuaternion{Float64}}
+  @test [one(UnitDualQuaternion{Float32}), U] isa Vector{UnitDualQuaternion{Float64}}
+  @test [U, DQ1] isa Vector{DualQuaternion{Float64}}
+end
