@@ -401,3 +401,27 @@ Twist of the rotation given by roll, pitch and yaw angles, as for `from_rpy(SE3,
 """
 from_rpy(::Type{P}, angles...; kwargs...) where {P<:Twist3} =
   P(from_rpy(SE3, angles...; kwargs...))
+
+for (P, G) in ((:Twist2, :SE2), (:Twist3, :SE3))
+  @eval begin
+    Random.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) =
+      rand(rng, $P{Float64}; kwargs...)
+    Random.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
+      $P{T}(rand(rng, $G{T}; kwargs...))
+    Random.rand(::Type{Q}; kwargs...) where {Q<:$P} =
+      rand(Random.default_rng(), Q; kwargs...)
+
+    # the element type of arrays such as rand(Twist3, 5)
+    Random.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
+    Random.rand(rng::AbstractRNG, ::Random.SamplerType{$P{T}}) where {T<:AbstractFloat} =
+      rand(rng, $P{T})
+  end
+end
+
+"""
+    rand([rng], Twist2; kwargs...)
+    rand([rng], Twist3; kwargs...)
+
+Twist of a random pose, with the same keywords as `rand(SE2)` and `rand(SE3)`.
+`rand(Twist3, dims...)` makes an array.
+""" rand(::AbstractRNG, ::Type{Twist3})

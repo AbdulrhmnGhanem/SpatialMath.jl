@@ -334,3 +334,17 @@ end
   @test exp(D) ≈ from_rpy(SE3, 10, 20, 30; unit = :deg, order = :xyz)
   @test from_rpy(Twist3, 0, 0, 0.3) ≈ Rz(Twist3, 0.3)
 end
+
+@testset "random twists" begin
+  S = rand(Xoshiro(1), Twist3)
+  @test S isa Twist3{Float64}
+  @test S == Twist3(rand(Xoshiro(1), SE3))
+  @test rand(Twist3{Float32}) isa Twist3{Float32}
+  @test rand(Twist3, 3) isa Vector{Twist3{Float64}}
+  @test all(x -> 5 <= x <= 6, translation(exp(rand(Twist3; xrange = (5, 6))))[1])
+  for _ in 1:20
+    T = rand(SE3)
+    @test Ad(Twist3(T)) ≈ Ad(T)
+    @test exp(Twist3(T)) ≈ T
+  end
+end
