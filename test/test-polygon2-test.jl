@@ -49,6 +49,20 @@ using LinearAlgebra
     @test e[3] == ((2, 4), (1, 2))
   end
 
+  @testset "constructor conversions" begin
+    p = Polygon2([1 3 2; 2 2 4])
+    @test Polygon2(view([1 3 2 9; 2 2 4 9], :, 1:3)) == p
+    @test Polygon2(transpose([1 2; 3 2; 2 4])) == p
+    @test Polygon2([[1, 2], [3, 2], [2, 4]]) == p
+    @test Polygon2([1 3 2 1; 2 2 4 2]; close = false) == p
+    @test hash(Polygon2([1.0 3 2; 2 2 4])) == hash(p)
+    @test eltype(vertices(Polygon2([(1, 2.5), (3, 2), (2, 4)]))) == Float64
+    @test_throws DimensionMismatch Polygon2([1 2; 3 2; 2 4])
+    @test_throws DimensionMismatch Polygon2([(1, 2, 3), (3, 2, 1)])
+    @test_throws DimensionMismatch Polygon2(zeros(2, 0))
+    @test_throws ArgumentError Polygon2([1 3 2; 2 2 4]; close = false)
+  end
+
   @testset "missing" begin
     "FIXME: Polygon2 missing methods"
     p = Polygon2([(1, 2), (3, 2), (2, 4)])

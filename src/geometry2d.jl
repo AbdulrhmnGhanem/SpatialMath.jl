@@ -251,21 +251,54 @@ function _side(a, b, p)
   return sign(u[1] * v[2] - u[2] * v[1])
 end
 
-struct Polygon2{T}
+"""
+    Polygon2(vertices; close = true)
+
+Polygon from a 2×N matrix with one vertex per column, or from a list of points. The last
+vertex is joined to the first. Use `close = false` if the last vertex already repeats the
+first.
+"""
+struct Polygon2{T<:Real}
   vertices::Matrix{T}
+  function Polygon2{T}(vertices::AbstractMatrix; close::Bool = true) where {T<:Real}
+    size(vertices, 1) == 2 ||
+      throw(DimensionMismatch("vertices must be a 2×N matrix, got $(size(vertices))"))
+    isempty(vertices) && throw(DimensionMismatch("a polygon needs at least one vertex"))
+    if !close
+      vertices[:, begin] == vertices[:, end] ||
+        throw(ArgumentError("close = false needs the last vertex to equal the first"))
+      size(vertices, 2) > 1 && (vertices = vertices[:, begin:(end-1)])
+    end
+    return new{T}(vertices)
+  end
 end
 
-function Polygon2(points::Vector{<:Tuple})
-  verts = reduce(hcat, [[x[1], x[2]] for x in points])
-  Polygon2(verts)
+Polygon2(vertices::AbstractMatrix{T}; close::Bool = true) where {T<:Real} =
+  Polygon2{T}(vertices; close)
+
+function Polygon2(points::AbstractVector; close::Bool = true)
+  all(p -> length(p) == 2, points) ||
+    throw(DimensionMismatch("every vertex must have 2 coordinates"))
+  isempty(points) && throw(DimensionMismatch("a polygon needs at least one vertex"))
+  # A list of mixed tuples such as [(1, 2.5), (3, 2)] has an abstract element type.
+  T = mapreduce(p -> promote_type(typeof(p[1]), typeof(p[2])), promote_type, points)
+  return Polygon2{T}([p[i] for i = 1:2, p in points]; close)
 end
 
-Polygon2(vertices::AbstractMatrix) = Polygon2(vertices)
-
+# As upstream, the count shown includes the repeated first vertex that closes the polygon.
 Base.show(io::IO, p::Polygon2) =
   print(io, "Polygon2 with $(size(p.vertices, 2) + 1) vertices")
 Base.length(p::Polygon2) = size(p.vertices, 2)
+Base.:(==)(p::Polygon2, q::Polygon2) = p.vertices == q.vertices
+Base.hash(p::Polygon2, h::UInt) = hash(p.vertices, hash(:Polygon2, h))
+Base.isapprox(p::Polygon2, q::Polygon2; kw...) = isapprox(p.vertices, q.vertices; kw...)
 
+"""
+    vertices(p; unique = true)
+
+Vertices as the columns of a 2×N matrix. With `unique = false` the first is repeated at the
+end.
+"""
 function vertices(p::Polygon2; unique::Bool = true)
   if unique
     return p.vertices
@@ -273,6 +306,10 @@ function vertices(p::Polygon2; unique::Bool = true)
     return hcat(p.vertices, p.vertices[:, 1])
   end
 end
+
+_vertex(p::Polygon2, i) = SVector(p.vertices[1, i], p.vertices[2, i])
+_segments(p::Polygon2) =
+  (LineSegment2(_vertex(p, i), _vertex(p, mod1(i + 1, length(p)))) for i = 1:length(p))
 
 function _binomial(n::Int, k::Int)
   k < 0 && return 0
