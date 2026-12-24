@@ -292,3 +292,20 @@ exp2r(w) = rodrigues(w)
 Homogeneous transform from exponential coordinates of rotation, see [`exp2r`](@ref).
 """
 exp2tr(w) = r2t(rodrigues(w))
+
+export tr2angvec
+
+"""
+    tr2angvec(T; unit = :rad, check = false) -> (θ, v)
+
+Rotation angle in [0, π] and unit axis of a rotation matrix or homogeneous transform.
+The axis is zero for a null rotation.
+"""
+function tr2angvec(T::AbstractMatrix; unit::Symbol = :rad, check::Bool = false)
+  R = _rotpart(T; check = false, tol = 20)
+  check && _checkSO3(R, 20)
+  w = _logso3(R)
+  θ = norm(w)
+  v = iszero(θ) ? zero(w) : w / θ
+  return _fromrad(θ, unit), v
+end

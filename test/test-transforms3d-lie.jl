@@ -280,4 +280,30 @@ end
   @test_throws DimensionMismatch exp2r([1, 2])
 end
 
+@testset "tr2angvec" begin
+  @test tr2angvec(I(3)) == (0, [0, 0, 0])
+  @test tr2angvec(I(4)) == (0, [0, 0, 0])
+  for (k, R) in enumerate((Rx, Ry, Rz)), a in (1e-10, 1.51, π / 2, π - 1e-9, π)
+    for T in (R(a), hom(R(a), [1, 2, 3]))
+      θ, v = tr2angvec(T; check = true)
+      @test θ ≈ a rtol = 1e-15
+      @test v ≈ [i == k for i in 1:3] atol = 1e-15
+    end
+  end
+  θ, v = tr2angvec(Ry(π / 2); unit = :deg)
+  @test θ ≈ 90
+  @test v ≈ [0, 1, 0]
+  bad = Ry(1.51) .+ 1e-8
+  @test_throws DomainError tr2angvec(bad; check = true)
+  θ, v = tr2angvec(bad)
+  @test θ ≈ 1.51 atol = 1e-7
+  @test v ≈ [0, 1, 0] atol = 1e-7
+  # negative angle about v is a positive one about -v
+  θ, v = tr2angvec(angvec2r(-0.4, [1, 2, 3]))
+  @test θ ≈ 0.4
+  @test v ≈ -normalize([1, 2, 3])
+  @test_throws ArgumentError tr2angvec(I(3); unit = :grad)
+  @test_throws DimensionMismatch tr2angvec(I(2))
+end
+
 end # module
