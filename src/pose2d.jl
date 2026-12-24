@@ -136,3 +136,12 @@ Interpolate from `X` at `s = 0` to `Y` at `s = 1`, or from the identity to `X`. 
 linearly. With `shortest` the rotation is at most half a turn, otherwise it goes directly
 between the two angles in (-π, π].
 """ interp(::SE2, ::SE2, ::Real)
+
+"""
+    angdist(X, Y)
+
+Angle in [0, π] of the rotation between two orientations or poses in 2D. Translation is
+ignored.
+"""
+angdist(X::SO2, Y::SO2) = abs(angle(X \ Y))
+angdist(X::SE2, Y::SE2) = abs(angle(X \ Y))

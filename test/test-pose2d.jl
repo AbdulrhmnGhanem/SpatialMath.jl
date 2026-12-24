@@ -160,3 +160,9 @@ const GOLD_FROM_IDENTITY = [
   @test interp(SE2(R), SE2(S), 0.5) ≈ SE2(0, 0, -π + 0.05)
   @test interp(SE2(R), SE2(S), 0.5; shortest = false) ≈ SE2(0, 0, 0.05)
 end
+
+@testset "angdist" begin
+  @test angdist(SO2(0.3), SO2(-0.2)) ≈ angdist(SO2(-0.2), SO2(0.3)) ≈ 0.5
+  @test angdist(SO2(π - 0.1), SO2(-π + 0.2)) ≈ 0.3
+  @test angdist(SE2(1, 2, 0.3), SE2(5, 6, 0.3)) ≈ 0 atol = 1e-15
+end
