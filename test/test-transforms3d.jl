@@ -321,3 +321,24 @@ end
   @test sprint(io -> trprint(io, T; orient = "eul", label = "T")) ==
         tr2str(T; orient = "eul", label = "T") * "\n"
 end
+
+@testset "type stability and allocations" begin
+  R, T = rpy2r(0.1, 0.2, 0.3), rpy2tr(0.1, 0.2, 0.3)
+  v = SA[0.1, 0.2, 0.3]
+  roundtrip(R, order) = rpy2r(tr2rpy(R; order, unit = :deg); order, unit = :deg)
+  euler(T) = eul2tr(tr2eul(T; flip = true))
+  frame(v) = transl(v) * trotx(v[1]; t = v) * oa2tr(v, SA[1.0, 0.0, 0.0])
+  chain(v) = trchain(:Rx => v[1], :Tz => v[2], :Ry => v[3]) * trscale(v)
+  checks(R, T) = isrot(R; check = true) && ishom(T; check = true)
+  for (f, args) in (
+    (roundtrip, (R, :yxz)),
+    (euler, (T,)),
+    (frame, (v,)),
+    (chain, (v,)),
+    (checks, (R, T)),
+  )
+    @inferred f(args...)
+    f(args...)
+    @test (@allocated f(args...)) == 0
+  end
+end
