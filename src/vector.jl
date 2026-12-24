@@ -4,6 +4,7 @@ export unitvec,
   isunitvec,
   normsq,
   iszerovec,
+  isnearzero,
   isunittwist,
   isunittwist2,
   unittwist,
@@ -26,18 +27,36 @@ end
 
 unitvec(v::Tuple) = unitvec(collect(v))
 
-function isunitvec(v; atol = eps(Float64), rtol = eps(Float64))
-  if !isapprox(norm(v), 1; atol, rtol)
-    return false
-  end
-  return true
-end
+"""
+    isunitvec(v; tol = 20)
 
-function normsq(v)
-  return dot(v, v)
-end
+Test whether `v` has unit length. The tolerance `tol` is in units of `eps(Float64)`; pass
+`atol` and `rtol` to set the absolute and relative tolerances directly instead.
+"""
+isunitvec(v; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64)) =
+  isapprox(norm(v), 1; atol, rtol)
 
-iszerovec(v; atol = eps(Float64), rtol = eps(Float64)) = isapprox(norm(v), 0; atol, rtol)
+"""
+    normsq(v)
+
+Squared length of `v`.
+"""
+normsq(v) = dot(v, v)
+
+"""
+    iszerovec(v; tol = 20)
+
+Test whether `v` has zero length. Tolerances are as for [`isunitvec`](@ref).
+"""
+iszerovec(v; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64)) =
+  isapprox(norm(v), 0; atol, rtol)
+
+"""
+    isnearzero(x; tol = 20)
+
+Test whether the number `x` is zero to within `tol * eps(Float64)`.
+"""
+isnearzero(x::Number; tol = 20) = abs(x) < tol * eps(Float64)
 
 """
     isunittwist(S; tol = 20)

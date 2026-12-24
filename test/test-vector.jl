@@ -202,3 +202,25 @@ end
   @test_throws DimensionMismatch unittwist([1, 2, 3])
   @test_throws DimensionMismatch unittwist2([1, 2, 3, 4])
 end
+
+@testset "tolerances" begin
+  @test isunitvec([1 + 10eps(), 0, 0])
+  @test !isunitvec([1 + 10eps(), 0, 0]; tol = 5)
+  @test !isunitvec([1 + 10eps(), 0, 0]; atol = eps(), rtol = eps())
+  @test !isunitvec([1 + 100eps(), 0, 0])
+  @test isunitvec([1.01, 0, 0]; atol = 0.1)
+
+  @test iszerovec([10eps(), 0])
+  @test !iszerovec([10eps(), 0]; atol = eps())
+  @test !iszerovec([100eps(), 0])
+  @test iszerovec([100eps(), 0]; tol = 1000)
+
+  @test isunittwist([1, 2, 3, 1 + 10eps(), 0, 0])
+  @test !isunittwist([1, 2, 3, 1 + 10eps(), 0, 0]; atol = eps(), rtol = eps())
+
+  @test isnearzero(0)
+  @test !isnearzero(1)
+  @test isnearzero(-10eps())
+  @test !isnearzero(-100eps())
+  @test isnearzero(1e-10; tol = 1e8)
+end
