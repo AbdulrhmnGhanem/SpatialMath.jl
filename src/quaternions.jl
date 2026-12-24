@@ -405,4 +405,24 @@ function _invxmsinx(m::T) where {T<:AbstractFloat}
   return θ
 end
 
+export qdot, qdotb
+
+"""
+    qdot(q, ω)
+
+Rate of change of the unit quaternion `q` for an angular velocity `ω` in the world frame.
+"""
+function qdot(q, ω)
+  return qqmul(qpure(ω), q) / 2
+end
+
+"""
+    qdotb(q, ω)
+
+Rate of change of the unit quaternion `q` for an angular velocity `ω` in the body frame.
+"""
+function qdotb(q, ω)
+  return qqmul(q, qpure(ω)) / 2
+end
+
 end # module

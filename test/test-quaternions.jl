@@ -289,3 +289,16 @@ end
     @test all(θ -> isapprox(f(θ), Float64(big(θ) - sin(big(θ))); rtol = 1e-14), θs)
   end
 end
+
+@testset "Rates" begin
+  ω = [0.3, -0.2, 0.5]
+  @test qdot(_QTEST_A, ω) ≈
+        [-0.182574185835055, -0.182574185835055, -0.036514837167011, 0.164316767251550]
+  @test qdotb(_QTEST_A, ω) ≈
+        [-0.18257418583505536, 0.23734644158557197, 0, -0.07302967433402215]
+  # finite rotation about ω in the world frame
+  h = 1e-6
+  dq = qunit(SA[1, (h / 2 * SVector{3}(ω))...])
+  @test (qqmul(dq, _QTEST_A) - _QTEST_A) / h ≈ qdot(_QTEST_A, ω) atol = 1e-6
+  @test (qqmul(_QTEST_A, dq) - _QTEST_A) / h ≈ qdotb(_QTEST_A, ω) atol = 1e-6
+end
