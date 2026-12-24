@@ -96,3 +96,16 @@ end
   @test iszero(zero(Quaternion{Float32}))
   @test zero(Quaternion(1.0f0, 2, 3, 4)) isa Quaternion{Float32}
 end
+
+@testset "convert and promote quaternions" begin
+  q, u = Quaternion(1, 2, 3, 4), UnitQuaternion(1, 2, 3, 4)
+  @test Quaternion{Float32}(q) === Quaternion(1.0f0, 2, 3, 4)
+  @test Quaternion{Float32}(1, 2, 3, 4) === Quaternion{Float32}([1, 2, 3, 4])
+  @test UnitQuaternion{Float32}(u) isa UnitQuaternion{Float32}
+  @test UnitQuaternion{Float32}(2, [0, 0, 0]) === one(UnitQuaternion{Float32})
+  @test [q, Quaternion{Float32}(q)] isa Vector{Quaternion{Float64}}
+  @test [u, UnitQuaternion{Float32}(u)] isa Vector{UnitQuaternion{Float64}}
+  @test [u, q] isa Vector{Quaternion{Float64}}
+  @test Quaternion[u, q][1] === Quaternion(u)
+  @test_throws MethodError convert(UnitQuaternion, q)
+end

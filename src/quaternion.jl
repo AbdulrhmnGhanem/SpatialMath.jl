@@ -116,3 +116,19 @@ end
 Base.zero(::Type{Quaternion}) = zero(Quaternion{Float64})
 Base.zero(::Type{Quaternion{T}}) where {T<:Real} = Quaternion(zero(SVector{4,T}), unchecked)
 Base.zero(::Quaternion{T}) where {T} = zero(Quaternion{T})
+
+# Conversion between element types, and from unit to general quaternions. The other way
+# normalises, so it needs an explicit constructor.
+for Q in (:Quaternion, :UnitQuaternion)
+  @eval begin
+    $Q{T}(q::$Q) where {T<:Real} = $Q{T}(q.s, q.v, unchecked)
+    $Q{T}(args...) where {T<:Real} = $Q{T}($Q(args...))
+    Base.convert(::Type{$Q{T}}, q::$Q) where {T<:Real} = $Q{T}(q)
+    Base.convert(::Type{$Q}, q::$Q) = q
+    Base.promote_rule(::Type{$Q{T}}, ::Type{$Q{S}}) where {T,S} = $Q{promote_type(T, S)}
+  end
+end
+Base.convert(::Type{Quaternion{T}}, q::UnitQuaternion) where {T<:Real} = Quaternion{T}(q)
+Base.convert(::Type{Quaternion}, q::UnitQuaternion) = Quaternion(q)
+Base.promote_rule(::Type{Quaternion{T}}, ::Type{UnitQuaternion{S}}) where {T,S} =
+  Quaternion{promote_type(T, S)}
