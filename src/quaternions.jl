@@ -425,4 +425,18 @@ function qdotb(q, ω)
   return qqmul(q, qpure(ω)) / 2
 end
 
+export qangle
+
+"""
+    qangle(q1, q2)
+
+Smallest rotation angle, in [0, π], between the orientations of two unit quaternions.
+"""
+function qangle(q1, q2)
+  a, b = _quat(q1), _quat(q2)
+  # q and -q are the same rotation
+  lo, hi = minmax(norm(a - b), norm(a + b))
+  return 4 * atan(lo, hi)
+end
+
 end # module

@@ -302,3 +302,14 @@ end
   @test (qqmul(dq, _QTEST_A) - _QTEST_A) / h ≈ qdot(_QTEST_A, ω) atol = 1e-6
   @test (qqmul(_QTEST_A, dq) - _QTEST_A) / h ≈ qdotb(_QTEST_A, ω) atol = 1e-6
 end
+
+@testset "qangle" begin
+  @test qangle([1, 0, 0, 0], [1, 0, 1, 0] / √2) ≈ π / 2
+  @test qangle([1, 0, 0, 0], [1, 1, 0, 0] / √2) ≈ π / 2
+  @test qangle(_QTEST_A, _QTEST_C) ≈ 2.7336746002569696
+  @test qangle(_QTEST_A, -_QTEST_C) ≈ 2.7336746002569696
+  @test qangle(_QTEST_A, _QTEST_A) == 0
+  @test qangle(_QTEST_A, -_QTEST_A) == 0
+  @test qangle([1, 0, 0, 0], [0, 1, 0, 0]) ≈ π
+  @test qangle(qeye(), [cos(5e-10), sin(5e-10), 0, 0]) ≈ 1e-9
+end
