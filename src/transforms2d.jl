@@ -1,6 +1,52 @@
 """
-Functions on SO(2) and SE(2) matrices.
+Functions on SO(2) and SE(2) matrices, their Lie algebras and 2D point sets.
+
+All functions accept any `AbstractMatrix`/vector/tuple and return `StaticArrays`.
 """
 module Transforms2D
+
+using LinearAlgebra: norm
+using StaticArrays: SA, SMatrix, SVector
+using ..TransformsND
+using ..TransformsND: _smat, _svec
+
+export rot2, trot2
+
+# Tolerances are given in units of eps(Float64); widen them for coarser number types.
+_tolscale(::Type) = 1
+_tolscale(::Type{T}) where {T<:AbstractFloat} = max(1, Float64(eps(T) / eps(Float64)))
+
+function _checkunit(unit::Symbol)
+  unit === :rad || unit === :deg ||
+    throw(ArgumentError("unit must be :rad or :deg, got :$unit"))
+  return nothing
+end
+
+"Convert an angle given in `unit` to radians."
+_torad(θ, unit::Symbol) = (_checkunit(unit); unit === :deg ? θ * π / 180 : θ)
+"Convert an angle in radians to `unit`."
+_fromrad(θ, unit::Symbol) = (_checkunit(unit); unit === :deg ? θ * 180 / π : θ)
+
+_angle(R::AbstractMatrix) = atan(R[2, 1], R[1, 1])
+
+_badsize(T) = throw(DimensionMismatch("expected a 2×2 or 3×3 matrix, got $(size(T))"))
+
+"""
+    rot2(θ; unit = :rad)
+
+2×2 rotation matrix for a rotation by `θ`.
+"""
+function rot2(θ::Real; unit::Symbol = :rad)
+  α = _torad(θ, unit)
+  s, c = sin(α), cos(α)
+  return SA[c -s; s c]
+end
+
+"""
+    trot2(θ; unit = :rad, t = (0, 0))
+
+3×3 homogeneous transform for a rotation by `θ` and a translation `t`.
+"""
+trot2(θ::Real; unit::Symbol = :rad, t = (0, 0)) = rt2tr(rot2(θ; unit), t)
 
 end # module
