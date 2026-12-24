@@ -65,3 +65,17 @@ Pose that is a pure translation.
 """
 Trans(::Type{P}, x::Real, y::Real, z::Real) where {P<:SE3} = _fromhom(P, transl(x, y, z))
 Trans(::Type{P}, t) where {P<:SE3} = _fromhom(P, transl(TransformsND._svec(Val(3), t)))
+
+for (f, rot, axis) in ((:Rx, :rotx, "x"), (:Ry, :roty, "y"), (:Rz, :rotz, "z"))
+  @eval begin
+    @doc """
+        $($f)(SO3, θ; unit = :rad)
+        $($f)(SE3, θ; unit = :rad, t = (0, 0, 0))
+
+    Rotation by `θ` about the $($axis)-axis. For a pose, `t` is the translation.
+    """ $f(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:SO3} =
+      _fromrot(P, $rot(θ; unit))
+    $f(::Type{P}, θ::Real; unit::Symbol = :rad, t = SA[0, 0, 0]) where {P<:SE3} =
+      _fromhom(P, rt2tr($rot(θ; unit), t))
+  end
+end
