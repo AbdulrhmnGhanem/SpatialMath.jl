@@ -58,4 +58,13 @@ using SpatialMath.Geometry2D
     @test contains(general_line(0.0, 0.0), (1, 1e-3); tol = 1e13)
     @test contains("base still works", "still")
   end
+
+  @testset "parallel within rounding" begin
+    l = join_points((0.1, 0.2), (0.4, 0.9))
+    for k in (1e-9, 1, 1e9)
+      @test !Geometry2D.intersects(l, Line2(k * l.a, k * l.b, 5))
+      @test Geometry2D.intersects(l, Line2(k * l.a, 1.001k * l.b, 5))
+    end
+    @test Base.intersect([1, 2], [2, 3]) == [2]
+  end
 end

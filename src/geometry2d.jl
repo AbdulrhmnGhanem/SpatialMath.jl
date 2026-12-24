@@ -14,13 +14,13 @@ export Line2,
   contains,
   general_line,
   join_points,
-  intersect,
   Polygon2,
   area,
   bbox,
   centroid,
   edges,
   intersect_line,
+  intersects,
   moment,
   radius,
   vertices,
@@ -92,10 +92,20 @@ function contains(l::Line2, p; tol::Real = 20)
   return abs(d) ≤ tol * _eps(typeof(d)) * _normal(l) * (hypot(q[1], q[2]) + abs(q[3]))
 end
 
-function intersect(l1::Line2, l2::Line2)
-  c = cross(l1, l2)
-  return abs(c[end]) > 0
+"""
+    intersects(l1::Line2, l2::Line2; tol = 20)
+
+Test whether two lines meet at a point, i.e. are not parallel. The tolerance, in units of
+`eps`, applies to the sine of the angle between them.
+"""
+function intersects(l1::Line2, l2::Line2; tol::Real = 20)
+  d = l1.a * l2.b - l2.a * l1.b
+  return abs(d) > tol * _eps(typeof(d)) * _normal(l1) * _normal(l2)
 end
+
+# `Base.intersect` computes a set, so the predicate of the same name stays unexported.
+"Alias of [`intersects`](@ref), not to be confused with `Base.intersect`."
+const intersect = intersects
 
 struct Polygon2{T}
   vertices::Matrix{T}
