@@ -248,3 +248,36 @@ end
   @test strline(SO2(0.3)) == "17.2°"
   @test sprint(printline, X) == "t = 1, 2; 17.2°\n"
 end
+
+@testset "type stability and allocations" begin
+  X, Y, v = SE2(1, 2, 0.3), SE2(3, 4, -0.5), SA[1.0, 2.0, 0.3]
+  @test (@inferred SO2(0.3)) isa SO2{Float64}
+  @test (@inferred SE2(1, 2, 0.3)) isa SE2{Float64}
+  @test (@inferred SE2(v)) isa SE2{Float64}
+  @test (@inferred SE2([1.0, 2.0])) isa SE2{Float64}
+  @test (@inferred exp(SE2, v)) isa SE2{Float64}
+  @test (@inferred log(X)) isa SMatrix{3,3,Float64}
+  @test (@inferred interp(X, Y, 0.3)) isa SE2{Float64}
+  @test (@inferred interp(X, 0.3)) isa SE2{Float64}
+  @test (@inferred normalize(X)) isa SE2{Float64}
+  @test (@inferred lift3(X)) isa SE3{Float64}
+  @test (@inferred rand(SE2)) isa SE2{Float64}
+  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
+  @test allocs(SE2, v) == 0
+  @test allocs(S -> exp(SE2, S), v) == 0
+  @test allocs(log, X) == 0
+  @test allocs(interp, X, Y, 0.3) == 0
+  @test allocs(normalize, X) == 0
+  @test allocs(lift3, X) == 0
+  @test allocs(Ad, X) == 0
+end
+
+@testset "element types" begin
+  X = SE2(1.0f0, 2.0f0, 0.3f0)
+  @test exp(SE2, log(X)) isa SE2{Float32}
+  @test exp(SE2, log(X)) ≈ X
+  @test interp(X, X * X, 0.5f0) isa SE2{Float32}
+  B = SE2(big"1.0", big"2.0", big"0.3")
+  @test isapprox(exp(SE2, log(B)), B; atol = 1e-60)
+  @test xyt(B)[3] ≈ big"0.3" atol = 1e-60
+end
