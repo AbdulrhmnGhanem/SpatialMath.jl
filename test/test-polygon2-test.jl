@@ -80,6 +80,20 @@ using LinearAlgebra
     @test_throws DomainError moment(p, -1, 0)
   end
 
+  @testset "contains many" begin
+    ccw = Polygon2([-1 1 1 -1; -1 -1 1 1])
+    cw = Polygon2([-1 1 1 -1; 1 1 -1 -1])
+    for p in (ccw, cw)
+      @test contains(p, [0 0.95 1.05 3; 0 0 0 0]) == [true, true, false, false]
+      @test contains(p, [0 0.95 1.05 3; 0 0 0 0]; radius = 0.1) == [true, true, true, false]
+      @test contains(p, [0 0.95 1.05 3; 0 0 0 0]; radius = -0.1) ==
+            [true, false, false, false]
+      @test contains(p, (0, 0.5)) && !contains(p, (0, 1.5))
+    end
+    notched = Polygon2([(0, 0), (4, 0), (4, 4), (2, 1), (0, 4)])
+    @test !contains(notched, (2, 2)) && contains(notched, (2, 0.5))
+  end
+
   @testset "missing" begin
     "FIXME: Polygon2 missing methods"
     p = Polygon2([(1, 2), (3, 2), (2, 4)])

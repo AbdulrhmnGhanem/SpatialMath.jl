@@ -370,69 +370,51 @@ function bbox(p::Polygon2)
   return SVector(xmin, ymin, xmax, ymax)
 end
 
-function _point_in_polygon(point::AbstractVector, polygon::Matrix, radius::Real)
+# Even-odd rule: count the edges crossed by a ray from the point towards +x.
+function _inside(p::Polygon2, point)
   inside = false
-  n = size(polygon, 2)
-  j = n
-
-  for i = 1:n
-    # Check if point is within radius of any edge
-    if radius > 0
-      # Get current edge points
-      p1, p2 = polygon[:, i], polygon[:, j]
-
-      # Calculate distance from point to line segment
-      edge = p2 - p1
-      len_sq = sum(abs2, edge)
-      if len_sq != 0
-        t = max(0, min(1, dot(point - p1, edge) / len_sq))
-        projection = p1 + t * edge
-        dist = norm(point - projection)
-        if dist ≤ radius
-          return true
-        end
-      end
-    end
-
-    # Standard odd-parity test
-    if ((polygon[2, i] > point[2]) != (polygon[2, j] > point[2])) && (
-      point[1] <
-      (polygon[1, j] - polygon[1, i]) * (point[2] - polygon[2, i]) /
-      (polygon[2, j] - polygon[2, i]) + polygon[1, i]
-    )
+  x, y = _euclid(point)
+  x0, y0 = _vertex(p, length(p))
+  for i = 1:length(p)
+    x1, y1 = _vertex(p, i)
+    if (y1 > y) != (y0 > y) && x < (x0 - x1) * (y - y1) / (y0 - y1) + x1
       inside = !inside
     end
-    j = i
+    x0, y0 = x1, y1
   end
-
-  # For negative radius, shrink the polygon
-  if radius < 0 && inside
-    # Check if point is at least |radius| distance from all edges
-    for i = 1:n
-      p1, p2 = polygon[:, i], polygon[:, mod1(i + 1, n)]
-      edge = p2 - p1
-      len_sq = sum(abs2, edge)
-      if len_sq != 0
-        t = max(0, min(1, dot(point - p1, edge) / len_sq))
-        projection = p1 + t * edge
-        if norm(point - projection) < abs(radius)
-          return false
-        end
-      end
-    end
-  end
-
   return inside
 end
 
-function contains(p::Polygon2, point::AbstractVector; radius::Real = 0.0)
-  return _point_in_polygon(point, vertices(p, unique = true), radius)
+"""
+    contains(p::Polygon2, point; radius = 0)
+
+Test whether a point is inside the polygon, or each column of a 2×N matrix. A positive
+`radius` grows the polygon by that distance and a negative one shrinks it, whatever the
+order of the vertices. Points exactly on an edge may go either way if `radius` is zero.
+"""
+function contains(p::Polygon2, point; radius::Real = 0.0)
+  inside = _inside(p, point)
+  iszero(radius) && return inside
+  gap = minimum(s -> distance(s, point), _segments(p))
+  return radius > 0 ? inside || gap ≤ radius : inside && gap ≥ -radius
+end
+contains(p::Polygon2, points::AbstractMatrix; radius::Real = 0.0) =
+  [contains(p, q; radius) for q in _columns(points)]
+
+function _columns(points::AbstractMatrix)
+  size(points, 1) == 2 ||
+    throw(DimensionMismatch("points must be a 2×N matrix, got $(size(points))"))
+  return (SVector(points[1, i], points[2, i]) for i in axes(points, 2))
 end
 
+"""
+    edges(p)
+
+Iterator over the edges, each a pair of `(x, y)` tuples.
+"""
 function edges(p::Polygon2)
-  verts = vertices(p, unique = true)
-  n = size(verts, 2)
-  return ((tuple(verts[:, i]...), tuple(verts[:, mod1(i + 1, n)]...)) for i = 1:n)
+  n = length(p)
+  return ((Tuple(_vertex(p, i)), Tuple(_vertex(p, mod1(i + 1, n)))) for i = 1:n)
 end
 
 function intersect(p::Polygon2)
