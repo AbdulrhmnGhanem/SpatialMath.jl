@@ -1,6 +1,4 @@
 # 3D orientation and pose, `SO3` and `SE3`: part of module SpatialMath.
-#
-# In this module the name `Vector` refers to the submodule, so arrays use `Base.Vector`.
 
 using .Transforms3D: rotx, roty, rotz, transl
 

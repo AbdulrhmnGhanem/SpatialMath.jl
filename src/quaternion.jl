@@ -411,7 +411,7 @@ function from_angvec(
 ) where {Q<:UnitQuaternion}
   s, c = Transforms3D._sincos(θ / 2, unit)
   w = Quaternions._svec(Val(3), v)
-  u = iszero(θ) && iszero(w) ? w / one(s) : Vector.unitvec(w)
+  u = iszero(θ) && iszero(w) ? w / one(s) : Vectors.unitvec(w)
   return Q(UnitQuaternion(vcat(SA[c], s * u), unchecked))
 end
 
