@@ -177,3 +177,15 @@ end
   @test_throws DimensionMismatch vector_diff([1, 2], [3, 5], "r")
   @test_throws DimensionMismatch vector_diff([1, 2], [3, 5], "rrr")
 end
+
+# From unit_test/UtilityTest.m of the MATLAB toolbox
+@testset "angle_diff MATLAB cases" begin
+  a = 3π / 4
+  @test angle_diff(2, 1) ≈ 1
+  @test angle_diff(1, 2) ≈ -1
+  @test angle_diff(a, a) ≈ 0 atol = 1e-15
+  @test angle_diff(a, -a) ≈ -π / 2
+  @test angle_diff(-a, a) ≈ π / 2
+  @test angle_diff([a, a, -a], [a, -a, a]) ≈ [0, -π / 2, π / 2]
+  @test_throws DimensionMismatch angle_diff([a, a, -a], [a, -a])
+end
