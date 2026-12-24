@@ -321,8 +321,8 @@ end
     exp(S)
     exp(S, θ; unit = :rad)
 
-Pose reached by the motion `S`, or by `S * θ`: the matrix exponential of the twist. If `S` is
-a unit twist, `θ` is the rotation angle, or the distance if `S` is a translation. As a
+Pose reached by the motion `S`, or by `S * θ`: the matrix exponential of the twist. If `S`
+is a unit twist, `θ` is the rotation angle, or the distance if `S` is a translation. As a
 distance has no angular unit, `unit = :deg` is then an error.
 """
 Base.exp(S::Twist2) = SE2(trexp2(S.S), unchecked)
@@ -343,8 +343,8 @@ Twist3(X::SE3) = Twist3(trlog(X.A; twist = true, check = false), unchecked)
     S * X
     X * S
 
-Composition of twists and poses, each twist standing for the motion `exp(S)`. Two twists give
-a twist, whose rotation angle is at most π; `prod` composes a vector of them. A twist and a
+Composition of twists and poses, each twist standing for the motion `exp(S)`. Two twists
+give a twist, whose rotation angle is at most π; `prod` composes a vector of them. A twist and a
 pose give a pose.
 
 With a number, `S * a` and `a * S` scale the twist.
