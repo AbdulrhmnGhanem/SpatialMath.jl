@@ -389,6 +389,13 @@ function ad(S::Twist3)
 end
 
 """
+    ad(X::SE2)
+
+Logarithm of the adjoint matrix of a pose, `ad(Twist2(X))`, so that `exp(ad(X)) ≈ Ad(X)`.
+"""
+ad(X::SE2) = ad(Twist2(X))
+
+"""
     line(S::Twist3)
 
 Axis of the screw motion as a `Line3` with direction `ω`. Throws a `DomainError` for a twist

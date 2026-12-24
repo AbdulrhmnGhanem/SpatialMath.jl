@@ -185,3 +185,7 @@ end
   @test_throws DomainError interp(X, -0.1)
   @test_throws DomainError interp(X, NaN)
 end
+
+@testset "Ad and ad of $(nameof(typeof(X)))" for X in (rand(_RNG, SE2), rand(_RNG, SO3), _X3)
+  @test exp(Matrix(ad(X))) ≈ Ad(X)
+end
