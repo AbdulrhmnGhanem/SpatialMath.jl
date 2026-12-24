@@ -66,3 +66,11 @@ end
   @test isrot2(rot2(0.3f0); check = true)
   @test ishom2(trot2(big(0.3)); check = true)
 end
+
+@testset "trinv2" begin
+  T = trot2(0.7; t = (3, -4))
+  @test trinv2(T) * T ≈ I(3)
+  @test trinv2(T) ≈ inv(T)
+  @test trinv2(T)[1:2, 3] ≈ [0.2823441870972987, 4.992021810851027]
+  @test_throws DimensionMismatch trinv2(rot2(0.1))
+end

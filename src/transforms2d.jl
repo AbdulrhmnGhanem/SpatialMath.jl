@@ -10,7 +10,7 @@ using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
 
-export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2
+export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -123,6 +123,18 @@ Test whether `R` is a 2×2 matrix and, if `check` is set, a valid SO(2) matrix.
 function isrot2(R; check::Bool = false, tol::Real = 20)
   (R isa AbstractMatrix && size(R) == (2, 2)) || return false
   return !check || isR(R; tol = tol * _tolscale(eltype(R)))
+end
+
+"""
+    trinv2(T)
+
+Inverse of an SE(2) matrix, computed from its structure.
+"""
+function trinv2(T::AbstractMatrix)
+  size(T) == (3, 3) || throw(DimensionMismatch("expected a 3×3 matrix, got $(size(T))"))
+  R, t = tr2rt(T)
+  Rt = transpose(R)
+  return rt2tr(Rt, -(Rt * t))
 end
 
 end # module
