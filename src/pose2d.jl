@@ -34,3 +34,6 @@ function (::Type{P})(
   length(v) == 3 && return P(v[1], v[2], v[3]; unit)
   throw(DimensionMismatch("expected (x, y) or (x, y, θ), got $(length(v)) elements"))
 end
+(::Type{P})(X::SO2, t::Union{AbstractVector{<:Real},Tuple} = (0, 0)) where {P<:SE2} =
+  P(rt2tr(X.A, t), unchecked)
+(::Type{P})(X::SE2) where {P<:SO2} = P(t2r(X.A), unchecked)

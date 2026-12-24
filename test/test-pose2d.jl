@@ -55,3 +55,13 @@ const GOLD_XY = [
   @test near(matrix(X * inv(X)), I)
   @test near(matrix(X^-2 * X^2), I)
 end
+
+@testset "SO2 to SE2 and back" begin
+  R = SO2(0.3)
+  @test SE2(R) == Rot(SE2, 0.3)
+  @test SE2(R, [1, 2]) == SE2(R, (1, 2)) == SE2(1, 2, 0.3)
+  @test SO2(SE2(1, 2, 0.3)) == R
+  @test SE2{Float32}(R) isa SE2{Float32}
+  @test SO2{Float32}(SE2(1, 2)) isa SO2{Float32}
+  @test_throws DimensionMismatch SE2(R, [1, 2, 3])
+end
