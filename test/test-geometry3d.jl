@@ -44,3 +44,28 @@ end
   @test length(point.(L, [1, 2, 3])) == 3
   @test_throws DimensionMismatch lam(L, [1, 2])
 end
+
+line(p, w) = from_point_direction(Line3, p, w)
+
+@testset "Line3 from points" begin
+  # The moment is w × p, not p × w.
+  p, w = [1, 2, 3], [4, 5, 7]
+  L = from_point_direction(Line3, p, w)
+  @test L.w == w
+  @test L.v == cross(w, p)
+  @test L.v == -cross(p, w)
+  @test vec(from_point_direction(Line3, (0, 1, 0), (1, 0, 0))) == [0, 0, 1, 1, 0, 0]
+
+  P, Q = [2, 3, 7], [2, 1, 0]
+  L = from_points(Line3, P, Q)
+  @test vec(L) == [-7, 14, -4, 0, 2, 7]
+  @test L.w == P - Q
+  @test L.v == cross(P - Q, Q)
+  @test_throws DomainError from_points(Line3, P, P)
+  @test_throws DomainError from_point_direction(Line3, P, [0, 0, 0])
+
+  L = from_points(Line3, [-1, 1, 2], [1, 1, 2])
+  @test pp(L) ≈ [0, 1, 2]
+  @test ppd(L) ≈ sqrt(5)
+  @test ppd(from_points(Line3, [0, 0, 0], [1, 0, 0])) == 0
+end

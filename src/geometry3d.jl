@@ -3,8 +3,11 @@
 # Sign convention: the moment of a line is v = w × p, for direction w and any point p on
 # the line. Many texts use p × w instead, which is the negative.
 
+import .Geometry2D: from_points
+
 export Line3
 export uw, pp, ppd, point, lam
+export from_points, from_point_direction
 
 """
     Line3(v, w; check = true)
@@ -106,3 +109,24 @@ Signed distance along the line from the principal point to the point `p`, or to 
 projection if `p` is not on the line. The inverse of [`point`](@ref).
 """
 lam(L::Line3, p) = dot(TransformsND._svec(Val(3), p) - pp(L), uw(L))
+
+"""
+    from_point_direction(Line3, p, w)
+
+Line through the point `p` with direction `w`.
+"""
+function from_point_direction(::Type{Line3}, p, w)
+  d = TransformsND._svec(Val(3), w)
+  return _checkdirection(Line3(cross(d, TransformsND._svec(Val(3), p)), d, unchecked))
+end
+
+"""
+    from_points(Line3, p, q)
+
+Line joining two points. As in the spatialmath toolboxes for Python and MATLAB, its
+direction is `p - q`, from `q` to `p`.
+"""
+function from_points(::Type{Line3}, p, q)
+  a = TransformsND._svec(Val(3), p)
+  return from_point_direction(Line3, a, a - TransformsND._svec(Val(3), q))
+end
