@@ -16,6 +16,7 @@ export intersects, intersection, commonperp
 export skew
 export Plane3
 export from_point_normal, from_line_point, from_lines
+export from_planes
 
 """
     Line3(v, w; check = true)
@@ -457,4 +458,28 @@ are parallel within `tol`.
 function from_lines(::Type{Plane3}, L1::Line3, L2::Line3; tol::Real = 20)
   isparallel(L1, L2; tol) && return from_line_point(Plane3, L1, pp(L2))
   return Plane3(cross(L1.w, L2.w), dot(L1.v, L2.w), unchecked)
+end
+
+"""
+    from_planes(Line3, π1::Plane3, π2::Plane3)
+
+Line where two planes meet, with direction `n1 × n2`. Parallel planes are a `DomainError`.
+"""
+function from_planes(::Type{Line3}, π1::Plane3, π2::Plane3)
+  w = _checkedcross(π1.n, π2.n, "the planes are parallel")
+  return Line3(π2.d * π1.n - π1.d * π2.n, w, unchecked)
+end
+
+"""
+    intersection(π1::Plane3, π2::Plane3, π3::Plane3; tol = 20)
+
+Point where three planes meet, or `nothing` if there is no such point or more than one. The
+tolerance, in units of `eps`, applies to the determinant of the unit normals.
+"""
+function intersection(π1::Plane3, π2::Plane3, π3::Plane3; tol::Real = 20)
+  a, b, c = cross(π2.n, π3.n), cross(π3.n, π1.n), cross(π1.n, π2.n)
+  D = dot(π1.n, a)
+  scale = _length(π1.n) * _length(π2.n) * _length(π3.n)
+  abs(D) <= _slack3(tol, typeof(D)) * scale && return nothing
+  return -(π1.d * a + π2.d * b + π3.d * c) / D
 end

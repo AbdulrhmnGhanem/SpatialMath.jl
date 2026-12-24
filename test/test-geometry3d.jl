@@ -368,3 +368,26 @@ end
   @test_throws DomainError from_line_point(Plane3, L, [1, 2, 3])
   @test_throws DomainError from_lines(Plane3, L, L)
 end
+
+@testset "intersecting planes" begin
+  xy, xz = Plane3(0, 0, 1, 0), Plane3(0, 1, 0, 0)
+  @test vec(from_planes(Line3, xy, xz)) == [0, 0, 0, -1, 0, 0]
+  # Reference value from spatialmath-python.
+  π1, π2 = Plane3(1, 2, -3, 4), Plane3(0.5, 1, 1, -2)
+  L = from_planes(Line3, π1, π2)
+  @test vec(L) ≈ [-4, -8, 2, 5, -2.5, 0]
+  @test all(contains(π, point(L, λ)) for π in (π1, π2), λ in (-1, 0, 5))
+  @test_throws DomainError from_planes(Line3, xy, Plane3(0, 0, -2, 1))
+
+  for p in ([0, 0, 0], [1, 2, 3], [-1.5, 2, 3.25]),
+    N in ([1 0 0; 0 1 0; 0 0 1], [1 2 0; 0 1 3; 2 0 1]),
+    s in ([1, 1, 1], [-2, 0.5, 3], [1e-8, 1e8, 1])
+
+    planes = [from_point_normal(Plane3, p, s[i] * N[i, :]) for i = 1:3]
+    @test intersection(planes...) ≈ p atol = 1e-12
+    @test intersection(reverse(planes)...) ≈ p atol = 1e-12
+  end
+  for d in (0, 1)
+    @test intersection(Plane3(1, 0, 0, 0), Plane3(1, 0, 0, d), xz) === nothing
+  end
+end
