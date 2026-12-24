@@ -8,6 +8,8 @@ module Geometry2D
 using LinearAlgebra: cross, dot, norm
 using StaticArrays: SVector
 
+import Base: contains
+
 export Line2,
   contains,
   general_line,
@@ -49,6 +51,12 @@ Base.@propagate_inbounds function Base.getindex(l::Line2, i::Int)
   return i == 1 ? l.a : i == 2 ? l.b : l.c
 end
 
+_vec(l::Line2) = SVector(l.a, l.b, l.c)
+# Length of the line's normal: `l ⋅ p` is this times the distance from `p` to the line.
+_normal(l::Line2) = hypot(l.a, l.b)
+
+_eps(::Type{T}) where {T} = eps(float(T))
+
 "Homogeneous 3-vector of a point given in Euclidean or homogeneous coordinates."
 function _hom(p)
   length(p) in (2, 3) ||
@@ -71,12 +79,17 @@ Line `y = m*x + c`. Inverse of [`general`](@ref).
 """
 general_line(m::Number, c::Number) = Line2(m, -1, c)
 
-function contains(l::Line2, p::AbstractVector{T}) where {T<:Number}
-  length(p) in (2, 3) ||
-    throw(DimensionMismatch("p must has homogeneous line representation: ax + by + c = 0"))
+"""
+    contains(l::Line2, p; tol = 20)
 
-  _p = length(p) == 2 ? vcat(p, 1) : p
-  return dot(l, _p) ≈ 0
+Test whether the point `p`, Euclidean or homogeneous, lies on the line. The tolerance is
+in units of `eps`, relative to the size of the coordinates of `p`.
+"""
+function contains(l::Line2, p; tol::Real = 20)
+  v = _vec(l)
+  q = _hom(p)
+  d = dot(v, q)
+  return abs(d) ≤ tol * _eps(typeof(d)) * _normal(l) * (hypot(q[1], q[2]) + abs(q[3]))
 end
 
 function intersect(l1::Line2, l2::Line2)

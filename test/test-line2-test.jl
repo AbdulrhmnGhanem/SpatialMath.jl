@@ -41,4 +41,21 @@ using SpatialMath.Geometry2D
     @test join_points([0, 0, 1], (2, 4, 2)) == [-4, 2, 0]
     @test_throws DimensionMismatch join_points([0], [1, 2])
   end
+
+  @testset "contains within rounding" begin
+    # Base.contains is extended, so the name works unqualified.
+    @test contains(general_line(0.1, 0.2), (3, 0.1 * 3 + 0.2))
+    p1, p2 = (0.1, 0.2), (1000.3, 7.7)
+    for k in (1e-9, 1, 1e9)
+      l = Line2(k * join_points(p1, p2))
+      @test contains(l, p1) && contains(l, p2)
+      @test contains(l, (1000.3, 7.7, 1))
+      @test !contains(l, (1000.3, 7.7 + 1e-9))
+    end
+    @test contains(general_line(big"0.1", 0), (3, big"0.3"))
+    @test !contains(general_line(big"0.1", 0), (3, 0.3))
+    @test !contains(general_line(0.0, 0.0), (1, 1e-3))
+    @test contains(general_line(0.0, 0.0), (1, 1e-3); tol = 1e13)
+    @test contains("base still works", "still")
+  end
 end
