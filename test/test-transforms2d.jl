@@ -32,3 +32,15 @@ end
   @test_throws DimensionMismatch transl2([1, 2, 3])
   @test_throws DimensionMismatch transl2(ones(2, 2))
 end
+
+@testset "configuration vectors" begin
+  @test xyt2tr([1, 2, 0]) == transl2(1, 2)
+  @test xyt2tr([1, 2, 0.2]) == rt2tr(rot2(0.2), [1, 2])
+  @test xyt2tr((1, 2, 30); unit = :deg) ≈ xyt2tr((1, 2, π / 6))
+  @test tr2xyt(xyt2tr([1, 2, -0.4])) ≈ [1, 2, -0.4]
+  # upstream ignores `unit` here
+  @test tr2xyt(trot2(-0.5; t = (1, 2)); unit = :deg) ≈ [1, 2, rad2deg(-0.5)]
+  @test tr2xyt([-1 0 0; 0 -1 0; 0 0 1]) ≈ [0, 0, π]
+  @test_throws ArgumentError tr2xyt(trot2(0.1); unit = :degrees)
+  @test_throws DimensionMismatch xyt2tr([1, 2])
+end

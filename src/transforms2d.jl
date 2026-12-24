@@ -10,7 +10,7 @@ using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
 
-export rot2, trot2, transl2, tr2pos2, pos2tr2
+export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -80,5 +80,25 @@ Homogeneous transform for a pure translation.
 """
 pos2tr2(x::Real, y::Real) = transl2((x, y))
 pos2tr2(t) = transl2(_svec(Val(2), t))
+
+"""
+    xyt2tr(xyt; unit = :rad)
+
+Homogeneous transform from a configuration vector `(x, y, θ)`. Inverse of [`tr2xyt`](@ref).
+"""
+function xyt2tr(xyt; unit::Symbol = :rad)
+  x, y, θ = _svec(Val(3), xyt)
+  return trot2(θ; unit, t = (x, y))
+end
+
+"""
+    tr2xyt(T; unit = :rad)
+
+Configuration vector `[x, y, θ]` of a homogeneous transform, with `θ` in (-π, π].
+"""
+function tr2xyt(T::AbstractMatrix; unit::Symbol = :rad)
+  x, y = tr2pos2(T)
+  return SA[x, y, _fromrad(_angle(T), unit)]
+end
 
 end # module
