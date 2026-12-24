@@ -317,3 +317,24 @@ function pole(S::Twist3)
   v, ω = linear(S), angular(S)
   return cross(ω, v) / dot(ω, ω)
 end
+
+"""
+    exp(S)
+    exp(S, θ; unit = :rad)
+
+Pose reached by the motion `S`, or by `S * θ`: the matrix exponential of the twist. If `S` is
+a unit twist, `θ` is the rotation angle, or the distance if `S` is a translation. As a
+distance has no angular unit, `unit = :deg` is then an error.
+"""
+Base.exp(S::Twist2) = SE2(trexp2(S.S), unchecked)
+Base.exp(S::Twist3) = SE3(trexp(S.S), unchecked)
+function Base.exp(S::AbstractTwist, θ::Real; unit::Symbol = :rad)
+  unit === :deg && _checkable(eltype(S)) && isprismatic(S) &&
+    throw(ArgumentError("unit = :deg makes no sense for a translation"))
+  return exp(S * _torad(θ, unit))
+end
+
+SE2(S::Twist2) = exp(S)
+SE3(S::Twist3) = exp(S)
+Twist2(X::SE2) = Twist2(trlog2(X.A; twist = true, check = false), unchecked)
+Twist3(X::SE3) = Twist3(trlog(X.A; twist = true, check = false), unchecked)

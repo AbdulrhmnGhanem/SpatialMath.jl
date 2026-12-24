@@ -176,3 +176,60 @@ end
   @test pole(unit_revolute(Twist2, [1, 2])) == [1, 2]
   @test !any(isfinite, pole(unit_prismatic(Twist2, [1, 2])))
 end
+
+@testset "exponential" begin
+  S = Twist3([1, 2, 3], [0.4, -0.5, 0.6])
+  # reference values from spatialmath-python
+  @test matrix(exp(S)) ≈ [
+    0.7140753634021542 -0.6196565105099437 -0.3257640010263893 -0.3120743166049921
+    0.43216494552774976 0.7562609655231478 -0.49122582574921003 1.3755785788477743
+    0.550753879005022 0.20998847827591904 0.8078211458932512 3.3543650267764735
+    0 0 0 1
+  ]
+  H = unit_revolute(Twist3, [1, 2, 3], [4, 5, 6]; pitch = 0.5)
+  @test matrix(exp(H, 30; unit = :deg)) ≈ [
+    0.875595017799836 -0.38175263483784205 0.29597008395861607 0.7005314287532831
+    0.420031090899431 0.9043038598460277 -0.07621293686382875 -0.6044283826146636
+    -0.23855239986623264 0.1910483050485956 0.9521519299230138 0.495962983229209
+    0 0 0 1
+  ]
+  @test matrix(exp(Twist2([1, 2, 0.5]))) ≈ [
+    0.8775825618903728 -0.479425538604203 0.46918132476989705
+    0.479425538604203 0.8775825618903728 2.1625370306360665
+    0 0 1
+  ]
+  @test exp(S, 0.7) ≈ exp(S * 0.7)
+  @test exp(S, 0) == one(SE3)
+  @test exp(unit_revolute(Twist2, [1, 2]), π / 2) ≈ SE2([0 -1 3; 1 0 1; 0 0 1])
+  @test exp(unit_revolute(Twist2, [1, 0]), 90; unit = :deg) ≈ SE2([0 -1 1; 1 0 -1; 0 0 1])
+  @test translation(exp(unit_prismatic(Twist3, [0, 0, 2]), 3)) == [0, 0, 3]
+  # points on the axis do not move
+  @test exp(unit_revolute(Twist3, [1, 2, 3], [4, 5, 6]), 2) * [5, 7, 9] ≈ [5, 7, 9]
+  @test_throws ArgumentError exp(unit_prismatic(Twist3, [0, 0, 2]), 3; unit = :deg)
+  @test_throws ArgumentError exp(unit_prismatic(Twist2, [0, 2]), 3; unit = :deg)
+  @test_throws ArgumentError exp(S, 3; unit = :grad)
+end
+
+@testset "twist of a pose" begin
+  T = SE3([0 0 1 1; 0 1 0 2; -1 0 0 3; 0 0 0 1])
+  @test vec(Twist3(T)) ≈ [-π / 2, 2, π, 0, π / 2, 0]
+  @test SE3(Twist3(T)) ≈ T
+  @test matrix(Twist3(T)) ≈ log(Matrix(matrix(T)))
+  X = SE2([0 -1 1; 1 0 2; 0 0 1])
+  @test vec(Twist2(X)) ≈ [3π / 4, π / 4, π / 2]
+  @test SE2(Twist2(X)) ≈ X
+  @test Twist3(one(SE3)) == zero(Twist3)
+  @test Twist2(one(SE2)) == zero(Twist2)
+  @test Twist3(SE3([1 0 0 1; 0 1 0 2; 0 0 1 3; 0 0 0 1])) == Twist3([1, 2, 3, 0, 0, 0])
+  @test Twist3{Float32}(T) isa Twist3{Float32}
+
+  # round trips over the range of angles, including 0 and π
+  for θ in (0, 1e-9, 1e-4, 0.1, 1, 3, π - 1e-4, π - 1e-9, π)
+    S = unit_revolute(Twist3, [1, 2, 3], [4, 5, 6]; pitch = 0.5) * θ
+    @test Twist3(exp(S)) ≈ S atol = 1e-12 rtol = 1e-6
+    @test exp(Twist3(exp(S))) ≈ exp(S)
+    U = unit_revolute(Twist2, [4, 5]) * θ
+    @test Twist2(exp(U)) ≈ U atol = 1e-12
+    @test Twist2(exp(-U)) ≈ -U atol = 1e-12
+  end
+end
