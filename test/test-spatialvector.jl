@@ -25,3 +25,27 @@ const SPATIAL_VECTORS =
   @test_throws DimensionMismatch V([1, 2, 3], [4, 5])
   @test (@inferred V(SA[1, 2, 3], SA[4, 5, 6])) === x
 end
+
+@testset "linear operations on $V" for V in SPATIAL_VECTORS
+  r1, r2 = SVector(1:6...), SVector(7:12...)
+  x, y = V(r1), V(r2)
+  @test vec(x + y) == r1 + r2
+  @test vec(x - y) == r1 - r2
+  @test vec(-x) == -r1
+  @test 2x == x * 2 == x + x == x / 0.5
+  @test sum([x, y]) == x + y
+  @test zero(V) + x == x == x + zero(x)
+  @test zero(V{Float32}) isa V{Float32}
+  @test x == V(r1) != y
+  @test hash(x) == hash(V(r1))
+  @test x ≈ V(r1 .+ 1e-12) && !(x ≈ y)
+  @test isapprox(x, V(r1 .+ 0.01); atol = 0.1)
+  @test [x, y] .+ x == [x + x, y + x]
+  for W in SPATIAL_VECTORS
+    W === V && continue
+    @test_throws MethodError x + W(r2)
+    @test_throws MethodError x - W(r2)
+    @test x != W(r1)
+  end
+  @test (@allocated 2x + y) == 0
+end

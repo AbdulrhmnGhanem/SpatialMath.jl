@@ -88,3 +88,23 @@ linear(X::SpatialVector) = X.S[SA[1, 2, 3]]
 Angular part of a spatial vector: its last three elements.
 """
 angular(X::SpatialVector) = X.S[SA[4, 5, 6]]
+
+for (V, _, _) in _SPATIAL_VECTORS
+  @eval begin
+    Base.zero(::Type{$V}) = zero($V{Float64})
+    Base.zero(::Type{$V{T}}) where {T<:Real} = $V{T}(zero(SVector{6,T}), unchecked)
+    Base.zero(::$V{T}) where {T} = zero($V{T})
+
+    # Only vectors of the same kind add up: a force plus a momentum is a MethodError.
+    Base.:+(X::$V, Y::$V) = $V(X.S + Y.S, unchecked)
+    Base.:-(X::$V, Y::$V) = $V(X.S - Y.S, unchecked)
+    Base.:-(X::$V) = $V(-X.S, unchecked)
+    Base.:*(c::Real, X::$V) = $V(c * X.S, unchecked)
+    Base.:*(X::$V, c::Real) = $V(X.S * c, unchecked)
+    Base.:/(X::$V, c::Real) = $V(X.S / c, unchecked)
+
+    Base.:(==)(X::$V, Y::$V) = X.S == Y.S
+    Base.isapprox(X::$V, Y::$V; kwargs...) = isapprox(X.S, Y.S; kwargs...)
+    Base.hash(X::$V, h::UInt) = hash(X.S, hash($(QuoteNode(V)), h))
+  end
+end
