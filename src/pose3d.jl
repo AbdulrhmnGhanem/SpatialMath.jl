@@ -506,3 +506,23 @@ body, so the velocity of its origin differs, and the matrix is `Ad(X)`. Otherwis
 `jacob(X)`.
 """
 velxform(X::SE3; samebody::Bool = false) = samebody ? Ad(X) : jacob(X)
+
+using .Transforms3D: trinterp
+
+for P in (:SO3, :SE3)
+  @eval begin
+    interp(X::$P, Y::$P, s::Real; shortest::Bool = true) =
+      $P(trinterp(X.A, Y.A, s; shortest), unchecked)
+    interp(X::$P, s::Real; shortest::Bool = true) =
+      $P(trinterp(nothing, X.A, s; shortest), unchecked)
+  end
+end
+
+@doc """
+    interp(X, Y, s; shortest = true)
+    interp(X, s; shortest = true)
+
+Interpolate between the orientations or poses `X` and `Y`, or the identity and `X`, for `s`
+from 0 to 1. The rotation is about a fixed axis, the shorter way around if `shortest` is
+set, and the translation is linear. `interp.(X, Y, range(0, 1, n))` gives `n` steps.
+""" interp(::SE3, ::SE3, ::Real)

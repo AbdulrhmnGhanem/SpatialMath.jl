@@ -368,3 +368,56 @@ end
   @test T * exp(SE3, S) * inv(T) ≈ exp(SE3, Ad(T) * S)
   @test @inferred(Ad(T)) isa SMatrix{6,6}
 end
+
+@testset "interpolation" begin
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  U = SE3(-1, 0.5, 2) * from_rpy(SE3, RPY2...)
+  # golden values from spatialmath-python
+  @test matrix(interp(T, U, 0.3)) ≈ [
+    0.8197539615294388 -0.5390787469458395 0.1933844542565272 0.4
+    0.502546900116951 0.8390175728081326 0.20855724802076087 1.55
+    -0.27468173535864127 -0.07378087225327036 0.958700332298843 2.7
+    0 0 0 1
+  ]
+  @test matrix(interp(T, 0.3)) ≈ [
+    0.9942079507071864 -0.08579052002080428 0.06473436046781461 0.3
+    0.08711188162266043 0.9960382769379931 -0.017868154760732134 0.6
+    -0.06294498257030959 0.023403793473577246 0.9977425477648377 0.9
+    0 0 0 1
+  ]
+  for (X, Y) in ((T, U), (SO3(T), SO3(U)))
+    @test interp(X, Y, 0) ≈ X
+    @test interp(X, Y, 1) ≈ Y
+    @test interp(X, 0) ≈ one(X)
+    @test interp(X, 1) ≈ X
+    @test interp(X, X, 0.5) ≈ X
+    @test interp(X, 0.4) ≈ interp(one(X), X, 0.4)
+    @test_throws DomainError interp(X, Y, 1.1)
+    @test_throws DomainError interp(X, -0.1)
+    @test @inferred(interp(X, Y, 0.3)) isa typeof(X)
+  end
+  @test interp(SO3(T), SO3(U), 0.3) ≈ SO3(interp(T, U, 0.3))
+  @test interp(Rx(SO3, -3), Rx(SO3, 3), 0.5) ≈ Rx(SO3, π)
+end
+
+# spatialmath-python issue 165
+@testset "interpolation has a constant rate" begin
+  X = SE3([
+    0.2852875203191073 0.9581330588259315 -0.024332536551692617 0.5705748101710814
+    0.9582072394229962 -0.28568756930438033 -0.014882844564011068 0.29623210833184527
+    -0.021211248608609852 -0.019069722856395098 -0.9995931315303468 0.10764106509086407
+    0 0 0 1
+  ])
+  Y = SE3([
+    0.42058255728234184 0.9064420651629983 -0.038380919906699236 0.5150284150005691
+    0.9070822373513454 -0.4209501599465646 -0.0016665901233428627 0.25796537207802533
+    -0.01766712176680449 -0.0341137119645545 -0.9992617912561634 0.1558725490743694
+    0 0 0 1
+  ])
+  for shortest in (true, false)
+    path = interp.(X, Y, range(0, 1, 15); shortest)
+    @test all(Z -> isvalid_pose(SE3, matrix(Z)), path)
+    steps = [norm(eulervec(path[i] \ path[i+1])) for i in 1:14]
+    @test all(≈(steps[1]), steps)
+  end
+end
