@@ -550,3 +550,35 @@ function _trapezoidal(τ::Real)
   3τ ≥ 2 && return 1 - 9 * (1 - τ)^2 / 4
   return (6τ - 1) / 4
 end
+
+using .Quaternions: r2q
+
+"""
+    angdist(X, Y; metric = 6)
+
+Distance between the rotations of two orientations or two poses. Translation is ignored. In
+terms of the angle `θ` of the rotation from `X` to `Y`, which is in [0, π], and the unit
+quaternions `p` and `q`:
+
+| `metric` | Distance | Value |
+| --- | --- | --- |
+| 0 | `1 - abs(p ⋅ q)` | `1 - cos(θ / 2)` |
+| 1, 2 | `acos(abs(p ⋅ q))` | `θ / 2` |
+| 3 | `2 * atan(norm(p - q) / norm(p + q))` | `θ / 2` |
+| 4 | `acos(2 * (p ⋅ q)^2 - 1)` | `θ` |
+| 5 | Frobenius norm of `I - Rx * Ry'` | `2 * sqrt(2) * sin(θ / 2)` |
+| 6 | Norm of the logarithm of `Rx * Ry'` | `θ` |
+
+Metrics 1, 2 and 3 are the same, as are 4 and 6. All of them are accurate for small angles.
+"""
+angdist(X::SO3, Y::SO3; metric::Integer = 6) = _angdist(X.A, Y.A, metric)
+angdist(X::SE3, Y::SE3; metric::Integer = 6) = _angdist(rotation(X), rotation(Y), metric)
+
+function _angdist(A, B, metric)
+  metric in 0:6 || throw(ArgumentError("metric must be from 0 to 6, got $metric"))
+  metric == 5 && return norm(A - B)
+  metric == 6 && return norm(trlog(A * B'; twist = true, check = false))
+  θ = Quaternions.qangle(r2q(A), r2q(B))
+  metric == 0 && return 2 * sin(θ / 4)^2
+  return metric == 4 ? θ : θ / 2
+end

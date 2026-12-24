@@ -435,3 +435,33 @@ end
   @test_throws ArgumentError ctraj(X, Y, 1)
   @test_throws DomainError ctraj(X, Y, [0, 2])
 end
+
+@testset "angular distance" begin
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  U = SE3(-1, 0.5, 2) * from_rpy(SE3, RPY2...)
+  # golden values from spatialmath-python
+  golden = (
+    0.1628796750914211,
+    0.5787988141549685,
+    0.5787988141549685,
+    0.5787988141549685,
+    1.157597628309937,
+    1.547202796339136,
+    1.1575976283099367,
+  )
+  for metric in 0:6
+    d = golden[metric+1]
+    @test angdist(T, U; metric) ≈ d
+    @test angdist(U, T; metric) ≈ d
+    @test angdist(SO3(T), SO3(U); metric) ≈ d
+    @test angdist(T, T; metric) ≈ 0 atol = 1e-15
+    @test angdist(Rx(SE3, 0.1), Rx(SE3, 0.1; t = (1, 2, 3)); metric) == 0
+    @test angdist(Rx(SO3, 0.1), Rx(SO3, 0.1 + 1e-6); metric) > 0
+    @test @inferred(angdist(T, U; metric)) isa Float64
+  end
+  @test angdist(T, U) == angdist(T, U; metric = 6)
+  @test angdist(one(SO3), Rx(SO3, π)) ≈ π
+  @test angdist(one(SO3), Rx(SO3, 1e-9)) ≈ 1e-9
+  @test_throws ArgumentError angdist(T, U; metric = 7)
+  @test_throws MethodError angdist(T, SO3(U))
+end
