@@ -413,3 +413,35 @@ end
   h = L * vec(π1)
   @test h[1:3] / h[4] ≈ intersect_plane(L, π1).p
 end
+
+@testset "intersect_volume" begin
+  # Reference values from spatialmath-python.
+  L = line([1, 2, 3], [0.5, -1, 2])
+  p, λ = intersect_volume(L, [-5, 5, -6, 6, -7, 7])
+  @test p[1] ≈ [-1, 6, -5]
+  @test p[2] ≈ [2, 0, 7]
+  @test all(λ .≈ (-7.201190377787748, 6.546536707079771))
+  @test all(point(L, λ[i]) ≈ p[i] for i = 1:2)
+
+  box = (0, 1, 0, 2, 0, 3)
+  @test intersect_volume(line([5, 5, 5], [1, 0, 0]), box) === nothing
+  @test intersect_volume(line([5, 0, 1], [1, 1, 0]), box) === nothing
+  # Along an edge, within a face, through opposite corners, touching a corner.
+  @test intersect_volume(line([0, 0, 9], [0, 0, -1]), box).p == ([0, 0, 3], [0, 0, 0])
+  @test intersect_volume(line([0, 1, 1], [0, 1, 0]), box).p == ([0, 0, 1], [0, 2, 1])
+  p = intersect_volume(line([-1, -2, -3], [1, 2, 3]), box).p
+  @test p[1] ≈ [0, 0, 0] atol = 1e-14
+  @test p[2] ≈ [1, 2, 3]
+  p = intersect_volume(line([1, 2, 3], [1, -1, 0]), box).p
+  @test p[1] ≈ p[2] ≈ [1, 2, 3]
+  # A direction that is zero up to rounding does not cut the segment short.
+  p = intersect_volume(line([0, 1, 1], [1e-17, 1, 0]), box).p
+  @test p[1] ≈ [0, 0, 1] && p[2] ≈ [0, 2, 1]
+  # A tiny box far from the principal point.
+  p = intersect_volume(line([0, 0, 1], [1, 0, 0]), [1e6, 1e6 + 1, -1, 1, 0, 2]).p
+  @test p[1] ≈ [1e6, 0, 1] && p[2] ≈ [1e6 + 1, 0, 1]
+
+  @test_throws DomainError intersect_volume(L, [1, 0, 0, 1, 0, 1])
+  @test_throws DomainError intersect_volume(L, [-Inf, 0, 0, 1, 0, 1])
+  @test_throws DimensionMismatch intersect_volume(L, [0, 1])
+end

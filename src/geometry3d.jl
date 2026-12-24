@@ -18,6 +18,7 @@ export Plane3
 export from_point_normal, from_line_point, from_lines
 export from_planes
 export intersect_plane
+export intersect_volume
 
 """
     Line3(v, w; check = true)
@@ -497,4 +498,39 @@ function intersect_plane(L::Line3, π::Plane3; tol::Real = 20)
   abs(den) <= _slack3(tol, typeof(den)) * _length(L.w) * _length(π.n) && return nothing
   p = (cross(L.v, π.n) - π.d * L.w) / den
   return (; p, lam = lam(L, p))
+end
+
+"""
+    intersect_volume(L::Line3, bounds; tol = 20) -> (; p, lam)
+
+Segment of the line inside the axis-aligned box `bounds = [xmin, xmax, ymin, ymax, zmin,
+zmax]`, faces included. `p` holds its two end points in the direction of the line and `lam`
+their parameters, such that `p[i] = point(L, lam[i])`. Both ends coincide if the line only
+touches an edge or corner. The result is `nothing` if the line misses the box.
+"""
+function intersect_volume(L::Line3, bounds; tol::Real = 20)
+  b = TransformsND._svec(Val(6), bounds)
+  all(i -> isfinite(b[2i-1]) && isfinite(b[2i]) && b[2i-1] <= b[2i], 1:3) ||
+    throw(DomainError(bounds, "expected finite limits in increasing order"))
+  T = _elt(promote_type(eltype(L), eltype(b)))
+  # Measure from the point closest to the middle of the box, to be accurate near the box
+  # even if the line's principal point is far away.
+  mid = SVector((b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[5] + b[6]) / 2)
+  λ0 = lam(L, mid)
+  q, u = point(L, λ0), uw(L)
+  slack = _slack3(tol, T, ppd(L), maximum(abs, b))
+  lo, hi = T(-Inf), T(Inf)
+  for i = 1:3
+    if abs(u[i]) <= _slack3(tol, T)  # parallel to these two faces
+      b[2i-1] - slack <= q[i] <= b[2i] + slack || return nothing
+    else
+      λ1, λ2 = minmax((b[2i-1] - q[i]) / u[i], (b[2i] - q[i]) / u[i])
+      lo, hi = max(lo, λ1), min(hi, λ2)
+    end
+  end
+  if lo > hi
+    lo - hi <= slack || return nothing
+    lo = hi = (lo + hi) / 2
+  end
+  return (; p = (q + u * lo, q + u * hi), lam = (λ0 + lo, λ0 + hi))
 end
