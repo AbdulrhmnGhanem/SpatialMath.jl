@@ -434,3 +434,41 @@ Rotate the point `p`, or each column of a matrix of points, by the unit quaterni
 Base.:*(q::UnitQuaternion, p::Union{AbstractVector{<:Real},NTuple{3,Real}}) =
   Quaternions.qvmul(vec(q), p)
 Base.:*(q::UnitQuaternion, p::AbstractMatrix{<:Real}) = SO3(q) * p
+
+"""
+    rpy(q::UnitQuaternion; unit = :rad, order = :zyx)
+
+Roll-pitch-yaw angles `[roll, pitch, yaw]`. At gimbal lock roll is zero.
+"""
+rpy(q::UnitQuaternion; unit::Symbol = :rad, order::Symbol = :zyx) =
+  Transforms3D.tr2rpy(rotation(q); unit, order)
+
+"""
+    euler(q::UnitQuaternion; unit = :rad, flip = false)
+
+ZYZ Euler angles `[φ, θ, ψ]`, with `θ ≥ 0`, or `θ ≤ 0` if `flip` is set.
+"""
+euler(q::UnitQuaternion; unit::Symbol = :rad, flip::Bool = false) =
+  Transforms3D.tr2eul(rotation(q); unit, flip)
+
+"""
+    angvec(q::UnitQuaternion; unit = :rad) -> (θ, v)
+
+Rotation angle `θ` in [0, π] and unit vector `v` along the axis, which is zero if `θ` is.
+"""
+function angvec(q::UnitQuaternion; unit::Symbol = :rad)
+  p = Quaternions.qpositive(vec(q))
+  v = p[SA[2, 3, 4]]
+  n = norm(v)
+  θ = Transforms3D._fromrad(2 * atan(n, p[1]), unit)
+  return θ, iszero(n) ? zero(v) : v / n
+end
+
+"""
+    eulervec(q::UnitQuaternion)
+
+Rotation axis times the rotation angle, which is in [0, π].
+Inverse of [`from_eulervec`](@ref).
+"""
+eulervec(q::UnitQuaternion) =
+  2 * _logvec(UnitQuaternion(Quaternions.qpositive(vec(q)), unchecked))

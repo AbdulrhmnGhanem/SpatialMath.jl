@@ -423,3 +423,56 @@ end
   @test_throws DimensionMismatch q * [1, 2]
   @test_throws DimensionMismatch q * [1 2; 3 4]
 end
+
+@testset "unit quaternions to rpy and Euler angles" begin
+  q = Rx(UnitQuaternion, π / 2) * from_rpy(UnitQuaternion, 0.2, 0.3, 0.4)
+  # from spatialmath-python
+  @test rpy(q) ≈ [1.646496530781291, -0.38119025263766354, 0.3240118072840386]
+  @test euler(q) ≈ [-1.2185756753250339, 1.64105365220508, 1.9529779918821688]
+  for order in (:zyx, :xyz, :yxz)
+    @test rpy(from_rpy(UnitQuaternion, 0.1, 0.2, 0.3; order); order) ≈ [0.1, 0.2, 0.3]
+  end
+  @test rpy(from_rpy(UnitQuaternion, 10, 20, 30; unit = :deg); unit = :deg) ≈ [10, 20, 30]
+  @test euler(from_euler(UnitQuaternion, 10, 20, 30; unit = :deg); unit = :deg) ≈
+        [10, 20, 30]
+end
+
+@testset "flipped Euler angles of unit quaternions" begin
+  q = from_euler(UnitQuaternion, 0.1, 0.2, 0.3)
+  @test euler(q; flip = true)[2] ≈ -0.2
+  @test from_euler(UnitQuaternion, euler(q; flip = true)) ≈ q
+end
+
+@testset "gimbal lock of unit quaternions" begin
+  for s in (-1, 1)
+    q = from_rpy(UnitQuaternion, 0.3, s * π / 2, 0.5)
+    @test rpy(q)[2] ≈ s * π / 2 atol = 1e-7
+    @test from_rpy(UnitQuaternion, rpy(q)) ≈ q
+  end
+  @test rpy(Ry(UnitQuaternion, 90; unit = :deg))[1] == 0
+end
+
+@testset "unit quaternions to angle and vector" begin
+  v = normalize(SA[1, 2, 3])
+  θ, w = angvec(Rx(UnitQuaternion, π / 2) * from_rpy(UnitQuaternion, 0.2, 0.3, 0.4))
+  # from spatialmath-python
+  @test θ ≈ 1.7619953578079863
+  @test w ≈ [0.9482078762730992, -0.01420569722242282, 0.3173326669917292]
+  for θ in (1e-12, 1e-7, 0.2, 3, π - 1e-9)
+    q = from_angvec(UnitQuaternion, θ, v)
+    for p in (q, -q)
+      @test angvec(p)[1] ≈ θ rtol = 1e-14
+      @test angvec(p)[2] ≈ v rtol = 1e-14
+      @test eulervec(p) ≈ θ * v rtol = 1e-14
+    end
+    @test angvec(inv(q))[1] ≈ θ rtol = 1e-14
+    @test angvec(inv(q))[2] ≈ -v rtol = 1e-14
+    @test from_eulervec(UnitQuaternion, eulervec(q)) ≈ q
+  end
+  # more than half a turn is less than half a turn the other way
+  @test eulervec(Rx(UnitQuaternion, 1.5π)) ≈ [-π / 2, 0, 0]
+  @test angvec(Rx(UnitQuaternion, 30; unit = :deg); unit = :deg)[1] ≈ 30
+  @test angvec(Rx(UnitQuaternion, π))[1] ≈ π
+  @test angvec(one(UnitQuaternion)) == (0, [0, 0, 0])
+  @test eulervec(one(UnitQuaternion)) == eulervec(-one(UnitQuaternion)) == [0, 0, 0]
+end
