@@ -3,7 +3,7 @@
 
 export circle, arc, box, ellipse
 export sphere, ellipsoid, cylinder, cone, cuboid, CUBOID_EDGES, CUBOID_FACES
-export frame_axes, pose_sequence
+export frame_axes, pose_sequence, expand_dims
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -398,4 +398,19 @@ function _turn(axis::StaticVector{3}, θ)
   K = skew(axis)
   s, c = sincos(θ)
   return I + s * K + (1 - c) * K * K
+end
+
+"""
+    expand_dims(dims, nd = 2)
+
+Axis limits `[xmin, xmax, ymin, ymax]`, and `zmin, zmax` if `nd` is 3, from a short form: a
+number `d` for `±d` on every axis, a pair for the same limits on every axis, or all of them.
+"""
+function expand_dims(dims, nd::Integer = 2)
+  nd in (2, 3) || throw(ArgumentError("nd is 2 or 3, got $nd"))
+  length(dims) == 2nd && return collect(dims)
+  length(dims) == 2 && return repeat(collect(dims), nd)
+  length(dims) == 1 || throw(DimensionMismatch("expected 1, 2 or $(2nd) limits"))
+  d = abs(only(dims))
+  return repeat([-d, d], nd)
 end

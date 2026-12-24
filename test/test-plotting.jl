@@ -274,3 +274,19 @@ end
   @test_throws ArgumentError pose_sequence(a, SO3(rotx(1)))
   @test_throws ArgumentError pose_sequence(a; n = 1)
 end
+
+@testset "expand dims" begin
+  @test expand_dims(3) == [-3, 3, -3, 3]
+  @test expand_dims(-3) == [-3, 3, -3, 3]
+  @test expand_dims([3]) == [-3, 3, -3, 3]
+  @test expand_dims([1, 2]) == [1, 2, 1, 2]
+  @test expand_dims([2, 1]) == [2, 1, 2, 1]
+  @test expand_dims((1, 2, 3, 4)) == [1, 2, 3, 4]
+  @test expand_dims(0, 3) == zeros(6)
+  @test expand_dims(-3, 3) == [-3, 3, -3, 3, -3, 3]
+  @test expand_dims([1, 2], 3) == [1, 2, 1, 2, 1, 2]
+  @test expand_dims(1:6, 3) == 1:6
+  @test_throws DimensionMismatch expand_dims([1, 2, 3])
+  @test_throws DimensionMismatch expand_dims([1, 2, 3, 4], 3)
+  @test_throws ArgumentError expand_dims(3, 4)
+end
