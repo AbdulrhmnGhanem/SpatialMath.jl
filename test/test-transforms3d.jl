@@ -34,3 +34,14 @@ end
   end
   @test trotx(90; unit = :deg, t = (3, 4, 5)) == [1 0 0 3; 0 0 -1 4; 0 1 0 5; 0 0 0 1]
 end
+
+@testset "transl" begin
+  T = [1 0 0 1; 0 1 0 2; 0 0 1 3; 0 0 0 1]
+  @test transl(1, 2, 3) == transl([1, 2, 3]) == transl((1, 2, 3)) == T
+  @test transl(1, 2, 3) isa SMatrix{4,4,Float64}
+  @test transl(1, 2.5f0, 3) isa SMatrix{4,4,Float32}
+  @test transl(T) == [1, 2, 3]
+  @test transl(trotx(0.3; t = [1, 2, 3])) == [1, 2, 3]
+  @test_throws DimensionMismatch transl([1, 2])
+  @test_throws DimensionMismatch transl(ones(3, 3))
+end

@@ -87,6 +87,29 @@ Homogeneous transform with a rotation by `θ` about the z-axis and translation `
 """
 trotz(θ::Number; unit::Symbol = :rad, t = SA[0, 0, 0]) = rt2tr(rotz(θ; unit), t)
 
+export transl
+
+"""
+    transl(x, y, z)
+    transl(t)
+
+Homogeneous transform of a pure translation. Integers are converted to floating point.
+
+    transl(T)
+
+Translation vector of the 4×4 homogeneous transform `T`.
+"""
+transl(x::Number, y::Number, z::Number) = transl(SVector(promote(x, y, z)))
+function transl(t)
+  v = _floatvec(_svec(Val(3), t))
+  o, l = zero(eltype(v)), one(eltype(v))
+  return rt2tr(SA[l o o; o l o; o o l], v)
+end
+transl(T::AbstractMatrix) = last(tr2rt(_smat(Val(4), T)))
+
+_floatvec(v::SVector{N,<:Integer}) where {N} = float.(v)
+_floatvec(v::SVector) = v
+
 include("transforms3d_lie.jl")
 
 end # module
