@@ -245,3 +245,20 @@ end
   @test_throws DomainError interp(a, a, -0.1)
   @test interp(one(UnitDualQuaternion{Float32}), 0.5f0) isa UnitDualQuaternion{Float32}
 end
+
+@testset "type stability and allocations" begin
+  a = UnitDualQuaternion(TREF)
+  b, p, v = inv(a), SA[1.0, 2.0, 3.0], vec(DQ1)
+  ops = (
+    () -> UnitDualQuaternion(TREF), () -> DualQuaternion(v), () -> a * b, () -> a + b,
+    () -> inv(DQ1), () -> norm(DQ1), () -> normalize(DQ1), () -> matrix(a), () -> SE3(a),
+    () -> a * p, () -> interp(a, b, 0.3), () -> DQ1^3, () -> a == b,
+  )
+  for f in ops
+    @inferred f()
+    @test (f(); @allocated f()) == 0
+  end
+  big8 = DualQuaternion(big.(1:8))
+  @test inv(big8) isa DualQuaternion{BigFloat}
+  @test abs(sum(vec(big8 * inv(big8))) - 1) < 1e-70
+end
