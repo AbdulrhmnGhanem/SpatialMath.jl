@@ -326,3 +326,32 @@ end
   @test sprint(qprint, SA[1, 2, 3, 4]) == s * "\n"
   @test sprint(io -> qprint(io, [1, 2, 3, 4]; fmt = "%.1f")) == "1.0 < 2.0, 3.0, 4.0 >\n"
 end
+
+function _qtest_allocs(rng, p, q, v, R)
+  return @allocated begin
+    qslerp(qqmul(p, qconj(q)), qunit(q), 0.3; shortest = true)
+    qpow(p, 3)
+    qdot(p, qvmul(q, v))
+    vvmul(v / 2, v / 2)
+    qangle(p, r2q(R; shortest = true))
+    q2r(p; order = :xyzs)
+    qrand(rng)
+    qrand(rng; theta_range = (0.1, 0.2))
+  end
+end
+
+@testset "Type stability and allocations" begin
+  v, R = SA[0.3, -0.2, 0.5], q2r(_QTEST_C)
+  args = (SpatialMath.Random.Xoshiro(1), _QTEST_A, _QTEST_C, v, R)
+  _qtest_allocs(args...)
+  @test _qtest_allocs(args...) == 0
+  @test (@inferred r2q(R)) isa SVector{4,Float64}
+  @test (@inferred qslerp(_QTEST_A, _QTEST_C, 0.3)) isa SVector{4,Float64}
+  @test (@inferred qslerp(SA[1, 0, 0, 0], SA[0, 1, 0, 0], 0)) isa SVector{4,Float64}
+  @test (@inferred q2v(_QTEST_A)) isa SVector{3,Float64}
+  @test (@inferred qrand(args[1])) isa SVector{4,Float64}
+
+  qb = r2q(q2r(qunit(SA[big(1), 2, 3, 4])))
+  @test eltype(qb) == BigFloat
+  @test norm(qb - SA[big(1), 2, 3, 4] / sqrt(big(30))) < 1e-70
+end
