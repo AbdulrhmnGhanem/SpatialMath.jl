@@ -1,0 +1,51 @@
+using Test
+using LinearAlgebra
+using SpatialMath.Geometry2D
+
+@testset "Ellipse" begin
+  @testset "constructor" begin
+    E = [1 1; 1 3]
+    e = Ellipse(E)
+    @test e.E == E && e.centre == [0, 0]
+    @test theta(e) ≈ 1.1780972450961724
+    @test radii(e) ≈ [0.541196100146197, 1.3065629648763764]
+    @test area(e) ≈ 2.221441469079183
+    @test Ellipse(E; centre = [3, 4]).centre == [3, 4]
+
+    e = Ellipse((1, 2))
+    @test e.E ≈ [1 0; 0 0.25]
+    @test radii(e) ≈ [1, 2]
+    @test theta(e) == 0
+
+    e = Ellipse((1, 2); theta = π / 2)
+    @test e.E ≈ [0.25 0; 0 1]
+    @test theta(e) ≈ π / 2
+    @test Ellipse([1, 2]; theta = 90, unit = :deg) ≈ e
+    @test theta(e; unit = :deg) ≈ 90
+
+    e = Ellipse((1, 2); theta = 0.3, centre = (3, 4))
+    @test e.E ≈ [
+      0.9345008555911293 0.21174092752313822
+      0.21174092752313822 0.3154991444088706
+    ]
+    @test startswith(repr(e), "Ellipse(radii=(")
+  end
+
+  @testset "invalid" begin
+    @test_throws DimensionMismatch Ellipse(zeros(3, 3))
+    @test_throws DimensionMismatch Ellipse((1, 2, 3))
+    @test_throws DomainError Ellipse([1 1; 0 3])
+    @test_throws DomainError Ellipse([1 2; 2 1])
+    @test_throws DomainError Ellipse([-1 0; 0 -1])
+    @test_throws DomainError Ellipse((1, 0))
+    @test_throws ArgumentError Ellipse((1, 2); unit = :grad)
+  end
+
+  @testset "radii and theta rebuild the ellipse" begin
+    for r in ((1, 2), (2, 1), (2, 2), (0.01, 10)), θ in (-π / 2, -1, 0, 0.3, 1.5, 3, 6)
+      e = Ellipse(r; theta = θ, centre = (-1, 2))
+      @test Ellipse(radii(e); theta = theta(e), centre = e.centre) ≈ e rtol = 1e-6
+      @test area(e) ≈ π * r[1] * r[2] rtol = 1e-6
+    end
+  end
+end

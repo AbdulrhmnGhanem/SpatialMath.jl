@@ -1,12 +1,12 @@
 """
-Planar geometry: lines, line segments and polygons.
+Planar geometry: lines, line segments, polygons and ellipses.
 
 Points are vectors or tuples; a set of points is a 2×N matrix with one point per column.
 """
 module Geometry2D
 
-using LinearAlgebra: LinearAlgebra, cross, dot, norm
-using StaticArrays: SVector
+using LinearAlgebra: LinearAlgebra, cross, det, dot, norm
+using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND: homtrans
 
 import Base: contains
@@ -30,7 +30,10 @@ export Line2,
   moment,
   radius,
   vertices,
-  transform
+  transform,
+  Ellipse,
+  radii,
+  theta
 
 """
     Line2(a, b, c)
@@ -452,5 +455,74 @@ function transform(p::Polygon2, T::AbstractMatrix)
   size(T) == (3, 3) || throw(DimensionMismatch("expected a 3×3 matrix, got $(size(T))"))
   return Polygon2(homtrans(T, p.vertices))
 end
+
+"""
+    Ellipse(E; centre = (0, 0))
+    Ellipse(radii; theta = 0, centre = (0, 0), unit = :rad)
+
+Ellipse `(x - centre)' * E * (x - centre) = 1`, from the symmetric positive definite 2×2
+matrix `E`, or from two radii with the axis of the first at angle `theta` to the x-axis. The
+fields are `E` and `centre`.
+"""
+struct Ellipse{T<:Real}
+  E::SMatrix{2,2,T,4}
+  centre::SVector{2,T}
+  function Ellipse{T}(E, centre) where {T<:Real}
+    det(E) > 0 && E[1, 1] > 0 ||
+      throw(DomainError(E, "the matrix of an ellipse must be positive definite"))
+    return new{T}(E, centre)
+  end
+end
+
+function Ellipse(E::AbstractMatrix{<:Real}; centre = (0, 0))
+  size(E) == (2, 2) || throw(DimensionMismatch("expected a 2×2 matrix, got $(size(E))"))
+  isapprox(E, transpose(E)) || throw(DomainError(E, "matrix must be symmetric"))
+  length(centre) == 2 || throw(DimensionMismatch("centre must have 2 elements"))
+  c = (E[1, 2] + E[2, 1]) / 2
+  T = float(promote_type(eltype(E), typeof(centre[1]), typeof(centre[2])))
+  return Ellipse{T}(SMatrix{2,2,T}(E[1, 1], c, c, E[2, 2]), SVector{2,T}(centre...))
+end
+
+function Ellipse(radii; theta::Real = 0, centre = (0, 0), unit::Symbol = :rad)
+  length(radii) == 2 || throw(DimensionMismatch("an ellipse has 2 radii"))
+  all(>(0), radii) || throw(DomainError(radii, "radii must be positive"))
+  unit in (:rad, :deg) || throw(ArgumentError("unit must be :rad or :deg, got :$unit"))
+  s, c = unit === :deg ? sincosd(theta) : sincos(theta)
+  p, q = inv(radii[1])^2, inv(radii[2])^2
+  xy = (p - q) * s * c
+  return Ellipse(SA[p*c^2+q*s^2 xy; xy p*s^2+q*c^2]; centre)
+end
+
+Base.show(io::IO, e::Ellipse) = print(
+  io,
+  "Ellipse(radii=$(Tuple(radii(e))), centre=$(Tuple(e.centre)), theta=$(theta(e)))",
+)
+Base.isapprox(a::Ellipse, b::Ellipse; rtol::Real = sqrt(eps(Float64))) =
+  isapprox(a.E, b.E; rtol) &&
+  norm(a.centre - b.centre) ≤ rtol * max(norm(a.centre), norm(b.centre), radii(a)[2])
+
+"""
+    radii(e)
+
+Radii of the ellipse, the smaller first. The axis of the first is at angle [`theta`](@ref).
+"""
+function radii(e::Ellipse)
+  a, b, c = e.E[1, 1], e.E[2, 2], e.E[1, 2]
+  λ = (a + b) / 2 + hypot((a - b) / 2, c)
+  return SVector(sqrt(inv(λ)), sqrt(λ / det(e.E)))
+end
+
+"""
+    theta(e; unit = :rad)
+
+Angle from the x-axis to the axis of the smaller radius, in the interval [-π/2, π/2].
+"""
+function theta(e::Ellipse; unit::Symbol = :rad)
+  unit in (:rad, :deg) || throw(ArgumentError("unit must be :rad or :deg, got :$unit"))
+  θ = atan(2 * e.E[1, 2], e.E[1, 1] - e.E[2, 2]) / 2
+  return unit === :deg ? rad2deg(θ) : θ
+end
+
+area(e::Ellipse) = π / sqrt(det(e.E))
 
 end  # module
