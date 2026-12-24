@@ -289,3 +289,24 @@ end
     @test ad(A) * vec(B) ≈ vec(P(M * N - N * M))
   end
 end
+
+@testset "type stability and allocations" begin
+  # called through a function, so that global variables don't count
+  allocs(f, args...) = (f(args...); @allocated f(args...))
+  for S in (Twist2([1, 2, 0.5]), Twist3([1, 2, 3], [0.4, -0.5, 0.6]))
+    P, X = typeof(S), @inferred exp(S)
+    for f in (vec, matrix, linear, angular, inv, theta, pole, normalize, isrevolute, Ad, ad)
+      @inferred f(S)
+      @test allocs(f, S) == 0
+    end
+    @test (@inferred P(X)) isa P
+    @test (@inferred S * S) isa P
+    @test (@inferred S * X) isa typeof(X)
+    @test allocs(*, S, S) == 0
+    @test allocs(exp, S, 0.5) == 0
+  end
+  S = Twist3{BigFloat}([1, 2, 3], [0.4, -0.5, 0.6])
+  @test Twist3(exp(S)) isa Twist3{BigFloat}
+  @test Twist3(exp(S)) ≈ S rtol = big"1e-60"
+  @test exp(Twist3{Float32}(S)) isa SE3{Float32}
+end
