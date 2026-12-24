@@ -123,3 +123,14 @@ Base.isapprox(X::AbstractDualQuaternion, Y::AbstractDualQuaternion; kwargs...) =
 # Adding zero turns -0.0 into 0.0: they are equal, so they must have the same hash.
 Base.hash(X::AbstractDualQuaternion, h::UInt) =
   hash(vec(X) .+ zero(eltype(X)), hash(:DualQuaternion, h))
+
+function Base.show(io::IO, X::AbstractDualQuaternion)
+  print(io, nameof(typeof(X)), "(")
+  show(io, collect(vec(X)))
+  return print(io, ")")
+end
+function Base.show(io::IO, ::MIME"text/plain", X::AbstractDualQuaternion{<:AbstractFloat})
+  get(io, :compact, false) && return show(io, X)
+  r, d = _parts(X)
+  return print(io, typeof(X), ":\n", q2str(r), " + ε ", q2str(d))
+end

@@ -64,3 +64,11 @@ end
   @test negzero == one(DualQuaternion) && hash(negzero) == hash(one(DualQuaternion))
   @test length(Set([DQ1, DualQuaternion(1:8), DQ2])) == 2
 end
+
+@testset "show" begin
+  U = one(UnitDualQuaternion)
+  @test eval(Meta.parse(repr(DQ1))) === DQ1
+  @test eval(Meta.parse(repr(U))) === U
+  @test repr(MIME("text/plain"), DQ1) == "DualQuaternion{Float64}:\n" *
+        " 1.0000 <  2.0000,  3.0000,  4.0000 > + ε  5.0000 <  6.0000,  7.0000,  8.0000 >"
+end
