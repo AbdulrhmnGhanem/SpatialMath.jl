@@ -271,4 +271,13 @@ end
   @test last(jvp(t -> angvec2r(t[1], [0, 0, 2]), [0], [1])) == skew([0, 0, 1])
 end
 
+@testset "exp2r, exp2tr" begin
+  for a in (0, π / 4, -π / 4), (k, R) in enumerate((Rx, Ry, Rz))
+    w = [a * (i == k) for i in 1:3]
+    @test exp2r(w) ≈ R(a) atol = 1e-15
+    @test exp2tr(w) ≈ hom(R(a)) atol = 1e-15
+  end
+  @test_throws DimensionMismatch exp2r([1, 2])
+end
+
 end # module

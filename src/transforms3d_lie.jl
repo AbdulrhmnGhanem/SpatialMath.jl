@@ -276,3 +276,19 @@ end
 Homogeneous transform for a rotation of `θ` about the axis `v`, see [`angvec2r`](@ref).
 """
 angvec2tr(θ::Real, v; unit::Symbol = :rad) = r2t(angvec2r(θ, v; unit))
+
+export exp2r, exp2tr
+
+"""
+    exp2r(w)
+
+Rotation matrix from exponential coordinates: the rotation axis scaled by the angle.
+"""
+exp2r(w) = rodrigues(w)
+
+"""
+    exp2tr(w)
+
+Homogeneous transform from exponential coordinates of rotation, see [`exp2r`](@ref).
+"""
+exp2tr(w) = r2t(rodrigues(w))
