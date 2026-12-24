@@ -12,3 +12,12 @@ using StaticArrays
   @test matrix(SO3(2R; check = false)) == 2R
   @test isbitstype(SE3{Float64})
 end
+
+@testset "precision of the element type" begin
+  R = Float32[cos(0.3) -sin(0.3) 0; sin(0.3) cos(0.3) 0; 0 0 1]
+  @test SO3(R) isa SO3{Float32}
+  @test SO3(R * R * R * R) isa SO3{Float32}
+  @test_throws DomainError SO3(1.01f0 * R)
+  @test SO3(BigFloat[0 -1 0; 1 0 0; 0 0 1]) isa SO3{BigFloat}
+  @test_throws DomainError SO3([1 1e-6 0; 0 1 0; 0 0 1])
+end

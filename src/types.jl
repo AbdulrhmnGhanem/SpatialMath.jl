@@ -15,8 +15,8 @@ export rpy, euler, angvec, eulervec, delta, interp, Ad, ad, jacob, angdist, isva
 struct Unchecked end
 const unchecked = Unchecked()
 
-"Absolute tolerance used when constructors validate their input."
-const VALID_ATOL = 1e-8
+"Tolerance, in units of eps, used when constructors validate their input."
+_validtol(A) = max(1e-8, sqrt(TransformsND._eps(A))) / TransformsND._eps(A)
 
 _elt(::Type{T}) where {T<:Real} = T <: Integer ? float(T) : T
 # Symbolic and dual numbers cannot be validated by comparison, so only check plain numbers.
@@ -97,10 +97,10 @@ end
 Test whether the matrix `A` belongs to the group `P` (`SO2`, `SE2`, `SO3` or `SE3`).
 """
 isvalid_pose(::Type{<:Union{SO2,SO3}}, A::AbstractMatrix) =
-  isR(A; tol = VALID_ATOL / eps(Float64))
+  isR(A; tol = _validtol(A))
 function isvalid_pose(::Type{<:Union{SE2,SE3}}, A::AbstractMatrix)
   n = size(A, 1)
-  return isR(t2r(A); tol = VALID_ATOL / eps(Float64)) &&
+  return isR(t2r(A); tol = _validtol(A)) &&
          all(iszero, A[n, 1:(n-1)]) &&
          isone(A[n, n])
 end
