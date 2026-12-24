@@ -231,3 +231,15 @@ end
   @test X * J isa SpatialInertia{T}
   @test dot(X * F, X * V) isa T
 end
+
+@testset "transform by a twist" begin
+  S = Twist3([1, 2, 3, 0.4, -0.5, 0.6])
+  T = exp(S)
+  for V in SPATIAL_VECTORS
+    @test (@inferred S * V(S2)) isa V{Float64}
+    @test S * V(S2) == T * V(S2)
+  end
+  @test S * I1 == T * I1
+  @test vec(S * V1) ≈ Ad(S) * vec(V1)
+  @test vec(S * SpatialForce(S2)) ≈ inv(Ad(S))' * S2
+end
