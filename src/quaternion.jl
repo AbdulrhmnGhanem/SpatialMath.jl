@@ -132,3 +132,14 @@ Base.convert(::Type{Quaternion{T}}, q::UnitQuaternion) where {T<:Real} = Quatern
 Base.convert(::Type{Quaternion}, q::UnitQuaternion) = Quaternion(q)
 Base.promote_rule(::Type{Quaternion{T}}, ::Type{UnitQuaternion{S}}) where {T,S} =
   Quaternion{promote_type(T, S)}
+
+# Linear operations. Except for the sign, they don't keep unit length.
+Base.:+(p::AbstractQuaternion, q::AbstractQuaternion) =
+  Quaternion(vec(p) + vec(q), unchecked)
+Base.:-(p::AbstractQuaternion, q::AbstractQuaternion) =
+  Quaternion(vec(p) - vec(q), unchecked)
+Base.:-(q::Quaternion) = Quaternion(-vec(q), unchecked)
+Base.:-(q::UnitQuaternion) = UnitQuaternion(-vec(q), unchecked)
+Base.:*(q::AbstractQuaternion, a::Real) = Quaternion(vec(q) * a, unchecked)
+Base.:*(a::Real, q::AbstractQuaternion) = Quaternion(a * vec(q), unchecked)
+Base.:/(q::AbstractQuaternion, a::Real) = Quaternion(vec(q) / a, unchecked)

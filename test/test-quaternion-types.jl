@@ -109,3 +109,21 @@ end
   @test Quaternion[u, q][1] === Quaternion(u)
   @test_throws MethodError convert(UnitQuaternion, q)
 end
+
+@testset "add and scale quaternions" begin
+  p, q = Quaternion(1, 2, 3, 4), Quaternion(2, 2, 4, 7)
+  u = UnitQuaternion(1, 0, 0, 0)
+  @test p + q == Quaternion(3, 4, 7, 11)
+  @test p - q == Quaternion(-1, 0, -1, -3)
+  @test -p == Quaternion(-1, -2, -3, -4)
+  @test 5 * p == p * 5 == Quaternion(5, 10, 15, 20)
+  @test p / 2 == Quaternion(0.5, 1, 1.5, 2)
+  @test sum([p, q, p]) == p + q + p
+  # only negation keeps a unit quaternion
+  @test -u isa UnitQuaternion
+  @test vec(-u) == [-1, 0, 0, 0]
+  @test u + u === Quaternion(2, 0, 0, 0)
+  @test u - u === Quaternion(0, 0, 0, 0)
+  @test u + p === p + u === Quaternion(2, 2, 3, 4)
+  @test 2 * u === u * 2 === u / 0.5 === Quaternion(2, 0, 0, 0)
+end
