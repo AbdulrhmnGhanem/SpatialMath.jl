@@ -26,3 +26,21 @@ using Test
   end
   @test eval(Meta.parse(repr(Line3([0, 1, 0], [1, 0, 0])))) isa Line3
 end
+
+@testset "points on a line" begin
+  # Reference values from spatialmath-python.
+  L = Line3([-7, 0.5, 2], [0.5, -1, 2])
+  @test uw(L) ≈ [0.2182178902359924, -0.4364357804719848, 0.8728715609439696]
+  @test pp(L) ≈ [0.5714285714285714, 2.857142857142857, 1.2857142857142858]
+  @test ppd(L) ≈ 3.1847852585154217
+  @test ppd(L) ≈ norm(pp(L))
+  @test point(L, 0) == pp(L)
+  @test point(L, 1.5) ≈ [0.89875540678256, 2.20248918643488, 2.59502162713024]
+  @test lam(L, [4, 5, 6]) ≈ 3.927922024247863
+  for λ in (-2, 0, 3)
+    @test lam(L, point(L, λ)) ≈ λ atol = 1e-14
+    @test cross(L.w, point(L, λ)) ≈ L.v
+  end
+  @test length(point.(L, [1, 2, 3])) == 3
+  @test_throws DimensionMismatch lam(L, [1, 2])
+end

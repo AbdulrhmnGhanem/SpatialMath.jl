@@ -4,6 +4,7 @@
 # the line. Many texts use p × w instead, which is the negative.
 
 export Line3
+export uw, pp, ppd, point, lam
 
 """
     Line3(v, w; check = true)
@@ -68,3 +69,40 @@ Plücker coordinates `[v; w]`, moment first.
 Base.vec(L::Line3) = vcat(L.v, L.w)
 
 Base.show(io::IO, L::Line3) = print(io, "Line3(", L.v, ", ", L.w, ")")
+
+"""
+    uw(L::Line3)
+
+Unit vector along the line.
+"""
+uw(L::Line3) = L.w / _length(L.w)
+
+"""
+    pp(L::Line3)
+
+Principal point: the point of the line closest to the origin.
+"""
+pp(L::Line3) = cross(L.v, L.w) / dot(L.w, L.w)
+
+"""
+    ppd(L::Line3)
+
+Distance of the principal point, and so of the line, from the origin.
+"""
+ppd(L::Line3) = sqrt(dot(L.v, L.v) / dot(L.w, L.w))
+
+"""
+    point(L::Line3, λ)
+
+Point on the line at the signed distance `λ` from the principal point, along the direction
+of the line. Broadcast for several: `point.(L, λs)`. The inverse is [`lam`](@ref).
+"""
+point(L::Line3, λ::Real) = pp(L) + uw(L) * λ
+
+"""
+    lam(L::Line3, p)
+
+Signed distance along the line from the principal point to the point `p`, or to its
+projection if `p` is not on the line. The inverse of [`point`](@ref).
+"""
+lam(L::Line3, p) = dot(TransformsND._svec(Val(3), p) - pp(L), uw(L))
