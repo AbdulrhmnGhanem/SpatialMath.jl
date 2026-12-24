@@ -96,6 +96,117 @@ end
   @test_throws ArgumentError derivative(BSplineSE3(SPIRAL), 0.5; frame = :other)
 end
 
+@testset "InterpSplineSE3 passes through its poses" begin
+  times = range(0, 10, 8)
+  for normalize_time in (false, true)
+    s = InterpSplineSE3(times, SPIRAL; normalize_time)
+    @test s.timepoints ≈ (normalize_time ? times / 10 : times)
+    @test all(s.(s.timepoints) .≈ SPIRAL)
+  end
+  s = InterpSplineSE3(TIMES .- 7, TUMBLE; normalize_time = true)
+  @test s.timepoints ≈ TIMES / 4
+  @test all(s.(s.timepoints) .≈ TUMBLE)
+  # any strictly increasing times will do
+  s = InterpSplineSE3(range(0, 1e-12, 8), SPIRAL)
+  @test all(isapprox.(s.(s.timepoints), SPIRAL; atol = 1e-9))
+  s = InterpSplineSE3(TIMES .- 10, TUMBLE)
+  @test s(-8.5) ≈ TUMBLE[3]
+end
+
+#! format: off
+@testset "InterpSplineSE3 position" begin
+  golden = [
+    :not_a_knot => ([0.1293714285714282, 1.876647619047619, 0.8329142857142859], [3.264, -0.08000000000000025, -0.792], [3.5839999999999996, 1.6966666666666672, 2.6080000000000005]),
+    :natural => ([0.28584615384615386, 1.2625384615384616, 0.27999999999999997], [3.3401709401709403, -0.22793162393162397, -0.7884444444444441], [3.42425, 1.9210625000000008, 2.4455]),
+    :clamped => ([0.1807058823529412, 0.7091764705882353, 0.14211764705882357], [3.4198867102396515, -0.514806100217865, -0.9175250544662308], [3.1826470588235294, 2.5326617647058827, 2.751441176470588]),
+    (1 => [1, 2, 3], 2 => [-1, 0, 1]) => ([0.34059130434782603, 1.0390260869565218, 0.6322086956521741], [3.327695974235105, -0.252361996779388, -0.731488566827697], [3.4726565217391303, 1.9243304347826093, 2.3911434782608696]),
+  ]
+  for (bc_type, x) in golden
+    s = InterpSplineSE3(TIMES, TUMBLE; bc_type)
+    @test collect(translation.(s.((0.4, 2.2, 3.7)))) ≈ collect(x)
+  end
+
+  closed = [TUMBLE[1:4]; TUMBLE[1]]
+  s = InterpSplineSE3(TIMES, closed; bc_type = :periodic)
+  @test translation(s(0.4)) ≈ [-0.1530847457627118, 1.009627118644068, 0.08311864406779665]
+  @test translation(s(2.2)) ≈ [3.8143578154425613, 0.1886854990583804, -0.38916760828625196]
+  @test translation(s(3.7)) ≈ [1.0096949152542363, -0.2885423728813559, 0.29762711864406743]
+  s = InterpSplineSE3(TIMES[1:4], closed[[1, 2, 3, 1]]; bc_type = :periodic)
+  @test derivative(s, 0; frame = :world).S[1:3] ≈ derivative(s, 3; frame = :world).S[1:3]
+  s = InterpSplineSE3(TIMES[1:3], TUMBLE[[1, 2, 1]]; bc_type = :periodic)
+  @test translation(s(0.4)) ≈ [0.304, 0.608, 0]
+  s = InterpSplineSE3(TIMES[1:2], TUMBLE[[2, 2]]; bc_type = :periodic)
+  @test s(0.4) ≈ TUMBLE[2]
+
+  # few poses
+  for (n, bc_type, x) in (
+    (2, :not_a_knot, [0.4, 0.8, 0]), (2, :natural, [0.4, 0.8, 0]), (2, :clamped, [0.352, 0.704, 0]),
+    (3, :not_a_knot, [0.24, 1.44, 0.32]), (3, :natural, [0.288, 1.248, 0.224]), (3, :clamped, [0.112, 0.8, 0.192]),
+  )
+    @test translation(InterpSplineSE3(TIMES[1:n], TUMBLE[1:n]; bc_type)(0.4)) ≈ x
+  end
+end
+
+@testset "InterpSplineSE3 rotation" begin
+  s = InterpSplineSE3(TIMES, TUMBLE)
+  # rotation matrix and angular velocity in the body frame
+  golden = [
+    0.4 => ([0.8738860699321124, 0.3632985241942703, 0.32301287760222885, -0.42637390619929677, 0.8919719799314564, 0.15030395580127243, -0.23351323065505414, -0.26907279560636155, 0.9343828989090162], [0.5448263496589021, -0.9041986881339394, 1.058394974206483]),
+    2.2 => ([-0.8212455352501054, 0.5265718342924526, 0.219722265966948, 0.3550600825484822, 0.170191793932309, 0.9192209152639901, 0.4466409168587596, 0.8329206784610312, -0.3267338898546986], [-0.13648818382580294, 0.40777290837882946, 1.0473538111228795]),
+    3.7 => ([-0.787776419751915, -0.5717949149896095, 0.22903905272874342, 0.5371596339848126, -0.8197076800160121, -0.19884377521076585, 0.30144293008819617, -0.033613903593491715, 0.9528915286563578], [-0.9444716558422522, 1.3889947654940975, 0.5465830937162868]),
+    4.2 => ([-0.7525217564876286, -0.4968294312173176, -0.43228638920170837, 0.651670203021739, -0.46701322682976454, -0.5976826854273566, 0.09506288711363517, -0.731477383274649, 0.6752065500654542], [-1.0536833160435186, 1.0790960575292434, 0.43761314142155905]),
+  ]
+  for (t, (R, ω)) in golden
+    @test vec(rotation(s(t))) ≈ R
+    @test derivative(s, t).S[4:6] ≈ ω
+  end
+  two, three = (InterpSplineSE3(TIMES[1:n], TUMBLE[1:n]) for n in 2:3)
+  @test vec(rotation(two(0.4))) ≈ [0.9115605037789115, 0.39267542292450247, 0.12191579135370556, -0.4086997420935036, 0.8977724282166796, 0.16422298239476316, -0.04496630697578755, -0.19952613704723046, 0.9788602310197146]
+  @test vec(rotation(three(0.4))) ≈ [0.8751952176998131, 0.36605279617196523, 0.3162889206565138, -0.4257593535745366, 0.8932541267592891, 0.14431229286271047, -0.22970046530028962, -0.2609643949702443, 0.9376221418026799]
+end
+#! format: on
+
+@testset "InterpSplineSE3 properties" begin
+  # cubics are reproduced exactly by a not-a-knot spline
+  p(t) = SA[t^3-2t, 1-t^2, t^3+t^2]
+  s = InterpSplineSE3(TIMES, spline_pose.(p.(TIMES)))
+  @test translation(s(2.3)) ≈ p(2.3)
+  @test derivative(s, 2.3).S ≈ [3 * 2.3^2 - 2, -2 * 2.3, 3 * 2.3^2 + 2 * 2.3, 0, 0, 0]
+  # so is rotation at a constant rate, through more than one turn
+  s = InterpSplineSE3(0:4, [SE3(trotx(2t)) for t in 0:4])
+  @test rotation(s(3.3)) ≈ rotx(6.6)
+  @test derivative(s, 3.3).S ≈ [0, 0, 0, 2, 0, 0]
+  # half turns between poses
+  s = InterpSplineSE3(0:3, [SE3(trotz(π * t)) for t in 0:3])
+  @test all(s.(0:3) .≈ [SE3(trotz(π * t)) for t in 0:3])
+
+  # boundary conditions, and moving the world frame moves the trajectory
+  s = InterpSplineSE3(TIMES, TUMBLE; bc_type = (:clamped, 1 => (1, 2, 3)))
+  @test norm(derivative(s, 0).S[1:3]) < 1e-12
+  @test derivative(s, 4; frame = :world).S[1:3] ≈ [1, 2, 3]
+  X = TUMBLE[3]
+  @test InterpSplineSE3(TIMES, [X * Y for Y in TUMBLE])(2.2) ≈
+        X * InterpSplineSE3(TIMES, TUMBLE)(2.2)
+
+  # velocity and acceleration are continuous at the inner poses
+  s = InterpSplineSE3(TIMES, TUMBLE)
+  acceleration(t, h) =
+    (-3 * derivative(s, t).S + 4 * derivative(s, t + h).S - derivative(s, t + 2h).S) / 2h
+  for t in TIMES[2:4]
+    @test derivative(s, prevfloat(t)).S ≈ derivative(s, t).S
+    @test acceleration(prevfloat(t), -1e-4) ≈ acceleration(t, 1e-4) atol = 1e-5
+  end
+end
+
+@testset "InterpSplineSE3 derivative" begin
+  check_derivative(InterpSplineSE3(TIMES, TUMBLE), (0.2, 1.2, 2.5, 3.9, 4.1))
+  check_derivative(InterpSplineSE3(0:7, SPIRAL; bc_type = :natural), (0.2, 3.5, 6.7))
+  # normalising time by a range of 4 makes everything 4 times faster
+  s = InterpSplineSE3(TIMES, TUMBLE)
+  n = InterpSplineSE3(TIMES, TUMBLE; normalize_time = true)
+  @test derivative(n, 0.6).S ≈ 4 * derivative(s, 2.4).S
+end
+
 @testset "InterpSplineSE3 invalid input" begin
   @test_throws DimensionMismatch InterpSplineSE3(1:3, TUMBLE)
   @test_throws ArgumentError InterpSplineSE3([0], TUMBLE[1:1])

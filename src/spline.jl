@@ -375,3 +375,11 @@ function _pose(s::InterpSplineSE3, i, τ)
   R = rotation(s.control_poses[i]) * rodrigues(evalpoly(τ, s.rotvec[i]))
   return SE3(rt2tr(R, evalpoly(τ, s.position[i])), unchecked)
 end
+
+function _pose_velocity(s::InterpSplineSE3, t)
+  i, τ = _segment(s, t)
+  X = _pose(s, i, τ)
+  v = rotation(X)' * _polyrate(s.position[i], τ)
+  ω = _rate2body(evalpoly(τ, s.rotvec[i])) * _polyrate(s.rotvec[i], τ)
+  return X, vcat(v, ω)
+end
