@@ -192,4 +192,44 @@ function qvmul(q, v)
   ]
 end
 
+export q2v, v2q, vvmul
+
+"""
+    q2v(q)
+
+Unique 3-vector representing the unit quaternion `q`: the vector part of `q` or `-q`,
+whichever has a non-negative scalar part. Inverse of [`v2q`](@ref).
+"""
+function q2v(q)
+  _, x, y, z = qpositive(q)
+  return SA[x, y, z]
+end
+
+"""
+    v2q(v)
+
+Unit quaternion with vector part `v` and a non-negative scalar part.
+Throws a `DomainError` if `v` is longer than 1.
+"""
+function v2q(v)
+  x, y, z = _svec(Val(3), v)
+  return SA[_scalarpart(x, y, z), x, y, z]
+end
+
+# Rounding can push the squared norm of a unit vector part just above 1.
+function _scalarpart(x, y, z)
+  c = 1 - (x^2 + y^2 + z^2)
+  c < 0 && -c < _atol(typeof(c), 20) && return sqrt(zero(c))
+  return sqrt(c)
+end
+
+"""
+    vvmul(v1, v2)
+
+Product of two unit quaternions given only by their vector parts, see [`q2v`](@ref).
+The result is again the vector part for a non-negative scalar part, so
+`v2q(vvmul(v1, v2))` is always the same rotation as `qqmul(v2q(v1), v2q(v2))`.
+"""
+vvmul(v1, v2) = q2v(qqmul(v2q(v1), v2q(v2)))
+
 end # module

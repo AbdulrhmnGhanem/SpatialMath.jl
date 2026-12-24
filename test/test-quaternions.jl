@@ -95,3 +95,20 @@ end
   v = SA[0.3, -0.2, 0.5]
   @test qpure(qvmul(_QTEST_A, v)) ≈ qqmul(qqmul(_QTEST_A, qpure(v)), qconj(_QTEST_A))
 end
+
+@testset "Vector part representation" begin
+  @test q2v([1, 0, 1, 0] / √2) ≈ SA[0, 1, 0] / √2
+  @test q2v([-1, 0, 1, 0] / √2) ≈ SA[0, -1, 0] / √2
+  @test v2q([0.1, 0.2, 0.3]) ≈ SA[0.9273618495495703, 0.1, 0.2, 0.3]
+  @test v2q(q2v(_QTEST_C)) ≈ _QTEST_C
+  @test v2q([1, 0, 0]) == SA[0, 1, 0, 0]
+  @test v2q([1 + eps(), 0, 0])[1] == 0
+  @test_throws DomainError v2q([1, 1, 0])
+
+  @test vvmul(q2v(_QTEST_A), q2v(_QTEST_C)) ≈
+        SA[-0.05063696835418363, 0.033757978902789254, 0.9958603776322721]
+  # The product has a negative scalar part here, so the sign must flip.
+  a, b = SA[0.9, 0, 0], SA[0.8, 0, 0]
+  @test qqmul(v2q(a), v2q(b))[1] < 0
+  @test qisequal(v2q(vvmul(a, b)), qqmul(v2q(a), v2q(b)); unitq = true)
+end
