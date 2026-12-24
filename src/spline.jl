@@ -85,3 +85,53 @@ function _deboor(c::F, u, i, k, r, t) where {F}
   α = (t - u[i]) / (u[i+k+1-r] - u[i])
   return (1 - α) * _deboor(c, u, i - 1, k, r - 1, t) + α * _deboor(c, u, i, k, r - 1, t)
 end
+
+export derivative
+
+"""
+    derivative(s, t; frame = :body)
+
+Velocity of the trajectory `s` at time `t`, as a `Twist3` holding `[v; ω]`.
+
+- `:body`: the body twist `ξ`, the vector form of `inv(X) * dX/dt`, with both parts
+  expressed in the moving frame. To first order `s(t + h) ≈ s(t) * exp(h * ξ)`.
+- `:world`: the time derivative of the position, and the angular velocity, both along the
+  axes of the world frame. This is `tr2jac(X) * ξ`, not the spatial twist `Ad(X) * ξ`.
+
+This differs from spatialmath-python, which combines `v` of `:world` with `ω` of `:body`.
+"""
+function derivative(s::SplineSE3, t::Real; frame::Symbol = :body)
+  X, ξ = _pose_velocity(s, t)
+  frame === :body && return Twist3{eltype(ξ)}(ξ, unchecked)
+  frame === :world && return Twist3{eltype(ξ)}(tr2jac(X.A) * ξ, unchecked)
+  throw(ArgumentError("frame must be :body or :world, got $(repr(frame))"))
+end
+
+function _pose_velocity(s::BSplineSE3, t)
+  ξ = _twist(s, t)
+  return SE3(trexp(ξ), unchecked), _bodytwist(ξ, _twistrate(s, t))
+end
+
+"Derivative of the twist coordinates: a B-spline of one degree less on the same knots."
+function _twistrate(s::BSplineSE3, t)
+  c, u, k = s.twists, s.knots, s.degree
+  k == 0 && return zero(_twist(s, t))
+  return _deboor(i -> k * (c[i] - c[i-1]) / (u[i+k] - u[i]), u, _span(s, t), k - 1, k - 1, t)
+end
+
+"""
+Body twist of `exp(ξ)` when `ξ` changes at the rate `ξd`: the right Jacobian of SE(3) times
+`ξd`, summed as the series `Σ (-ad(ξ))ⁿ ξd / (n + 1)!`, which converges for all `ξ`.
+"""
+function _bodytwist(ξ::SVector{6}, ξd::SVector{6})
+  ρ, φ = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
+  term = total = ξd
+  ε = eps(eltype(total)) / (1 + norm(ξ))
+  for n in 1:1000
+    v, w = term[SA[1, 2, 3]], term[SA[4, 5, 6]]
+    term = -vcat(cross(φ, v) + cross(ρ, w), cross(φ, w)) / (n + 1)
+    total += term
+    norm(term) ≤ ε * norm(total) && break
+  end
+  return total
+end

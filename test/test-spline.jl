@@ -86,3 +86,12 @@ end
   @test_throws ArgumentError BSplineSE3(TUMBLE; knots = 9:-1:1)
   @test_throws ArgumentError BSplineSE3(TUMBLE; knots = zeros(9))
 end
+
+@testset "BSplineSE3 derivative" begin
+  check_derivative(BSplineSE3(SPIRAL), (0.05, 0.4, 0.77, 0.95))
+  check_derivative(BSplineSE3(TUMBLE), (0.05, 0.4, 0.77, 0.95))
+  check_derivative(BSplineSE3(TUMBLE; degree = 1), (0.1, 0.4, 0.8))
+  # far from the origin
+  check_derivative(BSplineSE3([spline_pose([1e3, 0, 0]) * X for X in TUMBLE]), (0.4, 0.8))
+  @test_throws ArgumentError derivative(BSplineSE3(SPIRAL), 0.5; frame = :other)
+end
