@@ -461,3 +461,48 @@ Pose `X` moved by the small differential motion `d = [v; ω]`, which is in the f
 The result is normalised, and `X` isn't changed.
 """
 increment(X::SE3, d) = normalize(X * from_delta(SE3, d))
+
+using .Transforms3D: tr2adjoint, tr2jac
+
+export velxform
+
+"""
+    Ad(X)
+
+Adjoint matrix of an orientation or a pose `X`. For an `SE3` it is 6×6 and maps a twist
+`[v; ω]` from the frame B to A, where `X` is the pose of B relative to A. For an `SO3` it is
+the rotation matrix.
+"""
+Ad(X::Union{SO3,SE3}) = tr2adjoint(X.A)
+
+"""
+    ad(X)
+
+Logarithm of the adjoint matrix of an orientation or a pose, so that `exp(ad(X)) ≈ Ad(X)`.
+It is the adjoint `ad` of the twist of `X`.
+"""
+ad(X::SO3) = log(X)
+function ad(X::SE3)
+  ξ = trlog(X.A; twist = true, check = false)
+  V, W = skew(ξ[SA[1, 2, 3]]), skew(ξ[SA[4, 5, 6]])
+  return vcat(hcat(W, V), hcat(zero(W), W))
+end
+
+"""
+    jacob(X)
+
+6×6 matrix `[R 0; 0 R]` that maps a spatial velocity `[v; ω]` from the frame B to A, where
+the pose `X` is that of B relative to A. Only the directions of the axes change, not the
+point that `v` refers to. See [`velxform`](@ref).
+"""
+jacob(X::SE3) = tr2jac(X.A)
+
+"""
+    velxform(X; samebody = false)
+
+6×6 matrix that maps a spatial velocity `[v; ω]` from the frame B to A, where the pose `X`
+is that of B relative to A. If `samebody` is set both frames are attached to the same moving
+body, so the velocity of its origin differs, and the matrix is `Ad(X)`. Otherwise it is
+`jacob(X)`.
+"""
+velxform(X::SE3; samebody::Bool = false) = samebody ? Ad(X) : jacob(X)

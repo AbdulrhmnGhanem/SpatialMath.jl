@@ -345,3 +345,26 @@ end
   @test increment(T, zeros(6)) ≈ T
   @test_throws DimensionMismatch from_delta(SE3, [1, 2, 3])
 end
+
+@testset "adjoints and velocity" begin
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  U = SE3(-1, 0.5, 2) * from_rpy(SE3, RPY2...)
+  R, O = rotation(T), zeros(3, 3)
+  # golden values from spatialmath-python
+  @test Ad(T) ≈ [R [
+    -1.2662270944666691 -2.673588467533186 2.0612116949775072
+    3.007549421547659 -0.9231309369619869 -0.3201183377628126
+    -1.582957249542883 1.5066167804857198 -0.473658339817294
+  ]; O R]
+  @test Ad(T * U) ≈ Ad(T) * Ad(U)
+  @test Ad(inv(T)) ≈ inv(Ad(T))
+  @test Ad(SO3(T)) == R
+  @test exp(Matrix(ad(T))) ≈ Ad(T)
+  @test exp(Matrix(ad(SO3(T)))) ≈ R
+  @test jacob(T) == [R O; O R] == velxform(T)
+  @test velxform(T; samebody = true) == Ad(T)
+  # Ad(T) maps the twist of a motion between frames
+  S = [0.1, -0.2, 0.3, 0.4, 0.5, -0.6]
+  @test T * exp(SE3, S) * inv(T) ≈ exp(SE3, Ad(T) * S)
+  @test @inferred(Ad(T)) isa SMatrix{6,6}
+end
