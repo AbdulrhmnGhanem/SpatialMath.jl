@@ -420,3 +420,14 @@ from_rtvec(::Type{P}, rvec, tvec) where {P<:SE3} = _fromhom(P, rt2tr(rodrigues(r
 Rotation vector (Euler vector) and translation vector of a pose, as used by OpenCV.
 """
 rtvec(X::SE3) = (eulervec(X), translation(X))
+
+using .Transforms3D: trnorm
+
+"""
+    normalize(X)
+
+Remove the effect of accumulated rounding errors, so that the rotation of the orientation
+or pose `X` is orthogonal again. The direction of its z-axis is kept. For a normalised
+product or quotient, use `normalize(X * Y)` or `normalize(X / Y)`.
+"""
+LinearAlgebra.normalize(X::P) where {P<:Union{SO3,SE3}} = P(trnorm(X.A), unchecked)

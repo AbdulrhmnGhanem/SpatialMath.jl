@@ -311,3 +311,16 @@ end
   @test r ≈ [0, 1, 0]
   @test t == [2, 3, 4]
 end
+
+@testset "normalisation" begin
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  D = SE3(matrix(T) + 1e-5 * [1 2 3 0; -1 1 0 0; 2 1 -3 0; 0 0 0 0]; check = false)
+  @test !isR(rotation(D))
+  N = normalize(D)
+  @test isR(rotation(N))
+  @test N ≈ T atol = 1e-4
+  @test translation(N) == [1, 2, 3]
+  @test avec(N) ≈ normalize(avec(D))
+  @test isR(matrix(normalize(SO3(D))))
+  @test isR(rotation(normalize(D / T)))
+end
