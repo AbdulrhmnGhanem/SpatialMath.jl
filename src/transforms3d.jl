@@ -150,6 +150,37 @@ function _elementary((axis, x)::Pair{Symbol}, unit::Symbol)
   throw(ArgumentError("unknown elementary transform: $(repr(axis))"))
 end
 
+export ishom, isrot
+
+"""
+    ishom(T; check = false, tol = 20)
+
+Test whether `T` is a 4×4 matrix and, if `check` is set, a valid SE(3) matrix.
+"""
+function ishom(T; check::Bool = false, tol::Real = 20)
+  (T isa AbstractMatrix && size(T) == (4, 4)) || return false
+  check || return true
+  A = _smat(Val(4), T)
+  return isR(t2r(A); tol) && A[4, :] == SA[0, 0, 0, 1]
+end
+
+"""
+    isrot(R; check = false, tol = 20)
+
+Test whether `R` is a 3×3 matrix and, if `check` is set, a valid SO(3) matrix.
+"""
+function isrot(R; check::Bool = false, tol::Real = 20)
+  (R isa AbstractMatrix && size(R) == (3, 3)) || return false
+  return !check || isR(_smat(Val(3), R); tol)
+end
+
+"Rotation matrix of a 3×3 or 4×4 matrix, optionally validated."
+function _rotpart(T::AbstractMatrix; check::Bool, tol::Real)
+  R = size(T) == (4, 4) ? t2r(T) : _smat(Val(3), T)
+  check && !isrot(R; check, tol) && throw(DomainError(T, "not a valid SO(3) matrix"))
+  return R
+end
+
 include("transforms3d_lie.jl")
 
 end # module

@@ -74,3 +74,40 @@ end
   @test_throws ArgumentError trchain(:Rw => 1)
   @test_throws ArgumentError trchain(:Rx => 1; unit = :grad)
 end
+
+@testset "ishom and isrot" begin
+  # (matrix, isrot, ishom); none of them is a valid SO(3) or SE(3) matrix
+  cases = (
+    ([1 0; 0 1], false, false),
+    ([1 1; 0 1], false, false),
+    ([1 0 3; 0 1 4; 0 0 1], true, false),
+    ([1 1 3; 0 1 4; 0 0 1], true, false),
+    ([1 1 3; 0 1 4; 9 0 1], true, false),
+    ([-1 0 0; 0 1 0; 0 0 1], true, false),
+    (ones(4, 4), false, true),
+    ([1 0 0 1; 0 1 0 2; 0 0 1 3; 0 0 1 1], false, true),
+    ([1 0 0 1; 0 1 0 2; 0 0 1 3; 0 0 0 2], false, true),
+    ("not a matrix", false, false),
+  )
+  for (A, rot, hom) in cases
+    @test isrot(A) == rot
+    @test ishom(A) == hom
+    @test !isrot(A; check = true)
+    @test !ishom(A; check = true)
+  end
+  # from the MATLAB toolbox
+  for A in (1, zeros(2, 2), zeros(4, 4), zeros(3, 1), zeros(1, 3))
+    @test !isrot(A) && !isrot(A; check = true)
+  end
+  for d in ([1, 1, -1], [1, 2, 1], [2, 0.5, 1])
+    @test isrot(diagm(d)) && !isrot(diagm(d); check = true)
+    @test ishom(diagm([d; 1])) && !ishom(diagm([d; 1]); check = true)
+  end
+  @test isrot(diagm([1, 1, 1]); check = true) && ishom(diagm([1, 1, 1, 1]); check = true)
+  @test !ishom(diagm([1, 1, 1, 0]); check = true)
+  @test isrot(rotx(0.3); check = true)
+  @test ishom(trotx(0.3; t = [1, 2, 3]); check = true)
+  R = rotx(0.3) .+ 1e-10
+  @test !isrot(R; check = true) && isrot(R; check = true, tol = 1e8)
+  @test !ishom(r2t(R); check = true) && ishom(r2t(R); check = true, tol = 1e8)
+end
