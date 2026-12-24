@@ -356,6 +356,56 @@ function _rollpitch(y, x, sp, tol)
   return roll, pitch, s, c
 end
 
+export r2x, x2r
+
+const _REP_XYZ = (Symbol("rpy/xyz"), :rpy_xyz, :arm)
+const _REP_ZYX = (Symbol("rpy/zyx"), :rpy_zyx, :vehicle)
+const _REP_YXZ = (Symbol("rpy/yxz"), :rpy_yxz, :camera)
+
+"""
+Canonical name of a rotational representation: `:xyz`, `:zyx`, `:yxz`, `:eul` or `:exp`.
+"""
+function _representation(rep::Union{Symbol,AbstractString})
+  r = Symbol(rep)
+  r in _REP_XYZ && return :xyz
+  r in _REP_ZYX && return :zyx
+  r in _REP_YXZ && return :yxz
+  (r === :eul || r === :exp) && return r
+  throw(ArgumentError("unknown representation: $rep"))
+end
+
+"""
+    r2x(R; representation = "rpy/xyz")
+
+Convert an SO(3) matrix to a minimal rotational representation, a 3-vector. The
+representation is a string or `Symbol`:
+
+- `"rpy/xyz"`, `:rpy_xyz` or `:arm`: roll-pitch-yaw angles in XYZ order
+- `"rpy/zyx"`, `:rpy_zyx` or `:vehicle`: roll-pitch-yaw angles in ZYX order
+- `"rpy/yxz"`, `:rpy_yxz` or `:camera`: roll-pitch-yaw angles in YXZ order
+- `"eul"` or `:eul`: ZYZ Euler angles
+- `"exp"` or `:exp`: exponential coordinates (Euler vector)
+"""
+function r2x(R::AbstractMatrix; representation::Union{Symbol,AbstractString} = :rpy_xyz)
+  rep = _representation(representation)
+  rep === :eul && return tr2eul(R)
+  rep === :exp && return trlog(_smat(Val(3), R); twist = true)
+  return tr2rpy(R; order = rep)
+end
+
+"""
+    x2r(x; representation = "rpy/xyz")
+
+SO(3) matrix from a minimal rotational representation. Inverse of [`r2x`](@ref).
+"""
+function x2r(x; representation::Union{Symbol,AbstractString} = :rpy_xyz)
+  rep = _representation(representation)
+  v = _svec(Val(3), x)
+  rep === :eul && return eul2r(v)
+  rep === :exp && return exp2r(v)
+  return rpy2r(v; order = rep)
+end
+
 include("transforms3d_lie.jl")
 
 end # module

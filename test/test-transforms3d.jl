@@ -258,3 +258,25 @@ const GIMBAL_YAWS = ((:zyx, 0.7, 1.5), (:xyz, 1.5, 0.7), (:yxz, 0.7, 1.5))
   @test tr2rpy(R; order)[1] == 0
   @test rpy2r(tr2rpy(R; order); order) ≈ R
 end
+
+@testset "r2x and x2r" begin
+  R = rpy2r(0.2, 0.3, 0.4)
+  x = [0.2, 0.3, 0.4]
+  @test r2x(R; representation = "eul") == r2x(R; representation = :eul) == tr2eul(R)
+  @test x2r(x; representation = "eul") == x2r(x; representation = :eul) == eul2r(x)
+  for (order, reps) in (
+    (:xyz, ("rpy/xyz", :rpy_xyz, "arm", :arm, Symbol("rpy/xyz"))),
+    (:zyx, ("rpy/zyx", :rpy_zyx, "vehicle", :vehicle)),
+    (:yxz, ("rpy/yxz", :rpy_yxz, "camera", :camera)),
+  )
+    for representation in reps
+      @test r2x(R; representation) == tr2rpy(R; order)
+      @test x2r(x; representation) == rpy2r(x; order)
+      @test r2x(x2r(x; representation); representation) ≈ x
+    end
+  end
+  @test r2x(R) == tr2rpy(R; order = :xyz)
+  @test x2r(x) == rpy2r(x; order = :xyz)
+  @test_throws ArgumentError r2x(R; representation = "rpy/zxy")
+  @test_throws ArgumentError x2r(x; representation = :foo)
+end
