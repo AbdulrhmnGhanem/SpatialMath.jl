@@ -213,3 +213,48 @@ end
   @test_throws DomainError tr2eul(ones(3, 3); check = true)
   @test_throws DimensionMismatch tr2eul(ones(2, 2))
 end
+
+@testset "tr2rpy" begin
+  rpy = [0.1, 0.2, 0.3]
+  for order in (:zyx, :xyz, :yxz, :vehicle, :arm, :camera)
+    for T in (rpy2r(rpy; order), rpy2tr(rpy; order), Matrix(rpy2r(rpy; order)))
+      @test tr2rpy(T; order) ≈ rpy
+      @test tr2rpy(T; order, unit = :deg) ≈ rad2deg.(rpy)
+    end
+  end
+  @test tr2rpy(rpy2r(rpy)) ≈ rpy
+  @test_throws ArgumentError tr2rpy(rotx(0.1); order = :zxy)
+  @test_throws ArgumentError tr2rpy(rotx(0.1); unit = :grad)
+  @test_throws DomainError tr2rpy(ones(3, 3); check = true)
+  @test_throws DimensionMismatch tr2rpy(ones(2, 2))
+end
+
+@testset "tr2rpy round trips, $order" for order in (:zyx, :xyz, :yxz)
+  for r in (-3, 0, 0.4, π), p in (-π, -π / 2, -1, 0, 0.7, π / 2, 2.5), y in (-2, 0, 1.1, π)
+    R = rpy2r(r, p, y; order)
+    rpy = tr2rpy(R; order)
+    @test rpy2r(rpy; order) ≈ R atol = 1e-14
+    @test abs(rpy[2]) ≤ π / 2
+  end
+  # |pitch| > π/2 maps to the equivalent angles
+  @test tr2rpy(rpy2r(0.4, 2.5, 1.1; order); order) ≈ [0.4 - π, π - 2.5, 1.1 - π]
+  # half turns give π, never -π
+  @test tr2rpy([-1 0 0; 0 -1 0; 0 0 1]; order) ≈ (order == :zyx ? [0, 0, π] : [π, 0, 0])
+end
+
+const GIMBAL_YAWS = ((:zyx, 0.7, 1.5), (:xyz, 1.5, 0.7), (:yxz, 0.7, 1.5))
+@testset "tr2rpy gimbal lock, $order" for (order, up, down) in GIMBAL_YAWS
+  # `up` and `down` are the yaw values given by spatialmath-python
+  @test tr2rpy(rpy2r(0.4, π / 2, 1.1; order); order) ≈ [0, π / 2, up]
+  @test tr2rpy(rpy2r(0.4, -π / 2, 1.1; order); order) ≈ [0, -π / 2, down]
+  @test tr2rpy(rpy2r(20, 90, 50; order, unit = :deg); order, unit = :deg)[1:2] == [0, 90]
+  # nearly singular: the matrix must still be reproduced to full precision
+  for δ in (1e-15, 1e-12, 1e-8, 5e-8, 1e-6), p in (π / 2 - δ, δ - π / 2)
+    R = rpy2r(0.4, p, 1.1; order)
+    @test rpy2r(tr2rpy(R; order); order) ≈ R atol = 1e-14
+  end
+  R = rpy2r(0.4f0, Float32(π / 2), 1.1f0; order)
+  @test tr2rpy(R; order) isa SVector{3,Float32}
+  @test tr2rpy(R; order)[1] == 0
+  @test rpy2r(tr2rpy(R; order); order) ≈ R
+end

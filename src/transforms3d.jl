@@ -310,6 +310,52 @@ function tr2eul(
   return _fromrad(SA[φ, θ, ψ], unit)
 end
 
+export tr2rpy
+
+"""
+    tr2rpy(T; unit = :rad, order = :zyx, check = false, tol = 20)
+
+Roll-pitch-yaw angles `[roll, pitch, yaw]` of an SO(3) or SE(3) matrix, with pitch in
+[-π/2, π/2]. See [`rpy2r`](@ref) for `order`. At the singularity, where `cos(pitch)` is
+within `tol` eps of zero, roll is set to zero.
+"""
+function tr2rpy(
+  T::AbstractMatrix;
+  unit::Symbol = :rad,
+  order::Symbol = :zyx,
+  check::Bool = false,
+  tol::Real = 20,
+)
+  seq = _rpyorder(order)
+  R = _rotpart(T; check, tol)
+  # Roll comes from the row holding only sin(pitch) and cos(pitch) terms. Yaw then follows
+  # from R * R_roll', which keeps it well conditioned even close to the singularity.
+  # Writing `0 - x` rather than `-x` avoids negative zeros, hence angles of -π for π.
+  if seq === :zyx
+    roll, pitch, s, c = _rollpitch(R[3, 2], R[3, 3], 0 - R[3, 1], tol)
+    yaw = atan(s * R[1, 3] - c * R[1, 2], c * R[2, 2] - s * R[2, 3])
+  elseif seq === :xyz
+    roll, pitch, s, c = _rollpitch(0 - R[1, 2], R[1, 1], R[1, 3], tol)
+    yaw = atan(s * R[3, 1] + c * R[3, 2], s * R[2, 1] + c * R[2, 2])
+  else
+    roll, pitch, s, c = _rollpitch(R[2, 1], R[2, 2], 0 - R[2, 3], tol)
+    yaw = atan(s * R[3, 2] - c * R[3, 1], c * R[1, 1] - s * R[1, 2])
+  end
+  return _fromrad(SA[roll, pitch, yaw], unit)
+end
+
+"""
+Roll and pitch, plus sine and cosine of roll, from `y = sin(roll) * cos(pitch)`,
+`x = cos(roll) * cos(pitch)` and `sp = sin(pitch)`.
+"""
+function _rollpitch(y, x, sp, tol)
+  cp = hypot(x, y)
+  pitch = atan(sp, cp)
+  roll = cp < tol * eps(typeof(cp)) ? zero(pitch) : atan(y, x)
+  s, c = sincos(roll)
+  return roll, pitch, s, c
+end
+
 include("transforms3d_lie.jl")
 
 end # module
