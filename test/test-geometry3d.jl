@@ -342,3 +342,29 @@ end
     @test distance(π1, [0, 0, 0]) ≈ 4 / sqrt(14)
   end
 end
+
+@testset "Plane3 constructors" begin
+  # Reference values from spatialmath-python.
+  @test from_points(Plane3, [1, 2, 3], [0, 1, -1], [2, 2, 5]) == Plane3(-2, -2, 1, 3)
+  L = line([1, 2, 3], [0.5, -1, 2])
+  @test from_line_point(Plane3, L, [4, 5, 6]) ≈ Plane3(-9, 4.5, 4.5, -13.5)
+  M = line([1, 2, 3], [1, 1, 1])
+  @test from_lines(Plane3, L, M) ≈ Plane3(-3, 1.5, 1.5, -4.5)
+
+  @test from_point_normal(Plane3, (6, 0, 0), (1, 0, 0)) == Plane3(1, 0, 0, -6)
+  onplane(π, L) = contains(π, pp(L)) && contains(π, point(L, 2))
+  π1 = from_lines(Plane3, L, M)
+  @test onplane(π1, L) && onplane(π1, M)
+  N = line([4, 0, 1], -3 * [0.5, -1, 2])  # antiparallel to L
+  π1 = from_lines(Plane3, L, N)
+  @test onplane(π1, L) && onplane(π1, N)
+  K = line([0, 0, 9], [1, 0, 0])  # skew to L
+  π1 = from_lines(Plane3, L, K)
+  @test onplane(π1, L)
+  @test dot(π1.n, K.w) ≈ 0 atol = 1e-15
+
+  @test_throws DomainError from_points(Plane3, [1, 2, 3], [2, 4, 6], [3, 6, 9])
+  @test_throws DomainError from_points(Plane3, [1, 2, 3], [1, 2, 3], [3, 1, 9])
+  @test_throws DomainError from_line_point(Plane3, L, [1, 2, 3])
+  @test_throws DomainError from_lines(Plane3, L, L)
+end

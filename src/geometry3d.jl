@@ -15,6 +15,7 @@ export side
 export intersects, intersection, commonperp
 export skew
 export Plane3
+export from_point_normal, from_line_point, from_lines
 
 """
     Line3(v, w; check = true)
@@ -401,4 +402,59 @@ function contains(π::Plane3, p; tol::Real = 20)
   x = TransformsND._svec(Val(3), p)
   T = promote_type(eltype(π), eltype(x))
   return distance(π, x) <= _slack3(tol, T, _length(x), abs(π.d) / _length(π.n))
+end
+
+"""
+    from_point_normal(Plane3, p, n)
+
+Plane through the point `p` with normal `n`.
+"""
+function from_point_normal(::Type{Plane3}, p, n)
+  a = TransformsND._svec(Val(3), n)
+  return Plane3(a, -dot(a, TransformsND._svec(Val(3), p)), unchecked)
+end
+
+"""
+    from_points(Plane3, p, q, r)
+
+Plane through three points, with normal `(q - p) × (r - p)`. Collinear points are a
+`DomainError`.
+"""
+function from_points(::Type{Plane3}, p, q, r)
+  a = TransformsND._svec(Val(3), p)
+  b, c = TransformsND._svec(Val(3), q) - a, TransformsND._svec(Val(3), r) - a
+  return from_point_normal(Plane3, a, _checkedcross(b, c, "the points are collinear"))
+end
+
+"Cross product of vectors that must not be parallel."
+function _checkedcross(a, b, msg)
+  n = cross(a, b)
+  T = _elt(eltype(n))
+  _checkable(T) &&
+    _length(n) <= 20 * TransformsND._eps(T) * _length(a) * _length(b) &&
+    throw(DomainError((a, b), msg))
+  return n
+end
+
+"""
+    from_line_point(Plane3, L::Line3, p)
+
+Plane containing the line `L` and the point `p`, which must not be on the line.
+"""
+function from_line_point(::Type{Plane3}, L::Line3, p)
+  a = TransformsND._svec(Val(3), p)
+  n = _checkedcross(L.w, a - pp(L), "the point is on the line")
+  return Plane3(n, dot(L.v, a), unchecked)
+end
+
+"""
+    from_lines(Plane3, L1::Line3, L2::Line3; tol = 20)
+
+Plane containing two different lines that intersect or are parallel. For skew lines it is the
+plane that contains `L1` and is parallel to `L2`. The normal is `w1 × w2`, unless the lines
+are parallel within `tol`.
+"""
+function from_lines(::Type{Plane3}, L1::Line3, L2::Line3; tol::Real = 20)
+  isparallel(L1, L2; tol) && return from_line_point(Plane3, L1, pp(L2))
+  return Plane3(cross(L1.w, L2.w), dot(L1.v, L2.w), unchecked)
 end
