@@ -181,6 +181,60 @@ function _rotpart(T::AbstractMatrix; check::Bool, tol::Real)
   return R
 end
 
+export rpy2r, rpy2tr
+
+"Canonical axis order of roll-pitch-yaw angles, resolving the aliases."
+function _rpyorder(order::Symbol)
+  order in (:zyx, :vehicle) && return :zyx
+  order in (:xyz, :arm) && return :xyz
+  order in (:yxz, :camera) && return :yxz
+  throw(ArgumentError("order must be :zyx, :xyz or :yxz, got $(repr(order))"))
+end
+
+"""
+    rpy2r(roll, pitch, yaw; unit = :rad, order = :zyx)
+    rpy2r(rpy; unit = :rad, order = :zyx)
+
+Rotation matrix from roll-pitch-yaw angles. The rotation is composed as
+
+- `:zyx` or `:vehicle`: `rotz(yaw) * roty(pitch) * rotx(roll)`
+- `:xyz` or `:arm`: `rotx(yaw) * roty(pitch) * rotz(roll)`
+- `:yxz` or `:camera`: `roty(yaw) * rotx(pitch) * rotz(roll)`
+"""
+function rpy2r(
+  roll::Number,
+  pitch::Number,
+  yaw::Number;
+  unit::Symbol = :rad,
+  order::Symbol = :zyx,
+)
+  seq = _rpyorder(order)
+  if seq === :zyx
+    return rotz(yaw; unit) * roty(pitch; unit) * rotx(roll; unit)
+  elseif seq === :xyz
+    return rotx(yaw; unit) * roty(pitch; unit) * rotz(roll; unit)
+  else
+    return roty(yaw; unit) * rotx(pitch; unit) * rotz(roll; unit)
+  end
+end
+rpy2r(rpy; unit::Symbol = :rad, order::Symbol = :zyx) =
+  rpy2r(_svec(Val(3), rpy)...; unit, order)
+
+"""
+    rpy2tr(roll, pitch, yaw; unit = :rad, order = :zyx)
+    rpy2tr(rpy; unit = :rad, order = :zyx)
+
+Homogeneous transform from roll-pitch-yaw angles, see [`rpy2r`](@ref).
+"""
+rpy2tr(
+  roll::Number,
+  pitch::Number,
+  yaw::Number;
+  unit::Symbol = :rad,
+  order::Symbol = :zyx,
+) = r2t(rpy2r(roll, pitch, yaw; unit, order))
+rpy2tr(rpy; unit::Symbol = :rad, order::Symbol = :zyx) = r2t(rpy2r(rpy; unit, order))
+
 include("transforms3d_lie.jl")
 
 end # module

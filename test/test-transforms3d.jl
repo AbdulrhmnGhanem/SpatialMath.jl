@@ -111,3 +111,44 @@ end
   @test !isrot(R; check = true) && isrot(R; check = true, tol = 1e8)
   @test !ishom(r2t(R); check = true) && ishom(r2t(R); check = true, tol = 1e8)
 end
+
+@testset "rpy2r and rpy2tr" begin
+  a = (0.1, 0.2, 0.3)
+  d = rad2deg.(a)
+  for (order, alias, R) in (
+    (:zyx, :vehicle, rotz(0.3) * roty(0.2) * rotx(0.1)),
+    (:xyz, :arm, rotx(0.3) * roty(0.2) * rotz(0.1)),
+    (:yxz, :camera, roty(0.3) * rotx(0.2) * rotz(0.1)),
+  )
+    @test rpy2r(a...; order) ≈ R
+    @test rpy2r(a; order) == rpy2r([a...]; order) == rpy2r(a...; order = alias)
+    @test rpy2r(d...; order, unit = :deg) ≈ R
+    @test rpy2r(d; order, unit = :deg) ≈ R
+    @test rpy2tr(a...; order) == rpy2tr(a; order) == r2t(rpy2r(a; order))
+    @test rpy2tr(d...; order, unit = :deg) ≈ r2t(R)
+    @test rpy2tr(d; order, unit = :deg) ≈ r2t(R)
+  end
+  @test rpy2r(a) == rpy2r(a; order = :zyx)
+  @test_throws ArgumentError rpy2r(a; order = :zxy)
+  @test_throws DimensionMismatch rpy2r([1, 2])
+end
+
+@testset "rpy2r golden values" begin
+  # spatialmath-python: rpy2r([0.1, -0.7, 2.5], order=...)
+  a = [0.1, -0.7, 2.5]
+  @test rpy2r(a; order = :zyx) ≈ [
+    -0.6127484352439201 -0.5439571629532093 0.5732800013763112
+    0.4577367437253077 -0.8356316429079677 -0.3036393103909358
+    0.644217687237691 0.07635680875224371 0.761021162128422
+  ]
+  @test rpy2r(a; order = :xyz) ≈ [
+    0.761021162128422 -0.07635680875224371 -0.644217687237691
+    -0.46360111912062246 -0.7586508260022252 -0.4577367437253077
+    -0.4537849635486094 0.6470073894194059 -0.6127484352439201
+  ]
+  @test rpy2r(a; order = :yxz) ≈ [
+    -0.8356316429079677 -0.3036393103909358 0.4577367437253077
+    0.07635680875224371 0.761021162128422 0.644217687237691
+    -0.5439571629532093 0.5732800013763112 -0.6127484352439201
+  ]
+end
