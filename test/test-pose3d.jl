@@ -239,3 +239,35 @@ end
   # the mean of uniformly distributed rotation matrices is zero
   @test norm(sum(matrix, rand(rng, SO3, 20_000)) / 20_000) < 0.03
 end
+
+@testset "angle and axis" begin
+  # golden values from spatialmath-python
+  @test matrix(from_angvec(SO3, 0.7, [1, 2, 3])) ≈ [
+    0.781639173907025 -0.4829292842142122 0.3947397981737998
+    0.5501172307043584 0.8320301337746346 -0.07139249941787587
+    -0.29395787843858057 0.27295633888831433 0.9160150668873173
+  ]
+  @test matrix(from_eulervec(SO3, [0.42, 0.73, -1.17])) ≈ [
+    0.20278582993836225 0.9333592619990458 0.2961729143875347
+    -0.6763123963550264 0.35222680776304094 -0.646944988719736
+    -0.7081521374060318 -0.06911413700288965 0.7026690446815018
+  ]
+  θ, v = angvec(from_rpy(SO3, RPY1...))
+  @test θ ≈ 0.3655021863566987
+  @test v ≈ [0.1885751069483375, 0.5833779794405829, 0.790006051966215]
+  for P in (SO3, SE3)
+    @test from_angvec(P, 0.2, [1, 0, 0]) ≈ Rx(P, 0.2)
+    @test from_angvec(P, 30, [0, 2, 0]; unit = :deg) ≈ Ry(P, π / 6)
+    @test angvec(Ry(P, 0.2); unit = :deg)[1] ≈ rad2deg(0.2)
+    @test from_angvec(P, 0, [0, 0, 0]) == one(P)
+    @test_throws DomainError from_angvec(P, 0.5, [0, 0, 0])
+    @test angvec(one(P)) == (0, [0, 0, 0])
+    @test eulervec(one(P)) == [0, 0, 0]
+    for w in ([0.42, 0.73, -1.17], [1e-9, 0, 2e-9], [0, π, 0], [0, 0, π - 1e-9])
+      X = from_eulervec(P, w)
+      @test eulervec(X) ≈ w
+      @test from_angvec(P, angvec(X)...) ≈ X
+    end
+    @test @inferred(eulervec(Rx(P, 0.2))) ≈ [0.2, 0, 0]
+  end
+end

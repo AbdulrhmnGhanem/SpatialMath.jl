@@ -332,3 +332,37 @@ function _uniform(rng, ::Type{T}, (lo, hi)) where {T}
   a, b = T(lo), T(hi)
   return a + (b - a) * rand(rng, T)
 end
+
+using .Transforms3D: angvec2r, tr2angvec, rodrigues, trlog
+
+"""
+    from_angvec(SO3, θ, v; unit = :rad)
+
+Orientation or pose for a rotation by `θ` about the axis `v`, which needn't be a unit
+vector. A zero axis is allowed only if `θ` is zero. Inverse of [`angvec`](@ref).
+"""
+from_angvec(::Type{P}, θ::Real, v; unit::Symbol = :rad) where {P<:Union{SO3,SE3}} =
+  _fromrot(P, angvec2r(θ, v; unit))
+
+"""
+    angvec(X; unit = :rad) -> (θ, v)
+
+Rotation angle in [0, π] and unit axis of a 3D orientation or pose. The axis is zero if
+there is no rotation.
+"""
+angvec(X::Union{SO3,SE3}; unit::Symbol = :rad) = tr2angvec(X.A; unit)
+
+"""
+    from_eulervec(SO3, w)
+
+Orientation or pose from an Euler vector, the rotation axis times the angle in radians.
+Inverse of [`eulervec`](@ref).
+"""
+from_eulervec(::Type{P}, w) where {P<:Union{SO3,SE3}} = _fromrot(P, rodrigues(w))
+
+"""
+    eulervec(X)
+
+Euler vector of a 3D orientation or pose: the rotation axis times the angle in radians.
+"""
+eulervec(X::Union{SO3,SE3}) = trlog(rotation(X); twist = true, check = false)
