@@ -75,24 +75,32 @@ function angle_wrap(θ; mode = :mpi2pi)
   end
 end
 
-function angle_diff(a, b = nothing)
-  if !isnothing(b)
-    a = a .- b
-  end
+"""
+    angle_diff(a, b)
+    angle_diff(a)
 
-  y = mod.(a .+ π, 2π) .- π
-  return length(y) == 1 ? y[1] : y
-end
+Difference `a - b` of angles, wrapped to the range [-π, π). Broadcasts over collections.
+With one argument, just wrap it.
+"""
+angle_diff(a, b) = wrap_mpi_pi(a .- b)
+angle_diff(a) = wrap_mpi_pi(a)
 
+"""
+    angle_std(Θ)
+
+Circular standard deviation of a collection of angles.
+"""
 function angle_std(Θ)
-  X, Y = mean.([cos.(Θ), sin.(Θ)])
-  R = hypot(X, Y)
-  return sqrt(-2log(R))
+  R = hypot(mean(cos, Θ), mean(sin, Θ))
+  # Rounding can make R slightly larger than 1 when all the angles are equal.
+  return sqrt(max(zero(R), -2 * log(R)))
 end
 
-function angle_mean(Θ)
-  X, Y = mean.([cos.(Θ), sin.(Θ)])
-  return atan(Y, X)
-end
+"""
+    angle_mean(Θ)
+
+Circular mean of a collection of angles, in the range [-π, π].
+"""
+angle_mean(Θ) = atan(mean(sin, Θ), mean(cos, Θ))
 
 end # module

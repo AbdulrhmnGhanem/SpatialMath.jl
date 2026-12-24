@@ -139,3 +139,18 @@ end
     @test isfinite(f(1e25))
   end
 end
+
+@testset "angle_std of identical angles" begin
+  for θ in range(-3.1, 3.1; length = 63), n in (1, 2, 3, 7, 10, 100)
+    @test 0 <= angle_std(fill(θ, n)) < 1e-6
+  end
+end
+
+@testset "angle statistics golden values" begin
+  Θ = [0.1, 0.4, -0.3, 6.0]
+  for x in (Θ, Tuple(Θ), SVector{4}(Θ))
+    @test angle_std(x) ≈ 0.2924696038109291
+    @test angle_mean(x) ≈ -0.022358882599293896
+  end
+  @test angle_mean([3.0f0, -3.0f0]) isa Float32
+end
