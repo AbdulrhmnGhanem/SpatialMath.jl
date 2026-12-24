@@ -644,3 +644,31 @@ end
     @test alloc(f) == 0
   end
 end
+
+@testset "unit quaternions from two vectors" begin
+  q = from_two_vectors(UnitQuaternion; x = :y, z = [0, 0, 2])
+  @test q isa UnitQuaternion{Float64}
+  @test q * [1, 0, 0] ≈ [0, 1, 0]
+  @test q * [0, 0, 1] ≈ [0, 0, 1]
+  @test from_two_vectors(UnitQuaternion, [1, 2, 3], [3, 1, 2]) * [1, 2, 3] ≈ [3, 1, 2]
+  @test_throws ArgumentError from_two_vectors(UnitQuaternion; x = :y)
+end
+
+@testset "unit quaternions agree with 3D orientations" begin
+  p, q = from_rpy(UnitQuaternion, 0.2, 0.3, 0.4), from_rpy(UnitQuaternion, 1, -0.5, 2)
+  X, Y = SO3(p), SO3(q)
+  @test UnitQuaternion(from_rpy(SO3, 0.2, 0.3, 0.4)) ≈ p
+  @test UnitQuaternion(from_angvec(SO3, 2.5, [1, 2, 3])) ≈
+        from_angvec(UnitQuaternion, 2.5, [1, 2, 3])
+  @test UnitQuaternion(from_eulervec(SE3, [1, 2, 3])) ≈
+        from_eulervec(UnitQuaternion, [1, 2, 3])
+  @test eulervec(p * q) ≈ eulervec(X * Y)
+  @test angvec(p * q)[1] ≈ angvec(X * Y)[1]
+  @test angvec(p * q)[2] ≈ angvec(X * Y)[2]
+  @test euler(q; flip = true) ≈ euler(Y; flip = true)
+  @test UnitQuaternion(interp(X, Y, 0.3)) ≈ interp(p, q, 0.3)
+  for metric in 0:4
+    @test angdist(p, q; metric) ≈ angdist(X, Y; metric)
+  end
+  @test UnitQuaternion(rand(Xoshiro(1), SO3)) ≈ rand(Xoshiro(1), UnitQuaternion)
+end

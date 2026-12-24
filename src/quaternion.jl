@@ -565,3 +565,13 @@ Random.rand(
 ) where {T<:AbstractFloat} = rand(rng, UnitQuaternion{T})
 Random.rand(rng::AbstractRNG, ::Type{UnitQuaternion}, dims::Dims) =
   rand(rng, UnitQuaternion{Float64}, dims)
+
+"""
+    from_two_vectors(UnitQuaternion; x, y, z)
+    from_two_vectors(UnitQuaternion, v1, v2)
+
+Unit quaternion from the directions of two axes, or the smallest rotation that takes the
+direction of `v1` to that of `v2`. The arguments are those of the method for `SO3`.
+"""
+from_two_vectors(::Type{Q}, args...; kwargs...) where {Q<:UnitQuaternion} =
+  Q(UnitQuaternion(from_two_vectors(SO3, args...; kwargs...)))
