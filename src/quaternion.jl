@@ -483,7 +483,7 @@ Distance between the rotations of two unit quaternions. It is zero for `q` and `
 - `1`, `2` or `3`: `acos(d) = θ/2`, in [0, π/2]
 - `4`: `acos(2d^2 - 1) = θ`, in [0, π]
 
-The default is therefore *half* the angle of the rotation, as in the original toolboxes,
+The default is therefore *half* the angle of the rotation, as in the Python toolbox,
 unlike the default for `SO3` and `SE3`. All metrics are accurate for small angles.
 """
 function angdist(p::UnitQuaternion, q::UnitQuaternion; metric::Integer = 3)
