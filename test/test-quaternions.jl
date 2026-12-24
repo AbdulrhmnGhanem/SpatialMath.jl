@@ -170,3 +170,58 @@ end
     return min(norm(p - q), norm(p + q)) < 1e-14 && r2q(q2r(q); shortest = true)[1] >= 0
   end
 end
+
+@testset "qslerp" begin
+  q1, q2 = SA[0, 1, 0, 0], SA[0, 0, 1, 0]
+  @test qslerp(q1, q2, 0) == q1
+  @test qslerp(q1, q2, 1) == q2
+  @test qslerp(q1, q2, 0.5) ≈ SA[0, 1, 1, 0] / √2
+  @test qslerp([0, 1, 0, 0], (0, 0, 1, 0), 0.5) ≈ SA[0, 1, 1, 0] / √2
+  @test qslerp(r2q(_qtest_rx(-0.3)), r2q(_qtest_rx(0.3)), 0.5) ≈ qeye()
+  @test qslerp(r2q(_qtest_ry(0.3)), r2q(_qtest_ry(0.5)), 0.5) ≈ r2q(_qtest_ry(0.4))
+  @test qslerp(_QTEST_A, -_QTEST_C, 0.3) ≈
+        SA[-0.20691548543961816, 0.6404824136615854, 0.33772025690007434, 0.657961463730867]
+  @test qslerp(_QTEST_A, -_QTEST_C, 0.3; shortest = true) ≈ SA[
+    -0.45347161627863675,
+    -0.07895368047830097,
+    -0.6076970742186626,
+    -0.6471739144578129,
+  ]
+  @test qslerp(_QTEST_A, -_QTEST_C, 0; shortest = true) == _QTEST_A
+  @test_throws DomainError qslerp(q1, q2, -0.1)
+  @test_throws DomainError qslerp(q1, q2, 1.1)
+
+  @testset "long and short way between Rx(±0.9π)" begin
+    a, b = SA[cos(0.45π), sin(0.45π), 0, 0], SA[cos(0.45π), -sin(0.45π), 0, 0]
+    @test qslerp(a, b, 0.5) ≈ qeye()
+    @test q2r(qslerp(a, b, 0.5; shortest = true)) ≈ _qtest_rx(π)
+  end
+
+  @testset "same rotation" begin
+    q = r2q(_qtest_rx(0.3))
+    for s in (0, 0.25, 0.5, 1), shortest in (false, true)
+      @test qslerp(q, q, s; shortest) ≈ q
+      @test q2r(qslerp(q, -q, s; shortest)) ≈ _qtest_rx(0.3)
+    end
+  end
+
+  @testset "near parallel and antipodal, θ = $θ" for θ in (
+    1e-13, 1e-6, 1e-3, 0.5, 1.5, π - 1e-3, π - 1e-6,
+  )
+    v = normalize(SA[0, 0, 1, 0] - _QTEST_A[3] * _QTEST_A)
+    b = cos(θ) * _QTEST_A + sin(θ) * v
+    for s in (0.25, 0.5, 0.75)
+      qi = qslerp(_QTEST_A, b, s)
+      @test qi ≈ cos(s * θ) * _QTEST_A + sin(s * θ) * v atol = 1e-9
+      @test norm(qi) ≈ 1
+    end
+  end
+
+  @testset "stays unit length within rounding of antipodal" begin
+    for δ in (1e-14, 1e-12, 1e-9)
+      b = -normalize(_QTEST_A + δ * SA[0, 0, 1, 0])
+      @test norm(qslerp(_QTEST_A, b, 0.5)) ≈ 1 atol = 0.05
+      @test q2r(qslerp(_QTEST_A, b, 0.5; shortest = true)) ≈ q2r(_QTEST_A)
+    end
+  end
+end

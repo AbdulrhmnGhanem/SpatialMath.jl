@@ -302,4 +302,36 @@ function _shepperd(R)
   end
 end
 
+export qslerp
+
+"""
+    qslerp(q0, q1, s; shortest = false, tol = 20)
+
+Spherical linear interpolation between unit quaternions, from `q0` at `s = 0` to `q1` at
+`s = 1`. With `shortest`, take the shorter way around, which negates `q0` for `0 < s < 1` if
+needed.
+
+If `q0` and `q1` are the same rotation, up to a tolerance of `tol`, so is every
+interpolated value.
+"""
+function qslerp(q0, q1, s::Real; shortest::Bool = false, tol::Real = 20)
+  0 <= s <= 1 || throw(DomainError(s, "s must be in the interval [0, 1]"))
+  T = float(promote_type(eltype(_quat(q0)), eltype(_quat(q1)), typeof(s)))
+  a, b = SVector{4,T}(_quat(q0)), SVector{4,T}(_quat(q1))
+  s == 0 && return a
+  s == 1 && return b
+  c = dot(a, b)
+  if shortest && c < 0
+    a, c = -a, -c
+  end
+  # u is the unit quaternion orthogonal to a on the great circle through a and b. Unlike the
+  # sin((1-s)θ)/sin(θ) weights, this form does not blow up as θ approaches π.
+  d = b - c * a
+  sinθ = norm(d)
+  sinθ > _atol(T, tol) || return a
+  u = d / sinθ
+  sinsθ, cossθ = sincos(s * atan(sinθ, c))
+  return cossθ * a + sinsθ * u
+end
+
 end # module
