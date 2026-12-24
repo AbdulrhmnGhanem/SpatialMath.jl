@@ -24,6 +24,11 @@ function _svec(::Val{N}, v) where {N}
   return SVector{N}(promote(ntuple(i -> v[i], Val(N))...))
 end
 
+"Machine epsilon for tolerances: never finer than that of `Float64`."
+_eps(::Type{T}) where {T<:AbstractFloat} = max(Float64(eps(T)), eps(Float64))
+_eps(::Type) = eps(Float64)
+_eps(A::AbstractArray) = _eps(eltype(A))
+
 _checkR(R) = isR(R) || throw(DomainError(R, "not a valid rotation matrix"))
 
 """
@@ -104,11 +109,11 @@ end
     isR(R; tol = 20)
 
 Test whether `R` is a proper rotation matrix: orthogonal with positive determinant.
-The tolerance is in units of `eps(Float64)`.
+The tolerance is in units of the element type's machine epsilon.
 """
 function isR(R::AbstractMatrix; tol::Real = 20)
   size(R, 1) == size(R, 2) || return false
-  return norm(R * R' - I) < tol * eps(Float64) && det(R) > 0
+  return norm(R * R' - I) < tol * _eps(R) && det(R) > 0
 end
 
 """
@@ -118,7 +123,7 @@ Test whether `S` is skew-symmetric, i.e. an element of so(n).
 """
 function isskew(S::AbstractMatrix; tol::Real = 20)
   size(S, 1) == size(S, 2) || return false
-  return norm(S + transpose(S)) < tol * eps(Float64)
+  return norm(S + transpose(S)) < tol * _eps(S)
 end
 
 """
@@ -139,7 +144,7 @@ Test whether `S` is an identity matrix.
 """
 function iseye(S::AbstractMatrix; tol::Real = 20)
   size(S, 1) == size(S, 2) || return false
-  return sum(abs, S - I) < tol * eps(Float64)
+  return sum(abs, S - I) < tol * _eps(S)
 end
 
 """

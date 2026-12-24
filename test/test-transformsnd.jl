@@ -19,6 +19,7 @@ end
 @testset "predicates" begin
   @test isR([0 -1; 1 0])
   @test !isR([0 1; 1 0])
+  @test isR(Float32[cos(0.3) -sin(0.3); sin(0.3) cos(0.3)])
   @test isskew(skew([1, 2, 3])) && !isskew([1 2; 3 4])
   @test isskewa(skewa(1:6)) && !isskewa(Matrix(1.0I, 4, 4))
   @test iseye(Matrix(1.0I, 3, 3)) && !iseye(ones(3, 3)) && !iseye(ones(2, 3))
