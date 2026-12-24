@@ -168,3 +168,20 @@ end
   n = 3
   @test X^n * X^-n ≈ one(X) atol = 1e-10
 end
+
+@testset "interp of $(nameof(typeof(X)))" for (X, Y) in (
+  (SO2(0.3), SO2(2)),
+  (SE2(1, 2, 0.3), SE2(0, 1, 2)),
+  (SO3(_X3), one(SO3)),
+  (_X3, SE3(1, 2, 3)),
+  (UnitQuaternion(_X3), one(UnitQuaternion)),
+  (UnitDualQuaternion(_X3), one(UnitDualQuaternion)),
+)
+  @test interp(X, Y, 0) ≈ X && interp(X, Y, 1) ≈ Y
+  for shortest in (true, false)
+    @test interp(X, 0.4; shortest) ≈ interp(one(X), X, 0.4; shortest)
+  end
+  @test_throws DomainError interp(X, Y, 1.1)
+  @test_throws DomainError interp(X, -0.1)
+  @test_throws DomainError interp(X, NaN)
+end

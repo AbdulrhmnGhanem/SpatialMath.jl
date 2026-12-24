@@ -126,13 +126,15 @@ for P in (:SO2, :SE2)
     function interp(X::$P, Y::$P, s::Real; shortest::Bool = true)
       return $P(trinterp2(X.A, Y.A, _checks(s); shortest), unchecked)
     end
-    interp(X::$P, s::Real) = $P(trinterp2(X.A, _checks(s)), unchecked)
+    # From the identity both ways are the same, as angles are in (-π, π].
+    interp(X::$P, s::Real; shortest::Bool = true) =
+      $P(trinterp2(X.A, _checks(s)), unchecked)
   end
 end
 
 @doc """
     interp(X, Y, s; shortest = true)
-    interp(X, s)
+    interp(X, s; shortest = true)
 
 Interpolate from `X` at `s = 0` to `Y` at `s = 1`, or from the identity to `X`. Values of
 `s` outside [0, 1] throw a `DomainError`. In 2D the angle and the translation are each interpolated
