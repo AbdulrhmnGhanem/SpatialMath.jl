@@ -500,3 +500,17 @@ end
   end
   @test mean(Tz.(SE3, range(-2, 1, 51))) ≈ Tz(SE3, -0.5)
 end
+
+@testset "element types and allocations" begin
+  T = SE3{BigFloat}(SE3(1, 2, 3)) * from_rpy(SE3, big.((0.1, 0.2, 0.3)))
+  @test T isa SE3{BigFloat}
+  @test exp(SE3, log(T)) ≈ T atol = 1e-60
+  @test interp(one(T), T, big(0.5))^2 isa SE3{BigFloat}
+  @test rpy(T) ≈ big.([0.1, 0.2, 0.3]) atol = 1e-60
+  X, Y = SE3(1, 2, 3) * Rx(SE3, 0.3), SE3(3, 2, 1) * Ry(SE3, 0.4)
+  f(X, Y) = (interp(X, Y, 0.3), delta(X, Y), angdist(X, Y), normalize(X), Ad(X), yaw_SE2(X))
+  g(x) = (from_rpy(SE3, x, x, x), Rx(SE3, x; t = (x, x, x)), from_eulervec(SO3, (x, x, x)))
+  f(X, Y), g(0.1)
+  @test (@allocated f(X, Y)) == 0
+  @test (@allocated g(0.1)) == 0
+end
