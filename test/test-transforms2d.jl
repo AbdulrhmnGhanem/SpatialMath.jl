@@ -126,3 +126,51 @@ end
   @test_throws DimensionMismatch trexp2([1, 2])
   @test_throws DimensionMismatch trexp2(ones(4, 4))
 end
+
+@testset "trlog2" begin
+  @test trlog2(rot2(0.5)) ≈ skew(0.5)
+  @test trlog2(rot2(0.5); twist = true) ≈ 0.5
+  T = transl2(1, 2) * trot2(0.5)
+  @test trlog2(T) ≈ log(Matrix(T))
+  @test trlog2(T; twist = true) ≈ vexa(trlog2(T))
+  # golden values from Python
+  @test trlog2(trot2(0.7; t = (3, -4)); twist = true) ≈
+        [1.476487767037973, -4.885317022717296, 0.7]
+  @test trlog2(trot2(3.1; t = (3, -4)); twist = true) ≈
+        [-6.103283137066361, -4.778955817244852, 3.1]
+  @test trlog2(I(3)) == zeros(3, 3)
+  @test trlog2(transl2(3, 4); twist = true) == [3, 4, 0]
+  @test_throws DomainError trlog2([1 1; 0 1])
+  @test_throws DomainError trlog2([1 0 0; 0 1 0; 1 0 1])
+  @test_throws DimensionMismatch trlog2(ones(4, 4))
+  @test trlog2(trot2(0.3f0; t = (1.0f0, 2.0f0))) isa SMatrix{3,3,Float32}
+end
+
+@testset "trlog2 in all quadrants" begin
+  h = sqrt(3) / 2
+  for (c, s) in ((1, 0), (h, 0.5), (-0.5, h), (-0.5, -h), (-1, 0), (0, 1), (0, -1))
+    R = [c -s; s c]
+    for T in (R, rt2tr(R, [1, 2]))
+      @test exp(Matrix(trlog2(T))) ≈ T atol = 1e-12
+      @test trexp2(trlog2(T; twist = true)) ≈ T atol = 1e-12
+    end
+  end
+end
+
+@testset "log and exp are accurate near 0 and π" begin
+  for θ in (0.0, 1e-300, 1e-16, 1e-12, 1e-8, 1e-4, 0.1, 0.15, 0.16, 1.0, 3.0), σ in (1, -1)
+    for φ in (σ * θ, σ * (π - θ))
+      abs(φ) > 3.2 && continue
+      S = [1.5, -2.5, φ]
+      Sb = big.(S)
+      @test trexp2(S) ≈ trexp2(Sb) rtol = 4eps()
+      T = trot2(φ; t = (1.5, -2.5))
+      ref = trlog2(big.(T); twist = true, check = false)
+      @test trlog2(T; twist = true) ≈ ref rtol = 4eps()
+      @test trlog2(trexp2(S); twist = true) ≈ [S[1], S[2], φ] rtol = 1e-14
+    end
+  end
+  # independent check of the BigFloat reference
+  T = trot2(big"0.3"; t = (1, 2))
+  @test trexp2(trlog2(T)) ≈ T atol = 1e-70
+end

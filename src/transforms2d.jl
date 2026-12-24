@@ -11,7 +11,7 @@ using ..TransformsND
 using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2, trexp2
+  trnorm2, trexp2, trlog2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -227,6 +227,51 @@ function trexp2(S, θ::Union{Real,Nothing} = nothing; check::Bool = true)
     return _exp2(tw * θ)
   end
   throw(DimensionMismatch("expected a 1- or 3-vector, got length $(length(S))"))
+end
+
+"(θ/2) cot(θ/2), which tends to 1 at θ = 0 and to 0 at θ = ±π"
+function _halfcot(θ)
+  if _issmall(θ)
+    x = θ^2
+    return 1 - x / 12 * (1 + x / 60 * (1 + x / 42 * (1 + x / 40)))
+  end
+  return θ / 2 / tan(θ / 2)
+end
+
+"""
+    trlog2(T; twist = false, check = true, tol = 20)
+
+Logarithm of an SO(2) or SE(2) matrix, with the angle in (-π, π]. Returns the so(2) or
+se(2) matrix or, if `twist` is set, the angle `θ` or the twist `[vx, vy, θ]`. `check` tests
+that `T` is valid to within `tol`.
+"""
+Base.@constprop :aggressive @inline function trlog2(
+  T::AbstractMatrix;
+  twist::Bool = false,
+  check::Bool = true,
+  tol::Real = 20,
+)
+  S = _log2(T, check, tol)
+  return twist ? S : _hat(S)
+end
+
+_hat(θ::Real) = skew(θ)
+_hat(S::SVector{3}) = skewa(S)
+
+"Angle or twist whose exponential is `T`."
+function _log2(T, check, tol)
+  if size(T) == (2, 2)
+    check && !isrot2(T; check, tol) && throw(DomainError(T, "not an SO(2) matrix"))
+    return _angle(T)
+  elseif size(T) == (3, 3)
+    check && !ishom2(T; check, tol) && throw(DomainError(T, "not an SE(2) matrix"))
+    θ = _angle(T)
+    x, y = tr2pos2(T)
+    # inv(V) in closed form is [a h; -h a], well conditioned for all θ in [-π, π]
+    a, h = _halfcot(θ), θ / 2
+    return SA[a*x+h*y, a*y-h*x, θ]
+  end
+  _badsize(T)
 end
 
 end # module
