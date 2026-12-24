@@ -235,3 +235,14 @@ end
   @test_throws DomainError unitvec([1e-16, 0, 0])
   @test unitvec([1e-16, 0, 0]; tol = 0) == [1, 0, 0]
 end
+
+@testset "removesmall" begin
+  @test removesmall([1, 2, 3]) == [1, 2, 3]
+  @test removesmall([1, 2, 3, 1e-6, -1e-6]) == [1, 2, 3, 1e-6, -1e-6]
+  @test removesmall([1, 2, 3, 1e-15, -1e-15]) == [1, 2, 3, 0, 0]
+  @test removesmall([1, 2, 3, 1e-10, -1e-10]) == [1, 2, 3, 1e-10, -1e-10]
+  @test removesmall([1, 2, 3, 1e-10, -1e-10]; tol = 1e8) == [1, 2, 3, 0, 0]
+  @test removesmall([1, 1e-15, -4.4e-15, -4.5e-15]) == [1, 0, 0, -4.5e-15]
+  @test removesmall([1 1e-16; -1e-16 1]) == [1 0; 0 1]
+  @test @inferred(removesmall(SA[1.0, 1e-16])) === SA[1.0, 0.0]
+end

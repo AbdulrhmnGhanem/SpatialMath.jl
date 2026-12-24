@@ -6,6 +6,7 @@ export unitvec,
   normsq,
   iszerovec,
   isnearzero,
+  removesmall,
   isunittwist,
   isunittwist2,
   unittwist,
@@ -71,6 +72,14 @@ iszerovec(v; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64)) =
 Test whether the number `x` is zero to within `tol * eps(Float64)`.
 """
 isnearzero(x::Number; tol = 20) = abs(x) < tol * eps(Float64)
+
+"""
+    removesmall(v; tol = 20)
+
+Replace the elements of `v` smaller in magnitude than `tol * eps(Float64)` by zero.
+"""
+removesmall(v; tol = 20) = map(x -> ifelse(isnearzero(x; tol), zero(x), x), v)
+removesmall(v::Tuple; tol = 20) = removesmall(SVector(promote(v...)); tol)
 
 """
     isunittwist(S; tol = 20)
