@@ -211,3 +211,66 @@ end
   @test_throws DimensionMismatch frame_axes(T; length = (1, 2, 3))
   @test @inferred(frame_axes(T)) isa NamedTuple
 end
+
+@testset "pose sequence" begin
+  rot2(θ) = [cos(θ) -sin(θ); sin(θ) cos(θ)]
+  rotz(θ) = [cos(θ) -sin(θ) 0; sin(θ) cos(θ) 0; 0 0 1]
+  rotx(θ) = [1 0 0; 0 cos(θ) -sin(θ); 0 sin(θ) cos(θ)]
+  T0 = SE3([
+    0.9362933635841992 -0.2750958473182437 0.21835066314633444 1
+    0.28962947762551555 0.9564250858492325 -0.03695701352462508 2
+    -0.19866933079506122 0.09784339500725571 0.975170327201816 3
+    0 0 0 1
+  ])
+  T1 = SE3([
+    -0.3182866566962369 -0.26570625318624524 -0.9099965885578137 -1
+    0.6954690328255115 -0.7177665845852386 -0.03367423991108592 0
+    -0.644217687237691 -0.6435925085569042 0.41324599741504076 5
+    0 0 0 1
+  ])
+  Ts = pose_sequence(T0, T1; n = 5)
+  @test Ts isa Vector{SE3{Float64}}
+  @test length(Ts) == 5
+  @test matrix(Ts[1]) ≈ matrix(T0)
+  @test matrix(Ts[5]) ≈ matrix(T1)
+  # trinterp(T0, T1, 0.25) in Python
+  @test matrix(Ts[2]) ≈ [
+    0.7295868785955243 -0.6816013017529163 -0.05588069460886843 0.5
+    0.6710491155495106 0.6977374936510208 0.25070994091541615 1.5
+    -0.1318941662904744 -0.22041337391892024 0.9664480707706022 3.5
+    0 0 0 1
+  ]
+
+  # from the identity, for each type
+  @test rotation.(pose_sequence(SO2(rot2(1)); n = 3)) ≈ rot2.([0, 0.5, 1])
+  @test rotation.(pose_sequence(SO3(rotx(1)); n = 3)) ≈ rotx.([0, 0.5, 1])
+  Ts = pose_sequence(SE2([rot2(-1) [2, 4]; 0 0 1]); n = 3)
+  @test rotation.(Ts) ≈ rot2.([0, -0.5, -1])
+  @test translation.(Ts) == [[0, 0], [1, 2], [2, 4]]
+  @test length(pose_sequence(SO2(rot2(1)))) == 100
+
+  # the shorter way round
+  @test rotation(pose_sequence(SO2(rot2(3)), SO2(rot2(-3)); n = 3)[2]) ≈ rot2(π)
+  @test rotation(pose_sequence(SO3(rotz(3)), SO3(rotz(-3)); n = 3)[2]) ≈ rotz(π)
+
+  # no rotation, tiny rotations, and half turns about all kinds of axes
+  X = SO3(rotx(0.3))
+  @test all(R -> R ≈ rotation(X), rotation.(pose_sequence(X, X; n = 4)))
+  @test rotation(pose_sequence(SO3(rotx(1e-9)); n = 3)[2])[3, 2] ≈ 5e-10
+  @testset "angle $θ about $u" for θ in (π, π - 1e-9, 2.5),
+    u in normalize.([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 2, 3], [-3, 1, 0], [1, -1, 1]])
+
+    K = skew(u)
+    turn(θ) = [1 0 0; 0 1 0; 0 0 1] + sin(θ) * K + (1 - cos(θ)) * K^2
+    Rs = rotation.(pose_sequence(SO3(turn(θ)); n = 3))
+    @test Rs[3] ≈ turn(θ)
+    @test Rs[2] ≈ turn(θ / 2) || (θ == π && Rs[2] ≈ turn(-θ / 2))
+  end
+
+  # mixed number types are promoted, mixed kinds of pose are an error
+  a = SO2(Float32[1 0; 0 1])
+  @test pose_sequence(a; n = 2) isa Vector{SO2{Float32}}
+  @test pose_sequence(a, SO2(rot2(1)); n = 2) isa Vector{SO2{Float64}}
+  @test_throws ArgumentError pose_sequence(a, SO3(rotx(1)))
+  @test_throws ArgumentError pose_sequence(a; n = 1)
+end

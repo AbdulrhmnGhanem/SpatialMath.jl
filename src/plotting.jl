@@ -3,7 +3,7 @@
 
 export circle, arc, box, ellipse
 export sphere, ellipsoid, cylinder, cone, cuboid, CUBOID_EDGES, CUBOID_FACES
-export frame_axes
+export frame_axes, pose_sequence
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -333,3 +333,69 @@ end
 
 _origin(X::Union{SE2,SE3}) = translation(X)
 _origin(::AbstractPose{N,T}) where {N,T} = zero(SVector{N,T})
+
+"""
+    pose_sequence(X1, X2; n = 100)
+    pose_sequence(X; n = 100)
+
+Vector of `n` poses moving from `X1` to `X2`, both included, for example to animate a
+coordinate frame. With one argument the motion starts at the identity.
+
+The origin moves along a straight line and the orientation turns at a constant rate about a
+fixed axis, taking the shorter way round.
+"""
+function pose_sequence(X1::P, X2::P; n::Integer = 100) where {P<:AbstractPose}
+  n ≥ 2 || throw(ArgumentError("a sequence needs at least 2 poses, got n = $n"))
+  R1 = rotation(X1)
+  axis, θ = _axis_angle(R1' * rotation(X2))
+  t1, t2 = _origin(X1), _origin(X2)
+  return map(0:(n-1)) do k
+    s = (k // (n - 1))
+    return _compose(P, R1 * _turn(axis, θ * s), t1 + (t2 - t1) * s)
+  end
+end
+function pose_sequence(X1::AbstractPose, X2::AbstractPose; n::Integer = 100)
+  nameof(typeof(X1)) == nameof(typeof(X2)) ||
+    throw(ArgumentError("cannot interpolate between $(typeof(X1)) and $(typeof(X2))"))
+  T = promote_type(eltype(X1), eltype(X2))
+  return pose_sequence(_retype(T, X1), _retype(T, X2); n)
+end
+pose_sequence(X::AbstractPose; n::Integer = 100) = pose_sequence(_identity(X), X; n)
+
+for P in (:SO2, :SE2, :SO3, :SE3)
+  @eval _retype(::Type{T}, X::$P) where {T} = $P{T}(matrix(X), unchecked)
+  @eval _identity(X::$P{T}) where {T} = $P{T}(one(matrix(X)), unchecked)
+end
+_compose(::Type{P}, R, t) where {P<:Union{SO2,SO3}} = P(R, unchecked)
+_compose(::Type{P}, R, t) where {P<:Union{SE2,SE3}} = P(rt2tr(R, t), unchecked)
+
+# In 2D the axis is ±z, so fold its sign into the angle.
+_axis_angle(R::StaticMatrix{2,2}) = (nothing, atan(R[2, 1] - R[1, 2], R[1, 1] + R[2, 2]))
+_turn(::Nothing, θ) = ((s, c) = sincos(θ); SA[c -s; s c])
+
+"Rotation axis and angle in [0, π], accurate for all angles including those close to π."
+function _axis_angle(R::StaticMatrix{3,3})
+  # Unnormalised quaternion, computed from its largest element to avoid cancellation.
+  a, b, c, t = R[1, 1], R[2, 2], R[3, 3], tr(R)
+  x, y, z = R[3, 2] - R[2, 3], R[1, 3] - R[3, 1], R[2, 1] - R[1, 2]
+  xy, yz, zx = R[1, 2] + R[2, 1], R[2, 3] + R[3, 2], R[3, 1] + R[1, 3]
+  m = max(a, b, c, t)
+  w, v = if m == t
+    (1 + t, SA[x, y, z])
+  elseif m == a
+    (x, SA[1+a-b-c, xy, zx])
+  elseif m == b
+    (y, SA[xy, 1-a+b-c, yz])
+  else
+    (z, SA[zx, yz, 1-a-b+c])
+  end
+  l = norm(v)
+  iszero(l) && return (SA[zero(l), zero(l), one(l)], zero(l))
+  return ((w < 0 ? -v : v) / l, 2 * atan(l, abs(w)))
+end
+
+function _turn(axis::StaticVector{3}, θ)
+  K = skew(axis)
+  s, c = sincos(θ)
+  return I + s * K + (1 - c) * K * K
+end
