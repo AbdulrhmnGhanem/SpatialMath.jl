@@ -180,3 +180,18 @@ const GOLD_AD = [
   @test Ad(SO2(0.3)) == [1;;]
   @test jacob(X) ≈ [rot2(0.7) [0, 0]; 0 0 1]
 end
+
+const GOLD_NORM = [
+  0.7706346113036502 -0.6372772519562204 1.5
+  0.6372772519562204 0.7706346113036502 -2
+  0 0 1
+]
+@testset "normalize" begin
+  D = [0.01 0.02 0; 0 -0.01 0; 0 0 0]
+  X = SE2(matrix(SE2(1.5, -2, 0.7)) + D; check = false)
+  @test matrix(normalize(X)) ≈ GOLD_NORM
+  @test det(normalize(X)) ≈ 1
+  R = normalize(SO2(1.01 * rot2(0.3); check = false))
+  @test R ≈ SO2(0.3)
+  @test normalize(SE2(1, 2, 0.3)) ≈ SE2(1, 2, 0.3)
+end

@@ -3,7 +3,7 @@
 export xyt
 
 using .Transforms2D: _fromrad, rot2, tr2adjoint2, tr2jac2, tr2xyt, transl2, trexp2,
-  trinterp2, trlog2, trot2
+  trinterp2, trlog2, trnorm2, trot2
 
 @doc """
     SO2(θ; unit = :rad)
@@ -162,3 +162,11 @@ Ad(X::Union{SO2,SE2}) = tr2adjoint2(X.A)
 `X` is the pose of {B} relative to {A}.
 """
 jacob(X::SE2) = tr2jac2(X.A)
+
+"""
+    normalize(X)
+
+Pose with its rotation made exactly orthogonal again, to remove the rounding errors that
+build up over many products.
+"""
+LinearAlgebra.normalize(X::P) where {P<:Union{SO2,SE2}} = P(trnorm2(X.A), unchecked)
