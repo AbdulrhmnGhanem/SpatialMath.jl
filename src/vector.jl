@@ -36,8 +36,8 @@ Unit vector `u` parallel to `v` and the length `n` of `v`, such that `v = u * n`
 """
 function unitvec_norm(v; tol = 20)
   n = norm(v)
-  # `=== true` skips the check for symbolic lengths, whose comparison isn't a Bool.
-  if (n <= tol * eps(Float64)) === true
+  # `=== false` skips the check for symbolic lengths, whose comparison isn't a Bool.
+  if (n > tol * eps(Float64)) === false
     throw(DomainError(v, "Zero vector has no direction"))
   end
   return v / n, n

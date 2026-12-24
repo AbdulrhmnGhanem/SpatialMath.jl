@@ -278,3 +278,7 @@ end
   @test !isunittwist([1, 2, 3, 1 + 10eps(), 0, 0]; atol = eps())
   @test !isunittwist2([1, 2, 1 + 10eps()]; atol = eps())
 end
+
+@testset "unitvec of NaN" begin
+  @test_throws DomainError unitvec([NaN, 0, 0])
+end
