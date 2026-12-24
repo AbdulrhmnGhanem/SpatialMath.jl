@@ -3,6 +3,7 @@
 # Sign convention: the moment of a line is v = w × p, for direction w and any point p on
 # the line. Many texts use p × w instead, which is the negative.
 
+import Base: contains
 import .Geometry2D: distance, from_points
 
 export Line3
@@ -211,4 +212,16 @@ function closest_to_line(L1::Line3, L2::Line3; tol::Real = 20)
   w1, w2 = uw(L1), uw(L2)
   n = cross(w1, w2)
   return (; p = point(L1, dot(cross(pp(L2) - pp(L1), w2), n) / dot(n, n)), d)
+end
+
+"""
+    contains(L::Line3, p; tol = 20)
+
+Test whether the point `p` lies on the line. The tolerance on its distance is in units of
+`eps`, relative to the size of the coordinates if that is larger than 1.
+"""
+function contains(L::Line3, p; tol::Real = 20)
+  x = TransformsND._svec(Val(3), p)
+  T = promote_type(eltype(L), eltype(x))
+  return distance(L, x) <= _slack3(tol, T, _length(x), ppd(L))
 end

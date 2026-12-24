@@ -162,3 +162,19 @@ end
   @test p ≈ pp(L)
   @test d ≈ sqrt(5)
 end
+
+@testset "Line3 contains" begin
+  L = from_points(Line3, [2, 3, 7], [2, 1, 0])
+  @test contains(L, [2, 3, 7])
+  @test contains(L, (2, 1, 0))
+  @test !contains(L, [2, 1, 4])
+  @test contains(L, pp(L))
+  @test all(contains.(L, point.(L, [-1, 0, 1, 1e6])))
+  # The tolerance is a distance, whatever the length of the direction vector.
+  for s in (1e-8, 1, 1e8)
+    l = line([1, 2, 3], s * [4, 5, 6])
+    @test contains(l, [1, 2, 3])
+    @test !contains(l, [1, 2, 3.000001])
+    @test contains(l, [1, 2, 3.000001]; tol = 1e11)
+  end
+end
