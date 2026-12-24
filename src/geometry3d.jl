@@ -382,3 +382,23 @@ Base.hash(π::Plane3, h::UInt) = hash(vec(π), hash(:Plane3, h))
 Base.isapprox(π1::Plane3, π2::Plane3; kwargs...) = isapprox(vec(π1), vec(π2); kwargs...)
 
 Base.show(io::IO, π::Plane3) = print(io, "Plane3(", join(repr.(vec(π)), ", "), ")")
+
+"""
+    distance(π::Plane3, p)
+
+Shortest distance between a plane and a point.
+"""
+distance(π::Plane3, p) =
+  abs(dot(π.n, TransformsND._svec(Val(3), p)) + π.d) / _length(π.n)
+
+"""
+    contains(π::Plane3, p; tol = 20)
+
+Test whether the point `p` lies on the plane. The tolerance on its distance is in units of
+`eps`, relative to the size of the coordinates if that is larger than 1.
+"""
+function contains(π::Plane3, p; tol::Real = 20)
+  x = TransformsND._svec(Val(3), p)
+  T = promote_type(eltype(π), eltype(x))
+  return distance(π, x) <= _slack3(tol, T, _length(x), abs(π.d) / _length(π.n))
+end

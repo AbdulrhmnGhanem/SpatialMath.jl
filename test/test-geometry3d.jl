@@ -332,3 +332,13 @@ end
   @test_throws DomainError Plane3(0, 0, 0, 1)
   @test_throws DimensionMismatch Plane3([1, 2, 3])
 end
+
+@testset "Plane3 contains" begin
+  for s in (1e-8, 1, 1e8)
+    π1 = Plane3(s * [1, 2, -3, 4])
+    @test contains(π1, [1, 2, 3])
+    @test contains(π1, (-4, 0, 0))
+    @test !contains(π1, [1, 2, 3.000001])
+    @test distance(π1, [0, 0, 0]) ≈ 4 / sqrt(14)
+  end
+end
