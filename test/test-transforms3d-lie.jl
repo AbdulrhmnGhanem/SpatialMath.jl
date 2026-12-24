@@ -245,4 +245,30 @@ end
   end
 end
 
+@testset "angvec2r, angvec2tr" begin
+  for a in (0, π / 4, -π / 4, π), (k, R) in enumerate((Rx, Ry, Rz))
+    v = [i == k for i in 1:3]
+    @test angvec2r(a, v) ≈ R(a) atol = 1e-15
+    @test angvec2r(a, 5v) ≈ R(a) atol = 1e-15
+    @test angvec2tr(a, v) ≈ hom(R(a)) atol = 1e-15
+    @test angvec2tr(rad2deg(a), v; unit = :deg) ≈ hom(R(a)) atol = 1e-15
+  end
+  # Python reference
+  @test angvec2r(40, [1, 2, 3]; unit = :deg) ≈ [
+    0.7827555543247653 -0.4819544221406551 0.3937177633188482
+    0.5487988669638042 0.8328888879421271 -0.07152554761601948
+    -0.2934510960841245 0.2720588820854669 0.9164444439710635
+  ] atol = 1e-15
+  @test angvec2r(1e-10, [2, 0, 0])[3, 2] == 1e-10
+  @test angvec2r(0, [0, 0, 0]) == I
+  @test angvec2r(0, [0, 0, 0]; unit = :deg) == I
+  @test angvec2tr(0, [0, 0, 0]) == I
+  @test_throws DomainError angvec2r(0.5, [0, 0, 0])
+  @test_throws DomainError angvec2r(90, [0, 0, 0]; unit = :deg)
+  @test_throws DomainError angvec2tr(0.5, [0, 0, 0])
+  @test_throws ArgumentError angvec2r(0.5, [1, 0, 0]; unit = :grad)
+  @test_throws DimensionMismatch angvec2r(0.5, [1, 0])
+  @test last(jvp(t -> angvec2r(t[1], [0, 0, 2]), [0], [1])) == skew([0, 0, 1])
+end
+
 end # module

@@ -250,3 +250,29 @@ eps), where the axis is defined only up to sign, its largest component is positi
   end
   _throwsize(T)
 end
+
+export angvec2r, angvec2tr
+
+"""
+    angvec2r(θ, v; unit = :rad)
+
+Rotation matrix for a rotation of `θ` about the axis `v`, which need not be a unit vector.
+A zero axis is allowed only if `θ` is zero.
+"""
+function angvec2r(θ::Real, v; unit::Symbol = :rad)
+  ϕ = _lie_torad(θ, unit)
+  axis = _fsvec(Val(3), v)
+  n = norm(axis)
+  if n < 20 * _lie_eps(typeof(n))
+    abs(ϕ) < 20 * _lie_eps(typeof(ϕ)) || throw(DomainError(v, "rotation axis is zero"))
+    return one(SMatrix{3,3,promote_type(typeof(ϕ), typeof(n))})
+  end
+  return _expso3(axis / n * ϕ)
+end
+
+"""
+    angvec2tr(θ, v; unit = :rad)
+
+Homogeneous transform for a rotation of `θ` about the axis `v`, see [`angvec2r`](@ref).
+"""
+angvec2tr(θ::Real, v; unit::Symbol = :rad) = r2t(angvec2r(θ, v; unit))
