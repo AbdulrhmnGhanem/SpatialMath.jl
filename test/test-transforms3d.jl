@@ -152,3 +152,20 @@ end
     -0.5439571629532093 0.5732800013763112 -0.6127484352439201
   ]
 end
+
+@testset "eul2r and eul2tr" begin
+  a = (0.1, 0.2, 0.3)
+  d = rad2deg.(a)
+  R = rotz(0.1) * roty(0.2) * rotz(0.3)
+  @test eul2r(a...) == eul2r(a) == eul2r([a...]) ≈ R
+  @test eul2r(d...; unit = :deg) ≈ eul2r(d; unit = :deg) ≈ R
+  @test eul2tr(a...) == eul2tr(a) == r2t(eul2r(a))
+  @test eul2tr(d...; unit = :deg) ≈ eul2tr(d; unit = :deg) ≈ r2t(R)
+  # spatialmath-python: eul2r([0.1, -0.7, 2.5])
+  @test eul2r(0.1, -0.7, 2.5) ≈ [
+    -0.669434764249144 -0.3754690622426381 -0.6409992821472791
+    0.5343095063509093 -0.8428386575059874 -0.06431445278125644
+    -0.5161108871528876 -0.38554634055083303 0.7648421872844885
+  ]
+  @test_throws DimensionMismatch eul2r([1, 2, 3, 4])
+end

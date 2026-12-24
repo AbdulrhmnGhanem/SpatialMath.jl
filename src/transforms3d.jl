@@ -235,6 +235,27 @@ rpy2tr(
 ) = r2t(rpy2r(roll, pitch, yaw; unit, order))
 rpy2tr(rpy; unit::Symbol = :rad, order::Symbol = :zyx) = r2t(rpy2r(rpy; unit, order))
 
+export eul2r, eul2tr
+
+"""
+    eul2r(φ, θ, ψ; unit = :rad)
+    eul2r(eul; unit = :rad)
+
+Rotation matrix from ZYZ Euler angles: `rotz(φ) * roty(θ) * rotz(ψ)`.
+"""
+eul2r(φ::Number, θ::Number, ψ::Number; unit::Symbol = :rad) =
+  rotz(φ; unit) * roty(θ; unit) * rotz(ψ; unit)
+eul2r(eul; unit::Symbol = :rad) = eul2r(_svec(Val(3), eul)...; unit)
+
+"""
+    eul2tr(φ, θ, ψ; unit = :rad)
+    eul2tr(eul; unit = :rad)
+
+Homogeneous transform from ZYZ Euler angles, see [`eul2r`](@ref).
+"""
+eul2tr(φ::Number, θ::Number, ψ::Number; unit::Symbol = :rad) = r2t(eul2r(φ, θ, ψ; unit))
+eul2tr(eul; unit::Symbol = :rad) = r2t(eul2r(eul; unit))
+
 include("transforms3d_lie.jl")
 
 end # module
