@@ -278,3 +278,16 @@ Base.:*(J::SpatialInertia, A::SpatialAcceleration) = SpatialForce(J.A * A.S, unc
 Inertia of two bodies joined together, both expressed in the same frame.
 """
 Base.:+(X::SpatialInertia, Y::SpatialInertia) = SpatialInertia(X.A + Y.A, unchecked)
+
+"""
+    T::SE3 * J::SpatialInertia
+    S::Twist3 * J::SpatialInertia
+
+Express in frame A the inertia `J` given in frame B, where `T` is the pose of B relative to
+A. With `X` the adjoint of `T` this is `X⁻ᵀ * J * X⁻¹`.
+"""
+function Base.:*(T::SE3, J::SpatialInertia)
+  X = tr2adjoint(inv(T).A)
+  return SpatialInertia(X' * J.A * X, unchecked)
+end
+Base.:*(S::Twist3, J::SpatialInertia) = exp(S) * J

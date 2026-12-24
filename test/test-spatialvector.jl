@@ -193,3 +193,32 @@ end
   J, V = SpatialInertia(3, [2, 0, 0], I(3)), SpatialVelocity([0, 0, 0], [0, 0, 5])
   @test V × (J * V) == SpatialForce([-3 * 5^2 * 2, 0, 0], [0, 0, 0])
 end
+
+@testset "transform inertia" begin
+  J = @inferred T1 * I1
+  @test J ≈ SpatialInertia(2, T1 * [1, 2, 3], conjugation(T1, J1))
+  @test inv(T1) * J ≈ I1
+  @test T1 * (T1 * I1) ≈ (T1 * T1) * I1
+  @test (@allocated T1 * I1) == 0
+
+  A = SpatialAcceleration(S2)
+  @test J * (T1 * V1) ≈ T1 * (I1 * V1)
+  @test J * (T1 * A) ≈ T1 * (I1 * A)
+  # Kinetic energy does not depend on the frame.
+  @test dot(J * (T1 * V1), T1 * V1) ≈ dot(I1 * V1, V1)
+end
+
+@testset "force is the rate of change of momentum" begin
+  # Move the body along a path with velocity V1 + A*t at small t, and differentiate the
+  # momentum of the transformed inertia numerically.
+  A = SpatialAcceleration(S2)
+  function momentum(h)
+    x = vec(V1) * h + vec(A) * h^2 / 2
+    X = [SpatialMath.skew(x[4:6]) x[1:3]; 0 0 0 0]
+    T = SE3(exp(Matrix(X)))
+    return (T * I1) * SpatialVelocity(vec(V1) + h * vec(A))
+  end
+  h = 1e-5
+  rate = (vec(momentum(h)) - vec(momentum(-h))) / 2h
+  @test rate ≈ vec(I1 * A + V1 × (I1 * V1)) rtol = 1e-7
+end
