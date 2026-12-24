@@ -458,3 +458,34 @@ end
   L = line([1, 2, 3], [0.5, -1, 2])
   @test intersect_plane(X * L, X * π1).p ≈ X * intersect_plane(L, π1).p
 end
+
+@testset "number types and allocations" begin
+  for T in (Float32, Float64, BigFloat)
+    p, w, q, z = T.(SA[1, 2, 3]), T.(SA[1, -1, 2]), T.(SA[0, 1, 5]), T.(SA[1, 3, -1])
+    a, b = @inferred(line(p, w)), line(q, z)
+    X = SE3(SpatialMath.Transforms3D.trotx(T(0.3)))
+    π1 = @inferred from_points(Plane3, p, q, z)
+    @test eltype(a) == eltype(π1) == T
+    @test @inferred(X * a) isa Line3{T}
+    @test @inferred(X * π1) isa Plane3{T}
+    @test eltype(@inferred(point(a, T(2)))) == T
+    @test @inferred(distance(a, b)) isa T
+    @test @inferred(closest_to_line(a, b)).d isa T
+    @test @inferred(side(a, b)) isa T
+    @test @inferred(from_lines(Plane3, a, b)) isa Plane3{T}
+    @test @inferred(from_planes(Line3, π1, Plane3{T}(Plane3(1, 0, 0, 0)))) isa Line3{T}
+    @test commonperp(a, b) isa Line3{T}
+    @test intersect_plane(a, Plane3{T}(Plane3(1, 0, 0, 0))).lam isa T
+    @test intersect_volume(a, T.(SA[-5, 5, -5, 5, -5, 5])).lam isa Tuple{T,T}
+    @test contains(X * a, X * p)
+  end
+  a, b = line([1, 2, 3], [0.5, -1, 2]), line([-2, 0.5, 1], [1, 3, -0.7])
+  X, bounds, π1 = one(SE3), SA[-5.0, 5, -5, 5, -5, 5], Plane3(1, 2, 3, 4)
+  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
+  @test allocs(*, X, a) == 0
+  @test allocs(distance, a, b) == 0
+  @test allocs(commonperp, a, b) == 0
+  @test allocs(intersect_plane, a, π1) == 0
+  @test allocs(intersect_volume, a, bounds) == 0
+  @test allocs(contains, a, SA[1.0, 2, 3]) == 0
+end
