@@ -472,3 +472,23 @@ Inverse of [`from_eulervec`](@ref).
 """
 eulervec(q::UnitQuaternion) =
   2 * _logvec(UnitQuaternion(Quaternions.qpositive(vec(q)), unchecked))
+
+"""
+    angdist(q1, q2; metric = 3)
+
+Distance between the rotations of two unit quaternions. It is zero for `q` and `-q`. With
+`d = abs(dot(q1, q2))` and the angle `θ` of the rotation between them, `metric` is one of
+
+- `0`: `1 - d`, in [0, 1]
+- `1`, `2` or `3`: `acos(d) = θ/2`, in [0, π/2]
+- `4`: `acos(2d^2 - 1) = θ`, in [0, π]
+
+The default is therefore *half* the angle of the rotation, as in the original toolboxes,
+unlike the default for `SO3` and `SE3`. All metrics are accurate for small angles.
+"""
+function angdist(p::UnitQuaternion, q::UnitQuaternion; metric::Integer = 3)
+  metric in 0:4 || throw(ArgumentError("metric must be 0 to 4, got $metric"))
+  θ = Quaternions.qangle(vec(p), vec(q))
+  metric == 0 && return 2 * sin(θ / 4)^2
+  return metric == 4 ? θ : θ / 2
+end

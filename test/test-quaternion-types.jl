@@ -476,3 +476,28 @@ end
   @test angvec(one(UnitQuaternion)) == (0, [0, 0, 0])
   @test eulervec(one(UnitQuaternion)) == eulervec(-one(UnitQuaternion)) == [0, 0, 0]
 end
+
+@testset "distance between unit quaternions" begin
+  p, q = from_rpy(UnitQuaternion, 0.2, 0.3, 0.4), Rx(UnitQuaternion, π / 2)
+  # from spatialmath-python
+  gold = [
+    0.2685769388549327,
+    0.7503898723818906,
+    0.7503898723818906,
+    0.7503898723818905,
+    1.500779744763781,
+  ]
+  a, b = Rx(UnitQuaternion, 1.0), Rx(UnitQuaternion, 1.0 + 1e-10)
+  for metric in 0:4
+    @test angdist(p, q; metric) ≈ gold[metric+1]
+    @test angdist(p, q; metric) ≈ angdist(q, p; metric)
+    @test angdist(p, p; metric) == 0
+    @test angdist(p, -p; metric) == 0
+    @test angdist(p, -q; metric) ≈ angdist(p, q; metric)
+  end
+  @test angdist(p, q) == angdist(p, q; metric = 3)
+  @test angdist(p, q; metric = 4) ≈ angvec(p \ q)[1]
+  @test angdist(a, b; metric = 4) ≈ 1e-10 rtol = 1e-5
+  @test angdist(one(q), Rx(UnitQuaternion, π)) ≈ π / 2
+  @test_throws ArgumentError angdist(p, q; metric = 5)
+end
