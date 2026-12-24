@@ -11,7 +11,7 @@ using ..TransformsND
 using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2, trexp2, trlog2
+  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -272,6 +272,30 @@ function _log2(T, check, tol)
     return SA[a*x+h*y, a*y-h*x, θ]
   end
   _badsize(T)
+end
+
+"""
+    tr2adjoint2(T)
+
+Adjoint matrix of an SO(2) (1×1) or SE(2) (3×3) matrix, for twists ordered `[vx, vy, ω]`.
+"""
+function tr2adjoint2(T::AbstractMatrix{E}) where {E}
+  size(T) == (2, 2) && return SMatrix{1,1,E}(one(E))
+  size(T) == (3, 3) || _badsize(T)
+  A = _smat(Val(3), T)
+  o, l = zero(E), one(E)
+  return SA[A[1, 1] A[1, 2] A[2, 3]; A[2, 1] A[2, 2] -A[1, 3]; o o l]
+end
+
+"""
+    tr2jac2(T)
+
+3×3 Jacobian that maps a spatial velocity `[vx, vy, ω]` from frame {B} to frame {A}, where
+`T` is the pose of {B} relative to {A}.
+"""
+function tr2jac2(T::AbstractMatrix)
+  size(T) == (3, 3) || throw(DimensionMismatch("expected a 3×3 matrix, got $(size(T))"))
+  return r2t(t2r(T))
 end
 
 end # module

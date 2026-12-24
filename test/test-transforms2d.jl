@@ -174,3 +174,14 @@ end
   T = trot2(big"0.3"; t = (1, 2))
   @test trexp2(trlog2(T)) ≈ T atol = 1e-70
 end
+
+@testset "tr2adjoint2 and tr2jac2" begin
+  T = xyt2tr([1, 2, 0.2])
+  X = [1, 2, 3]
+  @test tr2adjoint2(T) * X ≈ vexa(T * skewa(X) * trinv2(T))
+  @test tr2adjoint2(trot2(0.7; t = (3, -4)))[:, 3] == [-4, -3, 1]
+  @test tr2adjoint2(rot2(0.3)) == ones(1, 1)
+  @test_throws DimensionMismatch tr2adjoint2(ones(4, 4))
+  @test tr2jac2(trot2(0.3; t = [4, 5])) == trot2(0.3)
+  @test_throws DimensionMismatch tr2jac2(rot2(0.3))
+end
