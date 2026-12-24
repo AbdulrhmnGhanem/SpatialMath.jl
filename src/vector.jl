@@ -42,7 +42,7 @@ function unitvec_norm(v; tol = 20)
   end
   return v / n, n
 end
-unitvec_norm(v::Tuple; tol = 20) = unitvec_norm(SVector(promote(v...)); tol)
+unitvec_norm(v::Tuple; tol = 20) = unitvec_norm(_vector(v); tol)
 
 """
     isunitvec(v; tol = 20)
@@ -81,7 +81,7 @@ isnearzero(x::Number; tol = 20) = abs(x) < tol * eps(Float64)
 Replace the elements of `v` smaller in magnitude than `tol * eps(Float64)` by zero.
 """
 removesmall(v; tol = 20) = map(x -> ifelse(isnearzero(x; tol), zero(x), x), v)
-removesmall(v::Tuple; tol = 20) = removesmall(SVector(promote(v...)); tol)
+removesmall(v::Tuple; tol = 20) = removesmall(_vector(v); tol)
 
 """
     project(v1, v2)
@@ -89,7 +89,8 @@ removesmall(v::Tuple; tol = 20) = removesmall(SVector(promote(v...)); tol)
 Projection of `v1` onto the direction of `v2`, which need not be a unit vector. The result
 is zero if `v2` is zero.
 """
-function project(v1, v2)
+function project(a, b)
+  v1, v2 = _vector(a), _vector(b)
   # Scaling first avoids overflow and underflow of the squared length.
   scale = maximum(abs, v2)
   degenerate = iszero(scale) === true
@@ -97,7 +98,6 @@ function project(v1, v2)
   d = dot(u, u)
   return (dot(v1, u) / (degenerate ? one(d) : d)) * u
 end
-project(v1::Tuple, v2::Tuple) = project(SVector(promote(v1...)), SVector(promote(v2...)))
 
 """
     orthogonalize(v1, v2; normalize = true)
@@ -105,7 +105,8 @@ project(v1::Tuple, v2::Tuple) = project(SVector(promote(v1...)), SVector(promote
 Component of `v1` orthogonal to `v2`, scaled to unit length unless `normalize` is false.
 Throws a `DomainError` if it has no direction because `v1` is parallel to `v2`.
 """
-function orthogonalize(v1, v2; normalize::Bool = true)
+function orthogonalize(a, b; normalize::Bool = true)
+  v1, v2 = _vector(a), _vector(b)
   v = v1 - project(v1, v2)
   normalize || return v
   n = norm(v)
@@ -115,8 +116,9 @@ function orthogonalize(v1, v2; normalize::Bool = true)
   end
   return v / n
 end
-orthogonalize(v1::Tuple, v2::Tuple; normalize::Bool = true) =
-  orthogonalize(SVector(promote(v1...)), SVector(promote(v2...)); normalize)
+
+_vector(v::Tuple) = SVector(promote(v...))
+_vector(v) = v
 
 """
     isunittwist(S; tol = 20)

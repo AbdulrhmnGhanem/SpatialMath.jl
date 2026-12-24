@@ -282,3 +282,8 @@ end
 @testset "unitvec of NaN" begin
   @test_throws DomainError unitvec([NaN, 0, 0])
 end
+
+@testset "mixed tuples and vectors" begin
+  @test project([3, 1, 4], (2, 2, 0)) ≈ [2, 2, 0]
+  @test orthogonalize((3, 1, 4), [2, 2, 0]; normalize = false) ≈ [1, -1, 4]
+end
