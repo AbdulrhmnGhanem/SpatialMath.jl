@@ -5,10 +5,10 @@ using Random: Random, AbstractRNG
 using StaticArrays: SA, SMatrix, SVector, StaticMatrix, StaticVector
 
 # Functional layer: plain matrices and vectors, one submodule per file.
+include("transformsnd.jl")
 include("angle.jl")
 include("vector.jl")
 include("numeric.jl")
-include("transformsnd.jl")
 include("transforms2d.jl")
 include("quaternions.jl")
 include("transforms3d.jl")
@@ -19,6 +19,7 @@ using .TransformsND
 # Object layer: value types, exported from SpatialMath itself.
 include("types.jl")
 include("pose_common.jl")
+include("geometry_poses.jl")
 include("pose2d.jl")
 include("pose3d.jl")
 include("quaternion.jl")
