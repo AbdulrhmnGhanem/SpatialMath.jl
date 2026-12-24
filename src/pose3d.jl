@@ -195,9 +195,9 @@ end
 Pose in 3D of a pose in the xy-plane, at the height `z`.
 """
 SE3(X::SE2; z::Real = 0) = lift3(X; z)
-SE3{T}(X::SE2; z::Real = 0) where {T<:Real} = SE3{T}(lift3(X; z))
-SE3{T}(X::SO3) where {T<:Real} = SE3{T}(SE3(X))
-SO3{T}(X::SE3) where {T<:Real} = SO3{T}(SO3(X))
+# Any other arguments that `SO3` and `SE3` take, now with an element type.
+SE3{T}(args...; kwargs...) where {T<:Real} = SE3{T}(SE3(args...; kwargs...))
+SO3{T}(args...; kwargs...) where {T<:Real} = SO3{T}(SO3(args...; kwargs...))
 
 export nvec, ovec, avec
 

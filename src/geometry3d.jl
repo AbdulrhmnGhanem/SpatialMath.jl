@@ -72,6 +72,7 @@ end
 
 Line3(L::Line3) = L
 Line3{T}(L::Line3) where {T<:Real} = Line3{T}(L.v, L.w, unchecked)
+Line3{T}(args...; kwargs...) where {T<:Real} = Line3{T}(Line3(args...; kwargs...))
 Base.convert(::Type{Line3{T}}, L::Line3) where {T<:Real} = Line3{T}(L)
 Base.promote_rule(::Type{Line3{T}}, ::Type{Line3{S}}) where {T,S} =
   Line3{promote_type(T, S)}
@@ -370,6 +371,7 @@ Plane3(a::Real, b::Real, c::Real, d::Real) = Plane3((a, b, c, d))
 
 Plane3(π::Plane3) = π
 Plane3{T}(π::Plane3) where {T<:Real} = Plane3{T}(π.n, π.d, unchecked)
+Plane3{T}(args...) where {T<:Real} = Plane3{T}(Plane3(args...))
 Base.convert(::Type{Plane3{T}}, π::Plane3) where {T<:Real} = Plane3{T}(π)
 Base.promote_rule(::Type{Plane3{T}}, ::Type{Plane3{S}}) where {T,S} =
   Plane3{promote_type(T, S)}

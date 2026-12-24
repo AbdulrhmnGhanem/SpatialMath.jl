@@ -65,6 +65,7 @@ for (V, Super, doc) in _SPATIAL_VECTORS
     end
 
     $V{T}(X::$V) where {T<:Real} = $V{T}(X.S, unchecked)
+    $V{T}(args...) where {T<:Real} = $V{T}($V(args...))
     $V(X::$V) = X
     Base.convert(::Type{$V{T}}, X::$V) where {T<:Real} = $V{T}(X)
     Base.promote_rule(::Type{$V{T}}, ::Type{$V{S}}) where {T,S} = $V{promote_type(T, S)}
@@ -232,6 +233,8 @@ function _checksymmetric(A)
 end
 
 SpatialInertia{T}(X::SpatialInertia) where {T<:Real} = SpatialInertia{T}(X.A, unchecked)
+SpatialInertia{T}(args...; kwargs...) where {T<:Real} =
+  SpatialInertia{T}(SpatialInertia(args...; kwargs...))
 SpatialInertia(X::SpatialInertia) = X
 Base.convert(::Type{SpatialInertia{T}}, X::SpatialInertia) where {T<:Real} =
   SpatialInertia{T}(X)

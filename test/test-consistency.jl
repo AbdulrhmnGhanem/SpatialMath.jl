@@ -89,3 +89,43 @@ end
     @test X != X && isequal(X, X) && X in Set([X])
   end
 end
+
+@testset "$P with an element type" for (P, x) in OBJECTS
+  F = P{Float32}
+  @test (@inferred F(P(x))) isa F
+  @test F(x) isa F && F(x) == F(P(x))
+  @test eltype(P(x)) === eltype(P{Float64}) === Float64 && eltype(F) === Float32
+  @test convert(F, P(x)) isa F && P(P(x)) === P(x) && convert(P, P(x)) === P(x)
+  @test [P(x), F(x)] isa Base.Vector{P{Float64}}
+  @test P{BigFloat}(P(x)) == P(x)
+  @test_throws Union{MethodError,DimensionMismatch} F("x")
+end
+
+@testset "other constructors with an element type" begin
+  R, t, q = SO3(_X3), translation(_X3), UnitQuaternion(_X3)
+  F = SE3{Float32}
+  for args in (
+    (1, 2, 3),
+    ([1, 2, 3],),
+    ((1, 2, 3),),
+    (R, t),
+    (matrix(R), t),
+    (R,),
+    (q,),
+    (q, t),
+    (UnitDualQuaternion(_X3),),
+    (Twist3(_X3),),
+    (SE2(1, 2, 3),),
+  )
+    @test F(args...) isa F && F(args...) == F(SE3(args...))
+  end
+  @test F(R; t) == F(_X3) && F(SE2(1, 2, 3); z = 4) == F(SE3(SE2(1, 2, 3); z = 4))
+  @test SE2{Float32}(Twist2(1:3)) isa SE2{Float32}
+  @test SO3{Float32}(q) isa SO3{Float32} && SO3{Float32}(_X3) isa SO3{Float32}
+  @test UnitDualQuaternion{Float32}(_X3) isa UnitDualQuaternion{Float32}
+  @test UnitQuaternion{Float32}(2 * matrix(R); check = false) isa UnitQuaternion{Float32}
+  @test Line3{Float32}([0, 0, 1], [1, 0, 0]) isa Line3{Float32}
+  @test Plane3{Float32}(1, 2, 3, 4) isa Plane3{Float32}
+  @test SpatialForce{Float32}(1:3, 4:6) isa SpatialForce{Float32}
+  @test SpatialInertia{Float32}(1, 1:3) isa SpatialInertia{Float32}
+end

@@ -101,6 +101,7 @@ Base.broadcastable(X::AbstractDualQuaternion) = Ref(X)
 for D in (:DualQuaternion, :UnitDualQuaternion)
   @eval begin
     $D{T}(X::$D) where {T<:Real} = $D{T}(_parts(X)..., unchecked)
+    $D{T}(args...; kwargs...) where {T<:Real} = $D{T}($D(args...; kwargs...))
     Base.convert(::Type{$D{T}}, X::$D) where {T<:Real} = $D{T}(X)
     Base.promote_rule(::Type{$D{T}}, ::Type{$D{S}}) where {T,S} = $D{promote_type(T, S)}
     Base.copy(X::$D) = X # `X^1` needs it

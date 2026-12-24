@@ -122,7 +122,7 @@ Base.zero(::Quaternion{T}) where {T} = zero(Quaternion{T})
 for Q in (:Quaternion, :UnitQuaternion)
   @eval begin
     $Q{T}(q::$Q) where {T<:Real} = $Q{T}(q.s, q.v, unchecked)
-    $Q{T}(args...) where {T<:Real} = $Q{T}($Q(args...))
+    $Q{T}(args...; kwargs...) where {T<:Real} = $Q{T}($Q(args...; kwargs...))
     Base.convert(::Type{$Q{T}}, q::$Q) where {T<:Real} = $Q{T}(q)
     Base.convert(::Type{$Q}, q::$Q) = q
     Base.promote_rule(::Type{$Q{T}}, ::Type{$Q{S}}) where {T,S} = $Q{promote_type(T, S)}

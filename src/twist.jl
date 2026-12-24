@@ -336,6 +336,7 @@ end
 
 SE2(S::Twist2) = exp(S)
 SE3(S::Twist3) = exp(S)
+SE2{T}(S::Twist2) where {T<:Real} = SE2{T}(exp(S))
 Twist2(X::SE2) = Twist2(trlog2(X.A; twist = true, check = false), unchecked)
 Twist3(X::SE3) = Twist3(trlog(X.A; twist = true, check = false), unchecked)
 
