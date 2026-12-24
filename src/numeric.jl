@@ -8,7 +8,7 @@ using StaticArrays: SMatrix, SVector, StaticVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
-export numjac, numhess, array2str
+export numjac, numhess, array2str, str2array
 
 """
     numjac(f, x; dx = nothing, SO = 0, SE = 0)
@@ -135,5 +135,22 @@ function array2str(
   return isnothing(brackets) ? s : string(brackets[1], s, brackets[2])
 end
 array2str(X::Tuple; kwargs...) = array2str(SVector(promote(X...)); kwargs...)
+
+"""
+    str2array(s)
+
+Parse a matrix from a string such as `"[1 2; 3 4]"`. Elements are separated by spaces or
+commas, and rows by `;`, `|` or newlines, so the output of [`array2str`](@ref) can be read
+back. The result is always a matrix, with a single row if there is no row separator.
+"""
+function str2array(s::AbstractString)
+  rows = split(strip(s, [' ', '\t', '\r', '\n', '[', ']']), [';', '|', '\n'])
+  filter!(!isempty ∘ strip, rows)
+  isempty(rows) && throw(ArgumentError("no numbers in \"$s\""))
+  values = [parse.(Float64, split(row, r"[,\s]+"; keepempty = false)) for row in rows]
+  allequal(length.(values)) ||
+    throw(DimensionMismatch("rows have different lengths in \"$s\""))
+  return stack(values; dims = 1)
+end
 
 end # module

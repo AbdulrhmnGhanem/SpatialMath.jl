@@ -88,3 +88,16 @@ end
   @test array2str([1 2; 3 4]; rowsep = "; ", brackets = nothing) == "1, 2; 3, 4"
   @test array2str([1234567 0.000123456; -2.5 1e-13]) == "[ 1.23e+06, 0.000123 | -2.5, 0 ]"
 end
+
+@testset "str2array" begin
+  @test str2array("[1 2, 3; 4,5 6e-1]") == [1 2 3; 4 5 0.6]
+  @test str2array("1 2 3") == [1 2 3]
+  @test str2array(" [ -1 ; 2 ; ] ") == [-1; 2;;]
+  @test str2array("[1 2\n 3 4]") == [1 2; 3 4]
+  A = [1 -2.5 3; 4e-5 5 6]
+  @test str2array(array2str(A)) == A
+  @test str2array(array2str(A; rowsep = "; ")) == A
+  @test_throws DimensionMismatch str2array("1 2; 3")
+  @test_throws ArgumentError str2array("1 foo")
+  @test_throws ArgumentError str2array("[]")
+end
