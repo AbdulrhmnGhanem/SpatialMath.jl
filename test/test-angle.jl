@@ -200,3 +200,8 @@ end
     @test abs(wrap_mpi2_pi2(θ)) <= Float32(π) / 2
   end
 end
+
+@testset "statistics of no angles" begin
+  @test isnan(angle_mean(Float64[]))
+  @test isnan(angle_std(Float64[]))
+end

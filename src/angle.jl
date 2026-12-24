@@ -146,7 +146,7 @@ end
 Circular standard deviation of a collection of angles.
 """
 function angle_std(Θ)
-  R = hypot(mean(cos, Θ), mean(sin, Θ))
+  R = hypot(_mean(cos, Θ), _mean(sin, Θ))
   # Rounding can make R slightly larger than 1 when all the angles are equal.
   return sqrt(max(zero(R), -2 * log(R)))
 end
@@ -156,6 +156,9 @@ end
 
 Circular mean of a collection of angles, in the range [-π, π].
 """
-angle_mean(Θ) = atan(mean(sin, Θ), mean(cos, Θ))
+angle_mean(Θ) = atan(_mean(sin, Θ), _mean(cos, Θ))
+
+# Unlike `mean(f, Θ)`, give NaN rather than an error if there are no angles.
+_mean(f, Θ) = isempty(Θ) ? oftype(f(zero(eltype(Θ))), NaN) : mean(f, Θ)
 
 end # module
