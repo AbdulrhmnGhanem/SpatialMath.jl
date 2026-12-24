@@ -29,4 +29,16 @@ using SpatialMath.Geometry2D
     l2 = join_points([2, 1], [2, -1])  # x = 2
     @test Geometry2D.intersect(l1, l2)
   end
+
+  @testset "constructor conversions" begin
+    @test Line2(1, 2.0, 3) === Line2(1.0, 2.0, 3.0)
+    @test Line2((1, 2, 3)) === Line2(1, 2, 3)
+    @test Line2(Line2(1, 2, 3)) === Line2(1, 2, 3)
+    @test_throws DimensionMismatch Line2([1, 2])
+    @test_throws DimensionMismatch Line2([1])
+    @test_throws BoundsError Line2(1, 2, 3)[4]
+    @test join_points((0, 0), (1, 2)) === Line2(-2, 1, 0)
+    @test join_points([0, 0, 1], (2, 4, 2)) == [-4, 2, 0]
+    @test_throws DimensionMismatch join_points([0], [1, 2])
+  end
 end

@@ -1,53 +1,75 @@
+"""
+Planar geometry: lines and polygons.
+
+Points are vectors or tuples; a set of points is a 2×N matrix with one point per column.
+"""
 module Geometry2D
 
 using LinearAlgebra: cross, dot, norm
+using StaticArrays: SVector
 
 export Line2,
   contains,
   general_line,
   join_points,
+  intersect,
   Polygon2,
   area,
   bbox,
   centroid,
   edges,
   intersect_line,
-  intersect,
   moment,
   radius,
   vertices,
   transform
 
+"""
+    Line2(a, b, c)
+    Line2(v)
+
+Line in the plane, as the homogeneous vector of `a*x + b*y + c = 0`.
+"""
 struct Line2{T} <: AbstractVector{T}
   a::T
   b::T
   c::T
 end
 
-Line2(v) = Line2(v...)
-Line2(a, b, c) = Line2(a, b, c)
+Line2(a, b, c) = Line2(promote(a, b, c)...)
+function Line2(v)
+  length(v) == 3 || throw(DimensionMismatch("a line needs 3 elements, got $(length(v))"))
+  return Line2(v[1], v[2], v[3])
+end
 
 Base.show(io::IO, l::Line2) = print(io, "Line2($(l.a), $(l.b), $(l.c))")
 Base.size(::Line2) = (3,)
-Base.getindex(l::Line2, i::Int) = i == 1 ? l.a : i == 2 ? l.b : l.c
-
-function join_points(
-  p1::AbstractVector{T},
-  p2::AbstractVector{S},
-)::Line2 where {T<:Number,S<:Number}
-  length(p1) in (2, 3) ||
-    throw(DimensionMismatch("p1 must has homogeneous line representation: ax + by + c = 0"))
-  length(p2) in (2, 3) ||
-    throw(DimensionMismatch("p2 must has homogeneous line representation: ax + by + c = 0"))
-
-  _p1 = length(p1) == 2 ? vcat(p1, 1) : p1
-  _p2 = length(p2) == 2 ? vcat(p2, 1) : p2
-  return Line2(cross(_p1, _p2))
+Base.@propagate_inbounds function Base.getindex(l::Line2, i::Int)
+  @boundscheck checkbounds(l, i)
+  return i == 1 ? l.a : i == 2 ? l.b : l.c
 end
 
-function general_line(m::Number, c::Number)::Line2
-  return Line2(m, -1, c)
+"Homogeneous 3-vector of a point given in Euclidean or homogeneous coordinates."
+function _hom(p)
+  length(p) in (2, 3) ||
+    throw(DimensionMismatch("a 2D point needs 2 or 3 elements, got $(length(p))"))
+  w = length(p) == 2 ? one(p[1]) : p[3]
+  return SVector(promote(p[1], p[2], w)...)
 end
+
+"""
+    join_points(p1, p2)
+
+Line through two points, each given in Euclidean or homogeneous coordinates.
+"""
+join_points(p1, p2) = Line2(cross(_hom(p1), _hom(p2)))
+
+"""
+    general_line(m, c)
+
+Line `y = m*x + c`. Inverse of [`general`](@ref).
+"""
+general_line(m::Number, c::Number) = Line2(m, -1, c)
 
 function contains(l::Line2, p::AbstractVector{T}) where {T<:Number}
   length(p) in (2, 3) ||
@@ -223,4 +245,5 @@ end
 function transform(::Polygon2)
   return false
 end
+
 end  # module
