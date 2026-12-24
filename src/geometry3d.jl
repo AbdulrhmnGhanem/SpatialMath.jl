@@ -17,6 +17,7 @@ export skew
 export Plane3
 export from_point_normal, from_line_point, from_lines
 export from_planes
+export intersect_plane
 
 """
     Line3(v, w; check = true)
@@ -482,4 +483,18 @@ function intersection(π1::Plane3, π2::Plane3, π3::Plane3; tol::Real = 20)
   scale = _length(π1.n) * _length(π2.n) * _length(π3.n)
   abs(D) <= _slack3(tol, typeof(D)) * scale && return nothing
   return -(π1.d * a + π2.d * b + π3.d * c) / D
+end
+
+"""
+    intersect_plane(L::Line3, π::Plane3; tol = 20) -> (; p, lam)
+
+Point `p` where the line meets the plane, and its parameter `lam` on the line, such that
+`p = point(L, lam)`. The result is `nothing` if they are parallel: the tolerance, in units of
+`eps`, applies to the sine of the angle between them.
+"""
+function intersect_plane(L::Line3, π::Plane3; tol::Real = 20)
+  den = dot(L.w, π.n)
+  abs(den) <= _slack3(tol, typeof(den)) * _length(L.w) * _length(π.n) && return nothing
+  p = (cross(L.v, π.n) - π.d * L.w) / den
+  return (; p, lam = lam(L, p))
 end

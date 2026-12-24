@@ -391,3 +391,25 @@ end
     @test intersection(Plane3(1, 0, 0, 0), Plane3(1, 0, 0, d), xz) === nothing
   end
 end
+
+@testset "intersect_plane" begin
+  L = from_points(Line3, [-1, 2, 3], [1, 2, 3])
+  p, λ = intersect_plane(L, Plane3(1, 0, 0, -6))
+  @test p ≈ [6, 2, 3]
+  @test point(L, λ) ≈ p
+  @test intersect_plane(L, Plane3(0, 0, 1, 0)) === nothing
+  @test intersect_plane(L, Plane3(0, 0, 1, -3)) === nothing
+
+  # Reference value from spatialmath-python.
+  p, λ = intersect_plane(line([1, 2, 3], [0.5, -1, 2]), Plane3(1, 2, -3, 4))
+  @test p ≈ [1, 2, 3]
+  @test λ ≈ 1.9639610121239315
+  for s in (1e-10, 1e10)
+    r = intersect_plane(line([1, 2, 3], s * [0.5, -1, 2]), Plane3(s * [1, 2, -3, 4]))
+    @test r.p ≈ [1, 2, 3]
+  end
+  # The Plücker matrix gives the same point.
+  L, π1 = line([1, 2, 3], [0.5, -1, 2]), Plane3(1, 0.3, -3, 5)
+  h = L * vec(π1)
+  @test h[1:3] / h[4] ≈ intersect_plane(L, π1).p
+end
