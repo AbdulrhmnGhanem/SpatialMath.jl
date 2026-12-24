@@ -1,1 +1,81 @@
-# twist: part of module SpatialMath
+# Twists: elements of se(2) and se(3), stored as [v; ω].
+#
+# In this module the name `Vector` refers to the submodule, so arrays use `Base.Vector`.
+
+using .Transforms2D: _torad, tr2adjoint2, trexp2, trlog2
+using .Transforms3D: tr2adjoint, trexp, trlog
+using .Vector: unitvec
+import .Vector: isunittwist
+
+export linear, angular
+export linear, angular
+
+const _VecLike = Union{AbstractVector{<:Real},Tuple{Vararg{Real}}}
+
+for (P, N, G) in ((:Twist2, 3, :SE2), (:Twist3, 6, :SE3))
+  @eval begin
+    $P(S::StaticVector{$N,T}, ::Unchecked) where {T<:Real} = $P{_elt(T)}(S, unchecked)
+    $P(S::_VecLike) = $P(TransformsND._svec(Val($N), S), unchecked)
+    function $P(A::AbstractMatrix{T}; check::Bool = true) where {T<:Real}
+      size(A) == ($(N == 3 ? 3 : 4), $(N == 3 ? 3 : 4)) ||
+        throw(DimensionMismatch(string("wrong matrix size for ", $P, ": ", size(A))))
+      check && _checkable(T) && _checkse(A, $G)
+      return $P(vexa(A), unchecked)
+    end
+
+    $P(S::$P) = S
+    $P{T}(S::$P) where {T<:Real} = $P{T}(S.S, unchecked)
+    $P{T}(x; kwargs...) where {T<:Real} = $P{T}($P(x; kwargs...))
+    $P{T}(v, ω) where {T<:Real} = $P{T}($P(v, ω))
+    Base.convert(::Type{$P{T}}, S::$P) where {T<:Real} = $P{T}(S)
+    Base.promote_rule(::Type{$P{T}}, ::Type{$P{S}}) where {T,S} = $P{promote_type(T, S)}
+  end
+end
+
+"""
+    Twist2(S)
+    Twist2(v, ω)
+    Twist2(A; check = true)
+    Twist2(X::SE2)
+
+Twist in 2D from the 3-vector `[vx, vy, ω]`, from its translational part `v` and rotational
+part `ω`, from an se(2) matrix, or from a pose, of which it is the logarithm. `check` tests
+that the matrix `A` is augmented skew-symmetric; for an SE(2) matrix use `Twist2(SE2(A))`.
+"""
+Twist2(v::_VecLike, ω::Real) =
+  Twist2(vcat(TransformsND._svec(Val(2), v), SA[ω]), unchecked)
+
+"""
+    Twist3(S)
+    Twist3(v, ω)
+    Twist3(A; check = true)
+    Twist3(X::SE3)
+
+Twist in 3D from the 6-vector `[v; ω]`, from its translational part `v` and rotational part
+`ω`, from an se(3) matrix, or from a pose, of which it is the logarithm. `check` tests that
+the matrix `A` is augmented skew-symmetric; for an SE(3) matrix use `Twist3(SE3(A))`.
+"""
+Twist3(v::_VecLike, ω::_VecLike) =
+  Twist3(vcat(TransformsND._svec(Val(3), v), TransformsND._svec(Val(3), ω)), unchecked)
+
+function _checkse(A, G)
+  n = size(A, 1)
+  isskew(t2r(A); tol = _validtol(A)) && all(j -> iszero(A[n, j]), 1:n) && return nothing
+  throw(DomainError(A, "not an augmented skew-symmetric matrix; for a pose use $G(A)"))
+end
+
+"""
+    linear(S)
+
+Translational part `v` of the twist `S = [v; ω]`.
+"""
+linear(S::Twist2) = S.S[SA[1, 2]]
+linear(S::Twist3) = S.S[SA[1, 2, 3]]
+
+"""
+    angular(S)
+
+Rotational part `ω` of the twist `S = [v; ω]`: a scalar in 2D, a 3-vector in 3D.
+"""
+angular(S::Twist2) = S.S[3]
+angular(S::Twist3) = S.S[SA[4, 5, 6]]
