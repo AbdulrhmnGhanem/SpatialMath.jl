@@ -383,3 +383,61 @@ function _pose_velocity(s::InterpSplineSE3, t)
   ω = _rate2body(evalpoly(τ, s.rotvec[i])) * _polyrate(s.rotvec[i], τ)
   return X, vcat(v, ω)
 end
+
+export SplineFit, angular_errors, euclidean_errors
+
+"""
+    SplineFit(timepoints, poses)
+
+Trajectory data to approximate by a spline with fewer control poses, see
+[`stochastic_downsample_interpolation`](@ref).
+"""
+struct SplineFit{T<:Real}
+  timepoints::Base.Vector{T}
+  poses::Base.Vector{SE3{T}}
+  function SplineFit(
+    timepoints::AbstractVector{<:Real},
+    poses::AbstractVector{<:SE3},
+  )
+    length(timepoints) == length(poses) || throw(
+      DimensionMismatch("got $(length(timepoints)) timepoints but $(length(poses)) poses"),
+    )
+    length(poses) ≥ 2 || throw(ArgumentError("need at least 2 poses to make a trajectory"))
+    issorted(timepoints; lt = ≤) ||
+      throw(ArgumentError("timepoints must be strictly increasing"))
+    T = _splinetype(poses, timepoints)
+    return new{T}(timepoints, SE3{T}[SE3{T}(X) for X in poses])
+  end
+end
+
+"Time on the spline `s` of data point `i`. It is not the same if `s` has normalised time."
+function _splinetime(fit::SplineFit, s::InterpSplineSE3, i)
+  t, u = fit.timepoints, s.timepoints
+  (t[1] == u[1] && t[end] == u[end]) && return t[i]
+  return u[1] + (t[i] - t[1]) / (t[end] - t[1]) * (u[end] - u[1])
+end
+
+"Rotation angle and distance between data point `i` and the spline."
+function _fiterrors(fit::SplineFit, s::InterpSplineSE3, i)
+  X, Y = fit.poses[i], s(_splinetime(fit, s, i))
+  angle = norm(trlog(rotation(X)' * rotation(Y); twist = true, check = false))
+  return angle, norm(translation(X) - translation(Y))
+end
+
+"""
+    angular_errors(fit, s)
+
+Angle in radians between each pose of the data and the spline `s` at the same time. The
+time ranges of the data and of `s` are taken to correspond, even if `s` has normalised time.
+"""
+angular_errors(fit::SplineFit, s::InterpSplineSE3) =
+  [first(_fiterrors(fit, s, i)) for i in eachindex(fit.poses)]
+
+"""
+    euclidean_errors(fit, s)
+
+Distance between each position of the data and the spline `s` at the same time, see
+[`angular_errors`](@ref).
+"""
+euclidean_errors(fit::SplineFit, s::InterpSplineSE3) =
+  [last(_fiterrors(fit, s, i)) for i in eachindex(fit.poses)]

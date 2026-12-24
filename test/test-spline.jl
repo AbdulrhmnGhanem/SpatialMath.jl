@@ -217,3 +217,24 @@ end
   end
   @test_throws DimensionMismatch InterpSplineSE3(TIMES, TUMBLE; bc_type = 1 => [0, 0])
 end
+
+# upstream's test data, a helix
+helix(t) = SE3(transl(0.4t, 0.4sinpi(t), 0.4cospi(t)) * trotx(π * t))
+const HELIX = helix.(range(0, 5, 300))
+
+@testset "SplineFit errors" begin
+  fit = SplineFit(TIMES, TUMBLE)
+  for normalize_time in (false, true)
+    s = InterpSplineSE3(TIMES, TUMBLE; normalize_time)
+    @test maximum(angular_errors(fit, s)) < 1e-14
+    @test maximum(euclidean_errors(fit, s)) < 1e-14
+    s = InterpSplineSE3(TIMES[[1, 3, 5]], TUMBLE[[1, 3, 5]]; normalize_time)
+    X = InterpSplineSE3(TIMES[[1, 3, 5]], TUMBLE[[1, 3, 5]])(1)
+    @test angular_errors(fit, s)[2] ≈ rotation_error(X, TUMBLE[2])
+    @test euclidean_errors(fit, s)[2] ≈ norm(translation(X) - translation(TUMBLE[2]))
+    @test angular_errors(fit, s)[[1, 3, 5]] ≈ zeros(3) atol = 1e-14
+  end
+  @test_throws DimensionMismatch SplineFit(1:2, TUMBLE)
+  @test_throws ArgumentError SplineFit([1], TUMBLE[1:1])
+  @test_throws ArgumentError SplineFit(5:-1:1, TUMBLE)
+end
