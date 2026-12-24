@@ -120,3 +120,36 @@ function Base.show(io::IO, ::MIME"text/plain", X::SpatialVector)
   println(io, " linear:  ", join(linear(X), "  "))
   return print(io, " angular: ", join(angular(X), "  "))
 end
+
+"""
+    cross(V::SpatialVelocity, X)
+    V × X
+
+Spatial cross product: the rate of change of `X` due to moving with velocity `V`. The
+result is a [`SpatialAcceleration`](@ref) for a motion vector `X` (`crm` in Featherstone's
+notation) and a [`SpatialForce`](@ref) for a force or momentum (`crf`).
+"""
+function LinearAlgebra.cross(V::SpatialVelocity, X::SpatialM6)
+  v, w = linear(V), angular(V)
+  return SpatialAcceleration(
+    vcat(cross(w, linear(X)) + cross(v, angular(X)), cross(w, angular(X))),
+    unchecked,
+  )
+end
+function LinearAlgebra.cross(V::SpatialVelocity, X::SpatialF6)
+  v, w = linear(V), angular(V)
+  return SpatialForce(
+    vcat(cross(w, linear(X)), cross(w, angular(X)) + cross(v, linear(X))),
+    unchecked,
+  )
+end
+
+"""
+    dot(F::SpatialF6, V::SpatialM6)
+
+Scalar product of a force and a motion vector, in either order. It does not depend on the
+reference frame. Force and velocity give the power, momentum and velocity give twice the
+kinetic energy. There is no scalar product of two motion or two force vectors.
+"""
+LinearAlgebra.dot(F::SpatialF6, V::SpatialM6) = dot(F.S, V.S)
+LinearAlgebra.dot(V::SpatialM6, F::SpatialF6) = dot(F, V)

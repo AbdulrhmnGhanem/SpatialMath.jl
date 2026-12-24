@@ -57,3 +57,28 @@ end
   @test repr(MIME("text/plain"), x) ==
         "$V{Float64}:\n linear:  1.0  2.0  3.0\n angular: 4.0  5.0  6.0"
 end
+
+const V1 = SpatialVelocity(1:6)
+const S2 = SA[6.0, -5, 4, 3, -2, 1]
+
+@testset "cross products" begin
+  # Golden values from spatialmath-python.
+  @test V1 × SpatialVelocity(S2) === SpatialAcceleration([58, 28, -58, 17, 14, -23])
+  @test V1 × SpatialForce(S2) === SpatialForce([50, 20, -50, 40, 28, -40])
+  @test V1 × SpatialMomentum(S2) === SpatialForce([50, 20, -50, 40, 28, -40])
+  @test V1 × SpatialAcceleration(S2) === SpatialAcceleration([58, 28, -58, 17, 14, -23])
+  @test V1 × V1 == zero(SpatialAcceleration)
+  @test_throws MethodError SpatialForce(S2) × V1
+  @test_throws MethodError SpatialAcceleration(S2) × V1
+
+  # Both products together keep the scalar product constant: d(f·m) = 0.
+  m, f = SpatialVelocity([3, 1, -4, 1, 5, 9]), SpatialForce(S2)
+  @test dot(V1 × f, m) + dot(f, V1 × m) == 0
+end
+
+@testset "scalar product" begin
+  @test dot(SpatialForce(S2), V1) == dot(V1, SpatialForce(S2)) == 16
+  @test dot(SpatialMomentum(S2), V1) == 16
+  @test_throws MethodError dot(V1, V1)
+  @test_throws MethodError dot(SpatialForce(S2), SpatialForce(S2))
+end
