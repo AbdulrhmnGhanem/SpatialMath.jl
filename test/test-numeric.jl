@@ -1,6 +1,6 @@
 using SpatialMath.Numeric
 using LinearAlgebra: I
-using StaticArrays: SA, SMatrix, SVector
+using StaticArrays: SA, SArray, SMatrix, SVector
 
 rotx(θ) = SA[1 0 0; 0 cos(θ) -sin(θ); 0 sin(θ) cos(θ)]
 roty(θ) = SA[cos(θ) 0 sin(θ); 0 1 0; -sin(θ) 0 cos(θ)]
@@ -70,6 +70,11 @@ end
   @test H[1, :, :] ≈ [2x[2] 2x[1]; 0 3x[2]^2] atol = 1e-9
   @test H[2, :, :] ≈ [2x[1] 0; 3x[2]^2 6x[1]*x[2]] atol = 1e-9
   @test size(numhess(x -> ones(3, 2), x)) == (2, 3, 2)
+
+  Js(x) = SA[2x[1]*x[2] x[1]^2; x[2]^3 3x[1]*x[2]^2; x[1] x[2]]
+  Hs = @inferred(numhess(Js, SVector{2}(x)))
+  @test Hs isa SArray{Tuple{2,3,2},Float64}
+  @test Hs ≈ numhess(Js, x)
 
   # gradient of a scalar function
   @test numhess(x -> [2x[1] * x[2], x[1]^2], x) ≈ [2x[2] 2x[1]; 2x[1] 0] atol = 1e-9

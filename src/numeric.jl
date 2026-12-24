@@ -5,7 +5,7 @@ module Numeric
 
 using LinearAlgebra: det
 using Printf: Printf
-using StaticArrays: SMatrix, SVector, StaticVector, setindex
+using StaticArrays: SArray, SMatrix, StaticArray, StaticVector, SVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
@@ -107,7 +107,16 @@ The differences are taken as in [`numjac`](@ref).
 """
 function numhess(J, x; dx = nothing)
   p = _point(x, dx)
-  return stack(i -> _central(J, p, i, dx), eachindex(p); dims = 1)
+  return _stack_first(i -> _central(J, p, i, dx), p)
+end
+
+# Stack the derivatives with respect to each element of `x` along a new first dimension
+_stack_first(slice, x) = stack(slice, eachindex(x); dims = 1)
+_stack_first(slice, ::StaticVector{N}) where {N} = _stack_first(ntuple(slice, Val(N)))
+_stack_first(slices::Tuple) = stack(slices; dims = 1)
+function _stack_first(slices::NTuple{N,D}) where {N,D<:StaticArray}
+  elements = ntuple(k -> slices[mod1(k, N)][cld(k, N)], Val(N * length(D)))
+  return SArray{Tuple{N,size(D)...}}(elements)
 end
 
 """
