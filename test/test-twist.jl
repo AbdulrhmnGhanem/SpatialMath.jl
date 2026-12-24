@@ -342,7 +342,14 @@ end
   @test rand(Twist3{Float32}) isa Twist3{Float32}
   @test rand(Twist3, 3) isa Vector{Twist3{Float64}}
   @test all(x -> 5 <= x <= 6, translation(exp(rand(Twist3; xrange = (5, 6))))[1])
+  U = rand(Xoshiro(1), Twist2)
+  @test U isa Twist2{Float64} && U == Twist2(rand(Xoshiro(1), SE2))
+  @test rand(Twist2{Float32}) isa Twist2{Float32}
+  @test rand(Twist2, 3) isa Vector{Twist2{Float64}}
   for _ in 1:20
+    X = rand(SE2)
+    @test Ad(Twist2(X)) ≈ Ad(X)
+    @test exp(Twist2(X)) ≈ X
     T = rand(SE3)
     @test Ad(Twist3(T)) ≈ Ad(T)
     @test exp(Twist3(T)) ≈ T
