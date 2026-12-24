@@ -95,3 +95,14 @@ end
   check_derivative(BSplineSE3([spline_pose([1e3, 0, 0]) * X for X in TUMBLE]), (0.4, 0.8))
   @test_throws ArgumentError derivative(BSplineSE3(SPIRAL), 0.5; frame = :other)
 end
+
+@testset "InterpSplineSE3 invalid input" begin
+  @test_throws DimensionMismatch InterpSplineSE3(1:3, TUMBLE)
+  @test_throws ArgumentError InterpSplineSE3([0], TUMBLE[1:1])
+  @test_throws ArgumentError InterpSplineSE3([0, 1, 1, 2, 3], TUMBLE)
+  @test_throws ArgumentError InterpSplineSE3([0, 2, 1, 3, 4], TUMBLE)
+  for bc_type in (:other, :periodic, "natural", 3 => [0, 0, 0], (:natural, :periodic))
+    @test_throws ArgumentError InterpSplineSE3(TIMES, TUMBLE; bc_type)
+  end
+  @test_throws DimensionMismatch InterpSplineSE3(TIMES, TUMBLE; bc_type = 1 => [0, 0])
+end

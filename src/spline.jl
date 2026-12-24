@@ -292,3 +292,86 @@ function _angular_velocities(h::Base.Vector{T}, φ::Base.Vector{SVector{3,T}}) w
   end
   return ω
 end
+
+export InterpSplineSE3
+
+"""
+    InterpSplineSE3(timepoints, control_poses; normalize_time = false, bc_type = :not_a_knot)
+
+Trajectory that passes through `control_poses` at the strictly increasing `timepoints`.
+With `normalize_time` the times are mapped to [0, 1]. Outside the time range the first or
+last segment is extrapolated.
+
+Position is a cubic spline with continuous acceleration. `bc_type` is its boundary
+condition: `:periodic`, or one of the following for both ends, or a tuple of two of them
+for the start and the end.
+
+- `:not_a_knot`: the first two segments, or the last two, are the same cubic
+- `:natural`: zero acceleration
+- `:clamped`: zero velocity
+- `1 => v` or `2 => a`: velocity `v` or acceleration `a`, both 3-vectors
+
+Orientation is interpolated separately and `bc_type` does not affect it. Relative to the
+control pose before it, its rotation vector is a cubic function of time, such that angular
+velocity and acceleration are continuous. At both ends the angular velocity is the mean one
+of the end segment. Consecutive poses are joined by the shorter rotation.
+
+Both follow SciPy, as used by spatialmath-python. The equations for the angular velocities
+are nonlinear and solved by iteration. If it does not converge, which takes large rotations
+between consecutive poses and very uneven times, only the angular velocity is continuous.
+"""
+struct InterpSplineSE3{T<:Real} <: SplineSE3{T}
+  timepoints::Base.Vector{T}
+  control_poses::Base.Vector{SE3{T}}
+  position::Base.Vector{NTuple{4,SVector{3,T}}}
+  rotvec::Base.Vector{NTuple{4,SVector{3,T}}}
+end
+
+function InterpSplineSE3(
+  timepoints::AbstractVector{<:Real},
+  control_poses::AbstractVector{<:SE3};
+  normalize_time::Bool = false,
+  bc_type = :not_a_knot,
+)
+  n = length(timepoints)
+  length(control_poses) == n || throw(
+    DimensionMismatch("got $n timepoints but $(length(control_poses)) control poses"),
+  )
+  n ≥ 2 || throw(ArgumentError("need at least 2 poses to make a trajectory"))
+  issorted(timepoints; lt = ≤) ||
+    throw(ArgumentError("timepoints must be strictly increasing"))
+  T = _splinetype(control_poses, timepoints)
+  t = collect(T, timepoints)
+  if normalize_time
+    t = (t .- t[1]) ./ (t[end] - t[1])
+  end
+  h = diff(t)
+  poses = SE3{T}[SE3{T}(X) for X in control_poses]
+
+  p = SVector{3,T}[translation(X) for X in poses]
+  v = _cubic_slopes(t, p, bc_type)
+  position = [_hermite(p[i], p[i+1], v[i], v[i+1], h[i]) for i in 1:(n-1)]
+
+  R = rotation.(poses)
+  φ = SVector{3,T}[
+    trlog(R[i]' * R[i+1]; twist = true, check = false) for i in 1:(n-1)
+  ]
+  ω = _angular_velocities(h, φ)
+  rotvec = [
+    _hermite(zero(φ[i]), φ[i], ω[i], _body2rate(φ[i]) * ω[i+1], h[i]) for i in 1:(n-1)
+  ]
+  return InterpSplineSE3{T}(t, poses, position, rotvec)
+end
+
+"Index of the segment to use at `t`, and the time since its start."
+function _segment(s::InterpSplineSE3, t)
+  i = clamp(searchsortedlast(s.timepoints, t), 1, length(s.position))
+  return i, t - s.timepoints[i]
+end
+
+(s::InterpSplineSE3)(t::Real) = _pose(s, _segment(s, t)...)
+
+function _pose(s::InterpSplineSE3, i, τ)
+  R = rotation(s.control_poses[i]) * rodrigues(evalpoly(τ, s.rotvec[i]))
+  return SE3(rt2tr(R, evalpoly(τ, s.position[i])), unchecked)
+end
