@@ -274,3 +274,16 @@ end
   T0 = xyt2tr([3.5, -2.5, 1.9])
   @test ICP2d(homtrans(T, p), p; T = T0, max_iter = 1) ≈ T
 end
+
+@testset "trchain2" begin
+  # MATLAB TransformationsTest.m, trchain2_test
+  @test trchain2(:Tx => 0, :Ty => 0, :R => 0) == I(3)
+  @test trchain2(:Tx => 1, :Ty => 2) == transl2(1, 2)
+  @test trchain2(:R => 0.3, :Rz => 0.4) ≈ trot2(0.3) * trot2(0.4)
+  @test trchain2(:R => 0.3, :Tx => 1, :Ty => 2.5) ≈ trot2(0.3) * transl2(1, 2.5)
+  @test trchain2(:Tx => 1, :R => 90, :Ty => 2; unit = :deg) ≈
+        transl2(1, 0) * trot2(90; unit = :deg) * transl2(0, 2)
+  @test trchain2() == I(3)
+  @test_throws ArgumentError trchain2(:Tz => 1)
+  @test_throws ArgumentError trchain2(:R => 1; unit = :grad)
+end

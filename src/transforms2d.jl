@@ -12,7 +12,7 @@ using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
   trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2, tr2str2, trprint2, points2tr2,
-  ICP2d
+  ICP2d, trchain2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -451,6 +451,23 @@ function _correspondences(ref, src)
   end
   matched = findall(!iszero, best)
   return src[best[matched]], ref[matched]
+end
+
+"""
+    trchain2(ops...; unit = :rad)
+
+Product of elementary SE(2) transforms given as pairs, for example
+`trchain2(:R => 0.3, :Tx => 1, :Ty => 2)`. The operations are `:R` (or `:Rz`), `:Tx` and
+`:Ty`. `unit` applies to the rotations.
+"""
+trchain2(ops::Pair{Symbol,<:Real}...; unit::Symbol = :rad) =
+  mapreduce(op -> _elementary(op.first, op.second, unit), *, ops; init = transl2(0, 0))
+
+function _elementary(op::Symbol, x::Real, unit::Symbol)
+  (op === :R || op === :Rz) && return trot2(x; unit)
+  op === :Tx && return transl2(x, zero(x))
+  op === :Ty && return transl2(zero(x), x)
+  throw(ArgumentError("unknown operation :$op, expected :R, :Rz, :Tx or :Ty"))
 end
 
 end # module
