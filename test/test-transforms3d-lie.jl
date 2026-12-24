@@ -477,4 +477,39 @@ end
   @test_throws DimensionMismatch tr2adjoint(I(2))
 end
 
+"World-frame angular velocity Jacobian of the rotation f(Γ), by central differences"
+function numjac(f, Γ; h = 1e-5)
+  cols = map(1:3) do k
+    d = [h * (i == k) for i in 1:3]
+    vex((f(Γ + d) - f(Γ - d)) / 2h * f(Γ)')
+  end
+  return reduce(hcat, cols)
+end
+
+const GAMMAS =
+  [[0, 0, 0], [π / 4, 0, -π / 4], [-π / 4, π / 2, π / 4], [0.3, 0.4, 0.5], [-2, -1, 3]]
+
+@testset "eul2jac, rpy2jac, exp2jac" begin
+  for Γ in GAMMAS
+    @test eul2jac(Γ) ≈ numjac(eul, Γ) atol = 1e-9
+    for order in (:zyx, :xyz, :yxz)
+      @test rpy2jac(Γ; order) ≈ numjac(g -> rpy(g, order), Γ) atol = 1e-9
+    end
+  end
+  @test rpy2jac((0.3, 0.4, 0.5)) == rpy2jac([0.3, 0.4, 0.5]; order = :zyx)
+  @test eul2jac(zeros(3)) == [0 0 0; 0 1 0; 1 0 1]
+  @test rpy2jac(zeros(3)) == I
+  @test rpy2jac(zeros(3); order = :xyz) == [0 0 1; 0 1 0; 1 0 0]
+  @test rpy2jac(zeros(3); order = :yxz) == [0 1 0; 0 0 1; 1 0 0]
+  @test_throws ArgumentError rpy2jac(zeros(3); order = :zzz)
+  @test_throws ArgumentError rpy2jac(zeros(3); order = :eul)
+  @test_throws DimensionMismatch eul2jac(zeros(2))
+
+  for w in ([0, 0, 0], [1, 0, 0], [0.2, 0.3, 0.4], [1e-9, 0, 0], [2, 1, -1.5], [0, π, 0])
+    @test exp2jac(w) ≈ numjac(exp2r, w) atol = 1e-9
+  end
+  @test exp2jac(zeros(3)) == I
+  @test exp2jac([2e-9, 0, 0])[3, 2] == 1e-9
+end
+
 end # module

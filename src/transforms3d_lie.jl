@@ -467,3 +467,48 @@ function tr2adjoint(T::AbstractMatrix)
   R, t = _split4(T)
   return vcat(hcat(R, skew(t) * R), hcat(zero(R), R))
 end
+
+export eul2jac, rpy2jac, exp2jac
+
+# Rate matrices, given the sine and cosine of the second angle (sb, cb) and of the outermost
+# angle (sg, cg): yaw for roll-pitch-yaw, φ for Euler angles.
+function _ratematrix(rep::Symbol, sb, cb, sg, cg)
+  rep === :xyz && return SA[sb 0 1; -cb*sg cg 0; cb*cg sg 0]
+  rep === :zyx && return SA[cb*cg -sg 0; cb*sg cg 0; -sb 0 1]
+  rep === :yxz && return SA[cb*sg cg 0; -sb 0 1; cb*cg -sg 0]
+  rep === :eul && return SA[0 -sg cg*sb; 0 cg sg*sb; 1 0 cb]
+  throw(ArgumentError("unknown rotation representation :$rep"))
+end
+
+"""
+    eul2jac(Γ)
+
+Matrix mapping the rates of the ZYZ Euler angles `Γ = [φ, θ, ψ]`, in radians, to angular
+velocity in the world frame. It is singular when `sin(θ) = 0`.
+"""
+function eul2jac(Γ)
+  φ, θ, _ = _svec(Val(3), Γ)
+  return _ratematrix(:eul, sin(θ), cos(θ), sin(φ), cos(φ))
+end
+
+"""
+    rpy2jac(Γ; order = :zyx)
+
+Matrix mapping the rates of the roll-pitch-yaw angles `Γ = [roll, pitch, yaw]`, in radians,
+to angular velocity in the world frame. `order` is `:zyx`, `:xyz` or `:yxz`,
+see [`rpy2r`](@ref).
+It is singular when `cos(pitch) = 0`.
+"""
+function rpy2jac(Γ; order::Symbol = :zyx)
+  _, β, γ = _svec(Val(3), Γ)
+  return _ratematrix(_rpyorder(order), sin(β), cos(β), sin(γ), cos(γ))
+end
+
+"""
+    exp2jac(w)
+
+Matrix mapping the rate of the exponential coordinates `w` to angular velocity in the world
+frame: the left Jacobian of SO(3). It is singular when `norm(w)` is a non-zero multiple of
+2π.
+"""
+exp2jac(w) = _leftjac(_fsvec(Val(3), w))
