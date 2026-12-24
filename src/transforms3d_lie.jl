@@ -99,3 +99,74 @@ form `w` is normally a unit vector: the rotation axis.
 """
 rodrigues(w) = _expso3(_fsvec(Val(3), w))
 rodrigues(w, θ::Real) = _expso3(_fsvec(Val(3), w) * θ)
+
+export trexp
+
+"Left Jacobian of SO(3), which is also the matrix `V` coupling translation and rotation."
+@inline function _leftjac(w::SVector{3})
+  _, B, C = _expcoeffs(dot(w, w))
+  S = skew(w)
+  return I + B * S + C * (S * S)
+end
+
+@inline function _expse3(ξ::SVector{6})
+  v, w = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
+  return rt2tr(_expso3(w), _leftjac(w) * v)
+end
+
+_isunit(v) = abs(norm(v) - 1) < 20 * _lie_eps(eltype(v))
+
+"""
+    trexp(S; check = true)
+    trexp(S, θ; check = true)
+
+Matrix exponential of an element of so(3) or se(3). `S` is a 3×3 skew-symmetric matrix or
+its 3-vector, giving a rotation matrix, or a 4×4 augmented skew-symmetric matrix or its
+6-vector `[v; ω]`, giving a homogeneous transform.
+
+With `θ` the result is `exp(S * θ)`, and `S` must be a unit twist (or zero).
+`check` tests that a matrix `S` belongs to the algebra. Inverse of [`trlog`](@ref).
+"""
+@inline trexp(S, θ::Union{Nothing,Real} = nothing; check::Bool = true) =
+  _trexp(_algvec(S, check), θ)
+
+@inline _trexp(w::SVector{3}, ::Nothing) = _expso3(w)
+@inline _trexp(ξ::SVector{6}, ::Nothing) = _expse3(ξ)
+@inline function _trexp(w::SVector{3}, θ::Real)
+  _isunit(w) || iszero(w) || throw(DomainError(w, "S must be a unit vector if θ is given"))
+  return _expso3(w * θ)
+end
+@inline function _trexp(ξ::SVector{6}, θ::Real)
+  v, w = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
+  nw = norm(w)
+  unit = _isunit(w) || (nw < 20 * _lie_eps(typeof(nw)) && _isunit(v))
+  unit || iszero(ξ) || throw(DomainError(ξ, "S must be a unit twist if θ is given"))
+  return _expse3(ξ * θ)
+end
+
+"Vector form of an element of so(3) or se(3) given as a vector or a matrix."
+@inline function _algvec(S, ::Bool)
+  length(S) == 3 && return _fsvec(Val(3), S)
+  length(S) == 6 && return _fsvec(Val(6), S)
+  throw(DimensionMismatch("expected a 3- or 6-vector, got length $(length(S))"))
+end
+@inline function _algvec(S::AbstractMatrix, check::Bool)
+  if size(S) == (3, 3)
+    Ω = _smat(Val(3), S)
+    check && _checkskew(Ω)
+    return float.(vex(Ω))
+  elseif size(S) == (4, 4)
+    Ω, v = _split4(S)
+    if check
+      _checkskew(Ω)
+      all(j -> iszero(S[4, j]), 1:4) ||
+        throw(DomainError(S, "not an augmented skew-symmetric matrix"))
+    end
+    return float.(vcat(v, vex(Ω)))
+  end
+  _throwsize(S)
+end
+
+_checkskew(Ω) =
+  isskew(Ω; tol = _lie_tol(float(eltype(Ω)), 20)) ||
+  throw(DomainError(Ω, "not a skew-symmetric matrix"))

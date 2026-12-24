@@ -81,4 +81,82 @@ const ANGLES = [
   @test rodrigues([1e-10, 0, 0])[3, 2] == 1e-10
 end
 
+"Exponential by Taylor series in BigFloat with scaling and squaring"
+function bigexp(A)
+  X = big.(Matrix(A)) / 2^10
+  E = term = one(X)
+  for k in 1:40
+    term = term * X / k
+    E = E + term
+  end
+  for _ in 1:10
+    E = E * E
+  end
+  return E
+end
+
+@testset "trexp" begin
+  @test trexp(skew([0.5, 0, 0])) ≈ Rx(0.5) atol = 1e-15
+  @test trexp(skew([0, 0.5, 0])) ≈ Ry(0.5) atol = 1e-15
+  @test trexp(skew([0, 0, 0.5])) ≈ Rz(0.5) atol = 1e-15
+  @test trexp(zeros(3)) == I
+  @test trexp(zeros(6)) == I
+  @test trexp(zeros(4, 4)) == I
+  @test trexp([1, 2, 3, 0, 0, 0]) == hom(I(3), [1, 2, 3])
+
+  # Python reference
+  tw = [1, -2, 3, 0.4, -0.5, 1.6]
+  expT = SA[
+    -0.08992162219536426 -0.9952036251090564 -0.03852072729773906 1.5890208719146197
+    0.8400546397431683 -0.055013100488039424 -0.5397052538383044 -1.4370367755958455
+    0.5349974804685812 -0.0808906876252482 0.8409722899999647 3.0286707896476432
+    0.0 0.0 0.0 1.0
+  ]
+  @test trexp(tw) ≈ expT atol = 1e-14
+  @test trexp(skewa(tw)) ≈ expT atol = 1e-14
+  @test trexp(tw[4:6]) ≈ expT[1:3, 1:3] atol = 1e-14
+  expθ = SA[
+    0.7909708331417675 -0.3772211664439025 0.48173574987301876 0.8691679446464096
+    0.48173574987301876 0.8693567707136047 -0.11022464565011411 1.3464062014336333
+    -0.3772211664439025 0.3192538125083465 0.8693567707136047 2.0690098262431613
+    0.0 0.0 0.0 1.0
+  ]
+  S = [1, 2, 3, 1 / 3, 2 / 3, 2 / 3]
+  @test trexp(S, 0.7) ≈ expθ atol = 1e-14
+  @test trexp(skewa(S), 0.7) ≈ expθ atol = 1e-14
+  @test trexp(S[4:6], 0.7) ≈ expθ[1:3, 1:3] atol = 1e-14
+  @test trexp([0, 1, 0, 0, 0, 0], 2.5) == hom(I(3), [0, 2.5, 0])
+  @test trexp(S, 0) == I
+
+  for u in AXES, θ in [ANGLES; 4; 6; 2π; 10]
+    ξ = vcat(SA[1.0, -2, 0.5], u * θ)
+    E = bigexp(skewa(ξ))
+    @test maxerr(trexp(ξ), E) < 1e-14
+    @test maxerr(trexp(ξ), exp(Matrix(skewa(ξ)))) < 5e-14
+    @test maxerr(trexp(big.(ξ)), E) < 1e-60
+  end
+
+  @test_throws DomainError trexp([2, 0, 0], 0.5)
+  @test_throws DomainError trexp([1, 0, 0, 2, 0, 0], 0.5)
+  @test_throws DomainError trexp([2, 0, 0, 0, 0, 0], 0.5)
+  @test_throws DomainError trexp(ones(3, 3))
+  @test_throws DomainError trexp(ones(4, 4))
+  @test trexp(skew([0.5, 0, 0]) + 0.1I; check = false) ≈ Rx(0.5) atol = 1e-15
+  @test_throws DimensionMismatch trexp(ones(5))
+  @test_throws DimensionMismatch trexp(zeros(2, 2))
+  @test trexp(skewa(Float32.(tw))) isa SMatrix{4,4,Float32}
+  @test (@inferred trexp(SVector{6}(tw))) isa SMatrix{4,4,Float64}
+
+  # derivative at zero is the generator
+  for k in 1:6
+    d = [Float64(i == k) for i in 1:6]
+    @test jvp(trexp, zeros(6), d) == (one(SMatrix{4,4}), skewa(d))
+  end
+  for ξ in ([1, 2, 3, 1e-9, 0, 2e-9], tw, [1, 2, 3, 2, 1, -1.5]), k in 1:6
+    d, h = [Float64(i == k) for i in 1:6], big"1e-20"
+    fd = (trexp(big.(ξ) + h * d) - trexp(big.(ξ) - h * d)) / 2h
+    @test maxerr(last(jvp(trexp, ξ, d)), fd) < 1e-14
+  end
+end
+
 end # module
