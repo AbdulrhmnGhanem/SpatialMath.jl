@@ -1,1 +1,83 @@
-# quaternion: part of module SpatialMath
+# Quaternions and unit quaternions, wrapping the functions of the Quaternions module.
+#
+# Every operation unwraps to a 4-vector with `vec(q)`, scalar part first, calls the
+# functional layer and wraps the result with the constructors that take `unchecked`.
+
+using .Quaternions: qunit
+
+"Four numbers, scalar part first."
+const _Vec4 = Union{AbstractVector{<:Real},NTuple{4,Real}}
+
+for Q in (:Quaternion, :UnitQuaternion)
+  @eval function $Q(p::StaticVector{4,T}, ::Unchecked) where {T<:Real}
+    return $Q{_elt(T)}(p[1], SA[p[2], p[3], p[4]], unchecked)
+  end
+end
+
+"""
+    Quaternion(s, v)
+    Quaternion(s, x, y, z)
+    Quaternion(q)
+
+Quaternion with scalar part `s` and vector part `v = (x, y, z)`. `q` holds all four
+elements, scalar part first, or is any other quaternion.
+
+`Quaternion(q::UnitQuaternion)` forgets that `q` has unit length.
+"""
+Quaternion(s::Real, v) = Quaternion(vcat(SA[s], Quaternions._svec(Val(3), v)), unchecked)
+Quaternion(s::Real, x::Real, y::Real, z::Real) = Quaternion((s, x, y, z))
+Quaternion(q::_Vec4) = Quaternion(Quaternions._quat(q), unchecked)
+Quaternion(q::AbstractQuaternion) = Quaternion(vec(q), unchecked)
+
+"""
+    UnitQuaternion(s, v)
+    UnitQuaternion(s, x, y, z)
+    UnitQuaternion(q)
+
+Unit quaternion along the given quaternion, see [`Quaternion`](@ref) for the arguments.
+
+The elements are normalised and, as `q` and `-q` are the same rotation, negated if needed to
+make the scalar part non-negative. Use `normalize(Quaternion(...))` to keep the sign. Throws
+a `DomainError` if the length is (nearly) zero.
+"""
+UnitQuaternion(s::Real, v) = UnitQuaternion(Quaternion(s, v))
+UnitQuaternion(s::Real, x::Real, y::Real, z::Real) = UnitQuaternion((s, x, y, z))
+UnitQuaternion(q::_Vec4) = UnitQuaternion(qunit(q), unchecked)
+UnitQuaternion(q::Quaternion) = UnitQuaternion(vec(q))
+UnitQuaternion(q::UnitQuaternion) = q
+
+export Pure
+
+"""
+    Pure(Quaternion, v)
+
+Pure quaternion: zero scalar part and vector part `v`.
+"""
+Pure(::Type{Q}, v) where {Q<:Quaternion} = Q(Quaternion(Quaternions.qpure(v), unchecked))
+
+"""
+    vec(q; order = :sxyz)
+
+Elements of a quaternion as a static 4-vector, scalar part first, or last if `order` is
+`:xyzs`.
+"""
+function Base.vec(q::AbstractQuaternion; order::Symbol = :sxyz)
+  Quaternions._checkorder(order)
+  s, (x, y, z) = q.s, q.v
+  return order === :sxyz ? SA[s, x, y, z] : SA[x, y, z, s]
+end
+
+"""
+    real(q)
+
+Scalar part of a quaternion. The vector part is [`vec3`](@ref).
+"""
+Base.real(q::AbstractQuaternion) = q.s
+
+"""
+    matrix(q)
+
+4×4 matrix form of a quaternion, such that `matrix(q1) * vec(q2) == vec(q1 * q2)`. The
+rotation matrix of a unit quaternion is [`rotation`](@ref).
+"""
+matrix(q::AbstractQuaternion) = Quaternions.qmatrix(vec(q))
