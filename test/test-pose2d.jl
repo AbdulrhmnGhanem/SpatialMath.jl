@@ -65,3 +65,15 @@ end
   @test SO2{Float32}(SE2(1, 2)) isa SO2{Float32}
   @test_throws DimensionMismatch SE2(R, [1, 2, 3])
 end
+
+@testset "elementary motions" begin
+  @test Rot(SO2, 30; unit = :deg) ≈ SO2(π / 6)
+  @test Rot(SE2, 30; unit = :deg) ≈ SE2(0, 0, π / 6)
+  @test Tx(SE2, 2) == SE2(2, 0)
+  @test Ty(SE2, 2) == SE2(0, 2)
+  @test Trans(SE2, 1, 2) == Trans(SE2, [1, 2]) == Trans(SE2, (1, 2)) == SE2(1, 2)
+  @test Trans(SE2, 1, 2) * Rot(SE2, 0.3) ≈ SE2(1, 2, 0.3)
+  @test Tx.(SE2, 1:3) == [SE2(x, 0) for x in 1:3]
+  @test Rot(SE2{Float32}, 1) isa SE2{Float32}
+  @test_throws DimensionMismatch Trans(SE2, [1, 2, 3])
+end

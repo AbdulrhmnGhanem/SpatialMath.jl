@@ -37,3 +37,36 @@ end
 (::Type{P})(X::SO2, t::Union{AbstractVector{<:Real},Tuple} = (0, 0)) where {P<:SE2} =
   P(rt2tr(X.A, t), unchecked)
 (::Type{P})(X::SE2) where {P<:SO2} = P(t2r(X.A), unchecked)
+
+"""
+    Rot(SO2, θ; unit = :rad)
+    Rot(SE2, θ; unit = :rad)
+
+Rotation by `θ` in the plane.
+"""
+Rot(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:SO2} = P(θ; unit)
+Rot(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:SE2} = P(trot2(θ; unit), unchecked)
+
+"""
+    Tx(SE2, x)
+
+Translation by `x` along the x-axis.
+"""
+Tx(::Type{P}, x::Real) where {P<:SE2} = P(x, zero(x))
+
+"""
+    Ty(SE2, y)
+
+Translation by `y` along the y-axis.
+"""
+Ty(::Type{P}, y::Real) where {P<:SE2} = P(zero(y), y)
+
+"""
+    Trans(SE2, x, y)
+    Trans(SE2, t)
+
+Pure translation in the plane.
+"""
+Trans(::Type{P}, x::Real, y::Real) where {P<:SE2} = P(x, y)
+Trans(::Type{P}, t::Union{AbstractVector{<:Real},Tuple{Vararg{Real}}}) where {P<:SE2} =
+  P(transl2(t), unchecked)
