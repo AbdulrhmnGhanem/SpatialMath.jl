@@ -169,3 +169,29 @@ function matrix(X::AbstractDualQuaternion)
   R, D = map(qmatrix, _parts(X))
   return vcat(hcat(R, zero(R)), hcat(D, R))
 end
+
+export dualconj
+
+"""
+    conj(dq)
+
+Quaternion conjugate of both parts, `conj(real) + ε conj(dual)`. It reverses products, and
+it is the inverse of a unit dual quaternion. See also [`dualconj`](@ref).
+"""
+Base.conj(X::DualQuaternion) = DualQuaternion(map(qconj, _parts(X))..., unchecked)
+Base.conj(X::UnitDualQuaternion) = UnitDualQuaternion(map(qconj, _parts(X))..., unchecked)
+
+"""
+    dualconj(dq)
+
+Dual number conjugate, `real - ε dual`. Combined with [`conj`](@ref) it transforms a point:
+`X * DualQuaternion(p) * dualconj(conj(X)) == DualQuaternion(X * p)`.
+"""
+function dualconj(X::DualQuaternion)
+  r, d = _parts(X)
+  return DualQuaternion(r, -d, unchecked)
+end
+function dualconj(X::UnitDualQuaternion)
+  r, d = _parts(X)
+  return UnitDualQuaternion(r, -d, unchecked)
+end

@@ -94,3 +94,12 @@ end
   @test U * DQ1 isa DualQuaternion && U * DQ1 == DQ1 == DQ1 * U
   @test (DQ1 * DQ2) * DQ1 == DQ1 * (DQ2 * DQ1)
 end
+
+@testset "conjugates" begin
+  @test vec(conj(DQ1)) == [1, -2, -3, -4, 5, -6, -7, -8]
+  @test vec(dualconj(DQ1)) == [1, 2, 3, 4, -5, -6, -7, -8]
+  @test conj(DQ1 * DQ2) == conj(DQ2) * conj(DQ1)
+  @test dualconj(DQ1 * DQ2) == dualconj(DQ1) * dualconj(DQ2)
+  U = UnitDualQuaternion([1, 0, 0, 0, 0, 1, 2, 3])
+  @test conj(U) isa UnitDualQuaternion && dualconj(U) isa UnitDualQuaternion
+end
