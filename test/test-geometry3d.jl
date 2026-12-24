@@ -97,7 +97,8 @@ end
 end
 
 @testset "isparallel" begin
-  L1, L2, L3 = line([4, 5, 6], [1, 2, 3]), line([5, 5, 6], [1, 2, 3]), line([4, 5, 6], [3, 2, 1])
+  L1, L2 = line([4, 5, 6], [1, 2, 3]), line([5, 5, 6], [1, 2, 3])
+  L3 = line([4, 5, 6], [3, 2, 1])
   @test isparallel(L1, L1)
   @test isparallel(L1, L2)
   @test isparallel(L2, L1)
@@ -223,7 +224,8 @@ end
     @test intersection(L2, L1) ≈ p atol = 1e-12
   end
   x = line([0, 0, 0], [1, 0, 0])
-  for L in (line([0, 1, 0], [1, 0, 0]), line([2, 0, 0], [-2, 0, 0]), line([0, 0, 1], [0, 1, 0]))
+  for (p, w) in (([0, 1, 0], [1, 0, 0]), ([2, 0, 0], [-2, 0, 0]), ([0, 0, 1], [0, 1, 0]))
+    L = line(p, w)
     @test intersection(x, L) === nothing
     @test intersection(L, x) === nothing
   end

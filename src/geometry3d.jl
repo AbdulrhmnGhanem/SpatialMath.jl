@@ -48,7 +48,8 @@ function Line3(v, w; check::Bool = true)
   L = Line3(a, b, unchecked)
   if check && _checkable(eltype(L))
     _checkdirection(L)
-    abs(dot(L.v, L.w)) <= sqrt(TransformsND._eps(eltype(L))) * _length(L.v) * _length(L.w) ||
+    tol = sqrt(TransformsND._eps(eltype(L)))
+    abs(dot(L.v, L.w)) <= tol * _length(L.v) * _length(L.w) ||
       throw(DomainError((v, w), "the moment of a line must be orthogonal to its direction"))
   end
   return L
@@ -63,7 +64,9 @@ end
 _length(x) = sqrt(dot(x, x))
 
 function _checkdirection(L::Line3{T}) where {T}
-  _checkable(T) && iszero(L.w) && throw(DomainError(L.w, "a line needs a nonzero direction"))
+  _checkable(T) &&
+    iszero(L.w) &&
+    throw(DomainError(L.w, "a line needs a nonzero direction"))
   return L
 end
 
@@ -237,8 +240,8 @@ end
 """
     side(L1::Line3, L2::Line3)
 
-Plücker side operator `v1 ⋅ w2 + w1 ⋅ v2`. It is zero if the lines intersect or are parallel,
-otherwise its sign tells on which side of `L1` the line `L2` passes. It equals
+Plücker side operator `v1 ⋅ w2 + w1 ⋅ v2`. It is zero if the lines intersect or are
+parallel, otherwise its sign tells on which side of `L1` the line `L2` passes. It equals
 `(p2 - p1) ⋅ (w1 × w2)` for any points `p1` and `p2` on the lines. It is negative if `L2`
 turns around `L1` by the right-hand rule, that is if the moment of `L2` about `L1` is
 positive.
@@ -313,11 +316,11 @@ Base.:*(A::AbstractMatrix{<:Real}, L::Line3) = A * TransformsND.skew(L)
 """
     X * L
 
-Line `L` moved by the pose `X`, an `SO3` or `SE3`: it contains `X * p` for every point `p` of
-`L`.
+Line `L` moved by the pose `X`, an `SO3` or `SE3`: it contains `X * p` for every point
+`p` of `L`.
 
-With `v = w × p` the moment becomes `R * v + (R * w) × t`. The adjoint `Ad(X)` applies to the
-opposite sign of the moment, as in a twist, so it does not transform a `Line3`.
+With `v = w × p` the moment becomes `R * v + (R * w) × t`. The adjoint `Ad(X)` applies to
+the opposite sign of the moment, as in a twist, so it does not transform a `Line3`.
 """
 Base.:*(X::SO3, L::Line3) = Line3(X.A * L.v, X.A * L.w, unchecked)
 function Base.:*(X::SE3, L::Line3)
@@ -329,8 +332,8 @@ end
 """
     Line3(S::Twist3)
 
-Screw axis of the twist `S = [v; ω]`, with direction `ω`. A pure translation (`ω = 0`) has no
-axis and is a `DomainError`.
+Screw axis of the twist `S = [v; ω]`, with direction `ω`. A pure translation (`ω = 0`) has
+no axis and is a `DomainError`.
 """
 function Line3(S::Twist3)
   v, w = S.S[SA[1, 2, 3]], S.S[SA[4, 5, 6]]
@@ -344,8 +347,8 @@ end
     Plane3(x)
 
 Plane `a*x + b*y + c*z + d = 0` in 3D, also given by its coefficients as a 4-vector `x`. The
-fields are the normal `π.n = [a, b, c]`, not necessarily of unit length, and the offset `π.d`,
-so that `π.n ⋅ p + π.d = 0` for points on the plane. `vec(π)` is `[n; d]`.
+fields are the normal `π.n = [a, b, c]`, not necessarily of unit length, and the offset
+`π.d`, so that `π.n ⋅ p + π.d = 0` for points on the plane. `vec(π)` is `[n; d]`.
 """
 struct Plane3{T<:Real}
   n::SVector{3,T}
@@ -453,9 +456,9 @@ end
 """
     from_lines(Plane3, L1::Line3, L2::Line3; tol = 20)
 
-Plane containing two different lines that intersect or are parallel. For skew lines it is the
-plane that contains `L1` and is parallel to `L2`. The normal is `w1 × w2`, unless the lines
-are parallel within `tol`.
+Plane containing two different lines that intersect or are parallel. For skew lines it is
+the plane that contains `L1` and is parallel to `L2`. The normal is `w1 × w2`, unless the
+lines are parallel within `tol`.
 """
 function from_lines(::Type{Plane3}, L1::Line3, L2::Line3; tol::Real = 20)
   isparallel(L1, L2; tol) && return from_line_point(Plane3, L1, pp(L2))
@@ -490,8 +493,8 @@ end
     intersect_plane(L::Line3, π::Plane3; tol = 20) -> (; p, lam)
 
 Point `p` where the line meets the plane, and its parameter `lam` on the line, such that
-`p = point(L, lam)`. The result is `nothing` if they are parallel: the tolerance, in units of
-`eps`, applies to the sine of the angle between them.
+`p = point(L, lam)`. The result is `nothing` if they are parallel: the tolerance, in units
+of `eps`, applies to the sine of the angle between them.
 """
 function intersect_plane(L::Line3, π::Plane3; tol::Real = 20)
   den = dot(L.w, π.n)
@@ -538,8 +541,8 @@ end
 """
     X * π
 
-Plane `π` moved by the pose `X`, an `SO3` or `SE3`: it contains `X * p` for every point `p` of
-`π`.
+Plane `π` moved by the pose `X`, an `SO3` or `SE3`: it contains `X * p` for every point
+`p` of `π`.
 """
 Base.:*(X::SO3, π::Plane3) = Plane3(X.A * π.n, π.d, unchecked)
 function Base.:*(X::SE3, π::Plane3)
