@@ -1,7 +1,7 @@
 # Points of geometric shapes and coordinate frames, for use with any plotting package.
 # This file draws nothing: the recipes for Plots.jl are in ext/SpatialMathRecipesBaseExt.jl.
 
-export circle, arc, box, ellipse, sphere
+export circle, arc, box, ellipse, sphere, ellipsoid
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -220,4 +220,29 @@ function sphere(radius::Real = 1, centre = (0, 0, 0); pose = nothing, resolution
   T = _elt(typeof(radius))
   profile = [radius .* sincos(T(π) * k / (resolution - 1)) for k = 0:(resolution-1)]
   return _revolve(profile, T, centre, pose, resolution)
+end
+
+"""
+    ellipsoid(E, centre = (0, 0, 0); scale = 1, confidence = nothing, pose = nothing,
+              inverted = false, resolution = 40)
+
+Points on the ellipsoid `xᵀ E x = scale²` as three matrices `(X, Y, Z)`. The options are
+those of [`ellipse`](@ref) and [`sphere`](@ref).
+"""
+function ellipsoid(
+  E::AbstractMatrix,
+  centre = (0, 0, 0);
+  scale::Real = 1,
+  confidence::Union{Nothing,Real} = nothing,
+  pose = nothing,
+  inverted::Bool = false,
+  resolution = 40,
+)
+  A = _shape_root(TransformsND._smat(Val(3), E), inverted)
+  c = TransformsND._svec(Val(3), centre)
+  s = isnothing(confidence) ? scale : scale * _chi2_radius(3, confidence)
+  P = map(sphere(one(eltype(A)); resolution)...) do x, y, z
+    return _move(pose, c + s * (A * SA[x, y, z]))
+  end
+  return getindex.(P, 1), getindex.(P, 2), getindex.(P, 3)
 end

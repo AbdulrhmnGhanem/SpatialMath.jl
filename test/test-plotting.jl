@@ -126,3 +126,23 @@ end
   @test sphere(2, (1, 2, 3); resolution = 9, pose = SO3(rotation(T)))[1] ≈ -A[2]
   @test_throws DimensionMismatch sphere(1, (0, 0))
 end
+
+@testset "ellipsoid" begin
+  E = [3 0.5 0.2; 0.5 2 0.1; 0.2 0.1 1]
+  c = [1, 2, 3]
+  points(S) = [collect(p) for p in zip(S...)]
+  onsurface(S, s) = all(p -> (p - c)' * E * (p - c) ≈ s^2, points(S))
+  S = ellipsoid(E, c; scale = 2, resolution = 10)
+  @test size(S[1]) == (10, 10)
+  @test onsurface(S, 2)
+  @test onsurface(ellipsoid(E, c; scale = 2, confidence = 0.95), 2 * 2.7954834829151074)
+  @test onsurface(ellipsoid(inv(E), c; inverted = true), 1)
+  # the +z pole is the last column of scipy's sqrtm(inv(E))
+  @test points(ellipsoid(E))[1] ≈
+        [-0.03967482060978363, -0.02196883775989172, 1.006898375630695]
+  @test all(ellipsoid([1 0 0; 0 1 0; 0 0 1]) .≈ sphere(; resolution = 40))
+  T = SE3([0.0 -1 0 1; 1 0 0 2; 0 0 1 3; 0 0 0 1])
+  @test ellipsoid(E, c; pose = T)[2] ≈ 2 .+ ellipsoid(E, c)[1]
+  @test_throws DimensionMismatch ellipsoid([1 0; 0 1])
+  @test_throws DomainError ellipsoid([1 0 0; 0 1 0; 0 0 0])
+end
