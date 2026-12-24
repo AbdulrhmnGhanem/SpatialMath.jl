@@ -44,3 +44,25 @@ end
   @test_throws ArgumentError tr2xyt(trot2(0.1); unit = :degrees)
   @test_throws DimensionMismatch xyt2tr([1, 2])
 end
+
+@testset "ishom2 and isrot2" begin
+  # columns: matrix, isrot2, isrot2 checked, ishom2, ishom2 checked
+  for (A, r, rc, h, hc) in (
+    ([1 0; 0 1], true, true, false, false),
+    ([1 1; 0 1], true, false, false, false),
+    ([0 1; 1 0], true, false, false, false),
+    ([1 0 3; 0 1 4; 0 0 1], false, false, true, true),
+    ([1 1 3; 0 1 4; 0 0 1], false, false, true, false),
+    ([1 0 3; 0 1 4; 9 0 1], false, false, true, false),
+    ([1 0 3; 0 1 4; 0 0 2], false, false, true, false),
+    ([1, 2], false, false, false, false),
+    ("no", false, false, false, false),
+  )
+    @test isrot2(A) == r
+    @test isrot2(A; check = true) == rc
+    @test ishom2(A) == h
+    @test ishom2(A; check = true) == hc
+  end
+  @test isrot2(rot2(0.3f0); check = true)
+  @test ishom2(trot2(big(0.3)); check = true)
+end

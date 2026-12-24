@@ -10,7 +10,7 @@ using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
 
-export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt
+export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -99,6 +99,30 @@ Configuration vector `[x, y, θ]` of a homogeneous transform, with `θ` in (-π,
 function tr2xyt(T::AbstractMatrix; unit::Symbol = :rad)
   x, y = tr2pos2(T)
   return SA[x, y, _fromrad(_angle(T), unit)]
+end
+
+"""
+    ishom2(T; check = false, tol = 20)
+
+Test whether `T` is a 3×3 matrix and, if `check` is set, a valid SE(2) matrix.
+"""
+function ishom2(T; check::Bool = false, tol::Real = 20)
+  (T isa AbstractMatrix && size(T) == (3, 3)) || return false
+  check || return true
+  return isrot2(t2r(T); check, tol) &&
+         iszero(T[3, 1]) &&
+         iszero(T[3, 2]) &&
+         isone(T[3, 3])
+end
+
+"""
+    isrot2(R; check = false, tol = 20)
+
+Test whether `R` is a 2×2 matrix and, if `check` is set, a valid SO(2) matrix.
+"""
+function isrot2(R; check::Bool = false, tol::Real = 20)
+  (R isa AbstractMatrix && size(R) == (2, 2)) || return false
+  return !check || isR(R; tol = tol * _tolscale(eltype(R)))
 end
 
 end # module
