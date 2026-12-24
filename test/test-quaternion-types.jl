@@ -585,3 +585,62 @@ end
   p, ω = from_rpy(UnitQuaternion, 0.2, 0.3, 0.4), [0.02, 0.03, 0.04]
   @test increment(p, ω; normalize) ≈ p * from_eulervec(UnitQuaternion, ω)
 end
+
+@testset "random unit quaternions" begin
+  rng = Xoshiro(73)
+  q = rand(rng, UnitQuaternion)
+  @test q isa UnitQuaternion{Float64}
+  @test q == rand(Xoshiro(73), UnitQuaternion)
+  @test rand(UnitQuaternion) isa UnitQuaternion{Float64}
+  @test rand(rng, UnitQuaternion{Float32}) isa UnitQuaternion{Float32}
+  @test rand(UnitQuaternion, 2, 3) isa Matrix{UnitQuaternion{Float64}}
+  qs = rand(rng, UnitQuaternion, 2000)
+  @test qs isa Vector{UnitQuaternion{Float64}}
+  @test all(q -> norm(q) ≈ 1 && real(q) >= 0, qs)
+  # the mean of uniformly distributed rotation matrices is zero
+  @test norm(sum(rotation, qs) / length(qs)) < 0.1
+  for _ in 1:100
+    @test 0.1 <= angvec(rand(rng, UnitQuaternion; theta_range = (0.1, 0.7)))[1] <= 0.7
+  end
+  @test 10 <=
+        angvec(rand(UnitQuaternion; theta_range = (10, 20), unit = :deg); unit = :deg)[1] <=
+        20
+end
+
+@testset "quaternion type stability and allocations" begin
+  q, u, w = Quaternion(1, 2, 3, 4), UnitQuaternion(1, 2, 3, 4), SA[0.1, 0.2, 0.3]
+  ops = (
+    () -> Quaternion(1, w),
+    () -> UnitQuaternion(q),
+    () -> UnitQuaternion(SO3(u)),
+    () -> UnitQuaternion(SE3(u, w)),
+    () -> UnitQuaternion(rotation(u)),
+    () -> q * u,
+    () -> u * u,
+    () -> u / u,
+    () -> u^3,
+    () -> inv(q),
+    () -> normalize(q),
+    () -> exp(q),
+    () -> log(u),
+    () -> u * w,
+    () -> Rx(UnitQuaternion, 0.1),
+    () -> from_rpy(UnitQuaternion, 0.1, 0.2, 0.3),
+    () -> from_angvec(UnitQuaternion, 0.1, w),
+    () -> from_eulervec(UnitQuaternion, w),
+    () -> rpy(u),
+    () -> euler(u),
+    () -> angvec(u),
+    () -> eulervec(u),
+    () -> interp(u, inv(u), 0.3),
+    () -> angdist(u, inv(u)),
+    () -> qdot(u, w),
+    () -> increment(u, w),
+    () -> u ≈ -u,
+  )
+  alloc(f) = (f(); @allocated f())
+  for f in ops
+    @test (@inferred f()) isa Any
+    @test alloc(f) == 0
+  end
+end
