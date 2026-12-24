@@ -10,7 +10,7 @@ using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
 
-export rot2, trot2
+export rot2, trot2, transl2, tr2pos2, pos2tr2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -48,5 +48,37 @@ end
 3×3 homogeneous transform for a rotation by `θ` and a translation `t`.
 """
 trot2(θ::Real; unit::Symbol = :rad, t = (0, 0)) = rt2tr(rot2(θ; unit), t)
+
+"""
+    transl2(x, y)
+    transl2(t)
+    transl2(T)
+
+Homogeneous transform for a pure translation, or the translation vector of the 3×3
+transform `T`.
+"""
+transl2(x::Real, y::Real) = transl2((x, y))
+function transl2(t)
+  x, y = _svec(Val(2), t)
+  o, l = zero(x), one(x)
+  return SA[l o x; o l y; o o l]
+end
+transl2(T::AbstractMatrix) = tr2pos2(T)
+
+"""
+    tr2pos2(T)
+
+Translation vector of a 3×3 homogeneous transform.
+"""
+tr2pos2(T::AbstractMatrix) = _smat(Val(3), T)[SA[1, 2], 3]
+
+"""
+    pos2tr2(x, y)
+    pos2tr2(t)
+
+Homogeneous transform for a pure translation.
+"""
+pos2tr2(x::Real, y::Real) = transl2((x, y))
+pos2tr2(t) = transl2(_svec(Val(2), t))
 
 end # module

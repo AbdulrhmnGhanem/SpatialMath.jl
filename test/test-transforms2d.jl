@@ -21,3 +21,14 @@ using StaticArrays
   @test trot2(90; unit = :deg, t = (1, 2)) ≈ [0 -1 1; 1 0 2; 0 0 1]
   @test_throws DimensionMismatch trot2(0.3; t = [1, 2, 3])
 end
+
+@testset "translations" begin
+  T = [1 0 1; 0 1 2; 0 0 1]
+  @test transl2(1, 2) == transl2([1, 2]) == transl2((1, 2)) == T
+  @test pos2tr2(1, 2) == pos2tr2([1, 2]) == pos2tr2((1, 2)) == T
+  @test transl2(T) == tr2pos2(T) == [1, 2]
+  @test transl2(rt2tr(rot2(0.2), [1, 2])) == [1, 2]
+  @test transl2(1, 2.5) isa SMatrix{3,3,Float64}
+  @test_throws DimensionMismatch transl2([1, 2, 3])
+  @test_throws DimensionMismatch transl2(ones(2, 2))
+end
