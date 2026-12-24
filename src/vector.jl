@@ -103,7 +103,8 @@ end
     orthogonalize(v1, v2; normalize = true)
 
 Component of `v1` orthogonal to `v2`, scaled to unit length unless `normalize` is false.
-Throws a `DomainError` if it has no direction because `v1` is parallel to `v2`.
+Throws a `DomainError` if it has no direction because `v1` is parallel to `v2`, to within 20
+units of rounding error.
 """
 function orthogonalize(a, b; normalize::Bool = true)
   v1, v2 = _vector(a), _vector(b)
@@ -111,7 +112,7 @@ function orthogonalize(a, b; normalize::Bool = true)
   normalize || return v
   n = norm(v)
   # The rounding error of the subtraction is relative to the length of v1.
-  if (n <= 20 * eps(Float64) * norm(v1)) === true
+  if (n > 20 * _eps(n) * norm(v1)) === false
     throw(DomainError(v1, "Vector is zero or parallel to the reference vector"))
   end
   return v / n
@@ -119,6 +120,9 @@ end
 
 _vector(v::Tuple) = SVector(promote(v...))
 _vector(v) = v
+
+_eps(::T) where {T<:AbstractFloat} = eps(T)
+_eps(_) = eps(Float64)
 
 """
     isunittwist(S; tol = 20)
