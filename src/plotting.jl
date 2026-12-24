@@ -1,7 +1,7 @@
 # Points of geometric shapes and coordinate frames, for use with any plotting package.
 # This file draws nothing: the recipes for Plots.jl are in ext/SpatialMathRecipesBaseExt.jl.
 
-export circle, arc
+export circle, arc, box
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -47,3 +47,65 @@ function arc(centre, radius::Real, θ1::Real, θ2::Real; resolution = 50, unit =
     return c + radius * SA[co, s]
   end
 end
+
+"""
+    box(; closed = false, kwargs...)
+
+Corners of an axis-aligned box as the columns of a 2×4 matrix, anticlockwise from the
+bottom left. With `closed` the first corner is repeated at the end. Give one of
+
+- `lbrt`, `lrbt` or `ltrb`: the left, bottom, right and top edges in that order
+- `lbwh`: left and bottom edges, width and height
+- two opposite corners: `lb` and `rt`, or `lt` and `rb`
+- `wh`, a pair or a scalar for a square, with one corner or the `centre`
+"""
+function box(;
+  lbrt = nothing,
+  lrbt = nothing,
+  ltrb = nothing,
+  lbwh = nothing,
+  lb = nothing,
+  lt = nothing,
+  rb = nothing,
+  rt = nothing,
+  centre = nothing,
+  wh = nothing,
+  closed::Bool = false,
+)
+  l, b, w, h = if !isnothing(lbrt)
+    _edges(lbrt[1], lbrt[2], lbrt[3], lbrt[4])
+  elseif !isnothing(lrbt)
+    _edges(lrbt[1], lrbt[3], lrbt[2], lrbt[4])
+  elseif !isnothing(ltrb)
+    _edges(ltrb[1], ltrb[4], ltrb[3], ltrb[2])
+  elseif !isnothing(lbwh)
+    lbwh
+  elseif !isnothing(wh)
+    w, h = wh isa Real ? (wh, wh) : wh
+    if !isnothing(centre)
+      (centre[1] - w / 2, centre[2] - h / 2, w, h)
+    elseif !isnothing(lb)
+      (lb[1], lb[2], w, h)
+    elseif !isnothing(lt)
+      (lt[1], lt[2] - h, w, h)
+    elseif !isnothing(rb)
+      (rb[1] - w, rb[2], w, h)
+    elseif !isnothing(rt)
+      (rt[1] - w, rt[2] - h, w, h)
+    else
+      throw(ArgumentError("wh needs a corner or the centre of the box"))
+    end
+  elseif !isnothing(lb) && !isnothing(rt)
+    _edges(lb[1], lb[2], rt[1], rt[2])
+  elseif !isnothing(lt) && !isnothing(rb)
+    _edges(lt[1], rb[2], rb[1], lt[2])
+  else
+    throw(ArgumentError("insufficient parameters to compute a box"))
+  end
+  w ≥ 0 || throw(DomainError(w, "box width must not be negative"))
+  h ≥ 0 || throw(DomainError(h, "box height must not be negative"))
+  corners = [l l+w l+w l; b b b+h b+h]
+  return closed ? hcat(corners, corners[:, 1]) : corners
+end
+
+_edges(l, b, r, t) = (l, b, r - l, t - b)
