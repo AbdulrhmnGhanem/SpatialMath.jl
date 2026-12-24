@@ -70,3 +70,15 @@ end
   @test isapprox(S, S * 1.01; rtol = 0.1)
   @test [S, S] .* 2 == [2 * S, 2 * S]
 end
+
+@testset "show twists" begin
+  for S in (Twist2([1, 2.5, -3]), Twist3(1:6), Twist3{Float32}(1:6))
+    U = eval(Meta.parse(repr(S)))
+    @test U == S && typeof(U) == typeof(S)
+  end
+  @test repr(Twist2(1:3)) == "Twist2([1.0, 2.0, 3.0])"
+  text = MIME("text/plain")
+  @test repr(text, Twist2(1:3)) == "Twist2{Float64}:\n v = [1.0, 2.0]\n ω = 3.0"
+  @test repr(text, Twist3{Float32}(1:6)) ==
+        "Twist3{Float32}:\n v = [1.0, 2.0, 3.0]\n ω = [4.0, 5.0, 6.0]"
+end

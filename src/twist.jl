@@ -129,3 +129,16 @@ Base.one(S::AbstractTwist) = zero(typeof(S))
 Twist of the inverse motion, `-S`.
 """
 Base.inv(S::AbstractTwist) = -S
+
+function Base.show(io::IO, S::AbstractTwist)
+  print(io, nameof(typeof(S)), "(")
+  show(io, collect(S.S))
+  return print(io, ")")
+end
+function Base.show(io::IO, ::MIME"text/plain", S::AbstractTwist)
+  get(io, :compact, false) && return show(io, S)
+  println(io, typeof(S), ":")
+  println(io, " v = [", join(linear(S), ", "), "]")
+  ω = angular(S)
+  return ω isa Real ? print(io, " ω = ", ω) : print(io, " ω = [", join(ω, ", "), "]")
+end
