@@ -281,3 +281,39 @@ function LinearAlgebra.normalize(S::AbstractTwist; tol::Real = 20)
 end
 _basetype(::Twist2) = Twist2
 _basetype(::Twist3) = Twist3
+
+export theta, pitch, pole, line
+
+"""
+    theta(S)
+
+Rotation angle of the twist, the length of `ω`, in radians. Never negative.
+"""
+theta(S::AbstractTwist) = norm(angular(S))
+
+"""
+    pitch(S::Twist3)
+
+Pitch of the screw motion: translation along the axis per radian. It is zero for a pure
+rotation, and `Inf` if there is no rotation.
+"""
+function pitch(S::Twist3{T}) where {T}
+  v, ω = linear(S), angular(S)
+  iszero(ω) && return convert(T, Inf)
+  return dot(ω, v) / dot(ω, ω)
+end
+
+"""
+    pole(S)
+
+Point on the axis of the twist that is closest to the origin: the centre of rotation in 2D.
+For a twist without rotation it is at infinity, so the result is not finite.
+"""
+function pole(S::Twist2)
+  v = linear(S)
+  return SA[-v[2], v[1]] / angular(S)
+end
+function pole(S::Twist3)
+  v, ω = linear(S), angular(S)
+  return cross(ω, v) / dot(ω, ω)
+end

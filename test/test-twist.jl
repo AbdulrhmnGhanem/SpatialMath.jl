@@ -154,3 +154,25 @@ end
   @test_throws DomainError normalize(zero(Twist3))
   @test_throws DomainError normalize(zero(Twist2))
 end
+
+@testset "theta, pitch and pole" begin
+  S = Twist3([1, 2, 3], [0.4, -0.5, 0.6])
+  @test theta(S) ≈ 0.8774964387392122
+  @test pitch(S) ≈ 1.558441558441558
+  @test pole(S) ≈ [-3.5064935064935066, -0.7792207792207795, 1.6883116883116884]
+  @test normalize(S) * theta(S) ≈ S
+  @test pitch(Twist3([0, 0, 4], [0, 0, 2])) == 2
+  @test pitch(unit_revolute(Twist3, [0, 0, 1], [1, 2, 0]; pitch = 3)) == 3
+  @test pitch(unit_revolute(Twist3, [1, 2, 3], [4, 5, 6])) ≈ 0 atol = 1e-15
+  @test pitch(unit_prismatic(Twist3, [1, 2, 3])) == Inf
+
+  # the pole is the point of the axis closest to the origin
+  a, q = normalize([1, 2, 3]), [4, 5, 6]
+  @test pole(3 * unit_revolute(Twist3, a, q; pitch = 2)) ≈ q - dot(a, q) * a
+
+  U = Twist2([1, 2, -0.5])
+  @test theta(U) == 0.5
+  @test pole(U) == [4, -2]
+  @test pole(unit_revolute(Twist2, [1, 2])) == [1, 2]
+  @test !any(isfinite, pole(unit_prismatic(Twist2, [1, 2])))
+end
