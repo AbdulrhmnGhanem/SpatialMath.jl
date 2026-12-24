@@ -8,7 +8,7 @@ using StaticArrays: SMatrix, SVector, StaticVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
-export numjac, numhess, array2str, str2array
+export numjac, numhess, array2str, str2array, bresenham
 
 """
     numjac(f, x; dx = nothing, SO = 0, SE = 0)
@@ -151,6 +151,31 @@ function str2array(s::AbstractString)
   allequal(length.(values)) ||
     throw(DimensionMismatch("rows have different lengths in \"$s\""))
   return stack(values; dims = 1)
+end
+
+"""
+    bresenham(p0, p1) -> (x, y)
+
+Coordinates of the grid cells on the line from `p0` to `p1`, including both ends, which must
+have integer values. Adjacent cells are at most √2 apart.
+"""
+function bresenham(p0, p1)
+  length(p0) == length(p1) == 2 || throw(DimensionMismatch("expected two 2-vectors"))
+  x0, y0 = Int(p0[1]), Int(p0[2])
+  x1, y1 = Int(p1[1]), Int(p1[2])
+  if abs(x1 - x0) >= abs(y1 - y0)
+    return _bresenham(x0, y0, x1, y1)
+  end
+  y, x = _bresenham(y0, x0, y1, x1)
+  return x, y
+end
+
+# Step along `u`, the axis of greatest change, rounding `v` in exact integer arithmetic
+function _bresenham(u0, v0, u1, v1)
+  du, dv = u1 - u0, v1 - v0
+  u = collect(u0:(du < 0 ? -1 : 1):u1)
+  du == 0 && return u, [v0]
+  return u, [div(v0 * du + (k - u0) * dv, du, RoundNearest) for k in u]
 end
 
 end # module

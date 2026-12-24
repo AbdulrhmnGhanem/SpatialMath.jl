@@ -101,3 +101,26 @@ end
   @test_throws ArgumentError str2array("1 foo")
   @test_throws ArgumentError str2array("[]")
 end
+
+@testset "bresenham" begin
+  @test bresenham((0, 0), (5, 2)) == ([0, 1, 2, 3, 4, 5], [0, 0, 1, 1, 2, 2])
+  @test bresenham((0, 0), (2, 5)) == ([0, 0, 1, 1, 2, 2], [0, 1, 2, 3, 4, 5])
+  @test bresenham((0, 0), (4, 2)) == ([0, 1, 2, 3, 4], [0, 0, 1, 2, 2])
+  @test bresenham((1, 0), (5, 2)) == ([1, 2, 3, 4, 5], [0, 0, 1, 2, 2])
+  @test bresenham((4, 2), (0, 0)) == ([4, 3, 2, 1, 0], [2, 2, 1, 0, 0])
+  @test bresenham((3, 3), (3, 3)) == ([3], [3])
+  @test bresenham([-1.0, 4.0], [-1, 1]) == ([-1, -1, -1, -1], [4, 3, 2, 1])
+  @test bresenham((2, 7), (-5, -1)) ==
+        ([2, 1, 0, -1, -2, -2, -3, -4, -5], [7, 6, 5, 4, 3, 2, 1, 0, -1])
+
+  for p1 in ((20, 10), (10, 20), (-30, 5), (-13, -40)), p0 in ((-10, -10), (3, 0))
+    x, y = bresenham(p0, p1)
+    @test (x[1], y[1]) == p0
+    @test (x[end], y[end]) == p1
+    @test all(hypot.(diff(x), diff(y)) .<= sqrt(2))
+    # the same cells are visited in the other direction
+    @test bresenham(p1, p0) == (reverse(x), reverse(y))
+  end
+  @test_throws InexactError bresenham((0.5, 0), (1, 1))
+  @test_throws DimensionMismatch bresenham((0, 0, 0), (1, 1, 1))
+end
