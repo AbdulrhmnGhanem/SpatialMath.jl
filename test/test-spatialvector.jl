@@ -153,3 +153,43 @@ const I1 = SpatialInertia(2, [1, 2, 3], J1)
   @test_throws DomainError SpatialInertia(1, [1, 2, 3], [1 2 0; 0 1 0; 0 0 1])
   @test_throws DomainError SpatialInertia([zeros(5, 5) ones(5); zeros(1, 6)])
 end
+
+@testset "inertia products" begin
+  # Golden values from spatialmath-python.
+  J = SpatialInertia(2, [1, 2, 3], Diagonal([4, 5, 6]))
+  @test J * V1 == SpatialMomentum([8, -8, 12, 64, 37, 12])
+  @test J * SpatialAcceleration(S2) == SpatialForce([-4, -26, 24, 138, -46, -12])
+  @test_throws MethodError J * SpatialForce(S2)
+  @test_throws MethodError J * J
+  @test (@allocated J * V1) == 0
+
+  m1, m2, r = 1.1, 2.2, (1, 2, 3)
+  @test SpatialInertia(m1, r) + SpatialInertia(m2, r) ≈ SpatialInertia(m1 + m2, r)
+  # Two point masses at x = ±1 have no net first moment, and inertia 2 about y and z.
+  @test SpatialInertia(1, [1, 0, 0]) + SpatialInertia(1, [-1, 0, 0]) ==
+        SpatialInertia(2, [0, 0, 0], Diagonal([0, 2, 2]))
+  @test_throws MethodError J + V1
+end
+
+@testset "momentum and energy of an off-centre body" begin
+  m, c = 2, SA[1, 2, 3]
+  vc = linear(V1) + angular(V1) × c # velocity of the centre of mass
+  h = I1 * V1
+  @test linear(h) ≈ m * vc
+  @test angular(h) ≈ J1 * angular(V1) + c × (m * vc)
+  @test dot(h, V1) / 2 ≈ m * dot(vc, vc) / 2 + dot(angular(V1), J1 * angular(V1)) / 2
+end
+
+@testset "Newton-Euler for an off-centre body" begin
+  m, c, w, α = 2, SA[1, 2, 3], angular(V1), SA[3.0, -2, 1]
+  A = SpatialAcceleration([6, -5, 4], α)
+  F = I1 * A + V1 × (I1 * V1)
+  # ċ = v + ω × c, so c̈ = a + α × c + ω × ċ
+  acc = linear(A) + α × c + w × (linear(V1) + w × c)
+  @test linear(F) ≈ m * acc
+  @test angular(F) ≈ J1 * α + w × (J1 * w) + c × (m * acc)
+
+  # Steady rotation about z with the mass at x = 2: only the centripetal force -m ω² r.
+  J, V = SpatialInertia(3, [2, 0, 0], I(3)), SpatialVelocity([0, 0, 0], [0, 0, 5])
+  @test V × (J * V) == SpatialForce([-3 * 5^2 * 2, 0, 0], [0, 0, 0])
+end

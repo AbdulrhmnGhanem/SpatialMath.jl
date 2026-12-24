@@ -261,3 +261,20 @@ function Base.show(io::IO, ::MIME"text/plain", X::SpatialInertia)
   println(io, typeof(X), ":")
   return Base.print_matrix(io, X.A)
 end
+
+"""
+    J::SpatialInertia * V::SpatialVelocity
+    J::SpatialInertia * A::SpatialAcceleration
+
+Momentum of a body moving with velocity `V`, or the force for the acceleration `A` of a
+body at rest. For a moving body the force is `J * A + V × (J * V)`.
+"""
+Base.:*(J::SpatialInertia, V::SpatialVelocity) = SpatialMomentum(J.A * V.S, unchecked)
+Base.:*(J::SpatialInertia, A::SpatialAcceleration) = SpatialForce(J.A * A.S, unchecked)
+
+"""
+    J1::SpatialInertia + J2::SpatialInertia
+
+Inertia of two bodies joined together, both expressed in the same frame.
+"""
+Base.:+(X::SpatialInertia, Y::SpatialInertia) = SpatialInertia(X.A + Y.A, unchecked)
