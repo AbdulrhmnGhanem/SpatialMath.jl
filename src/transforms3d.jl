@@ -406,6 +406,29 @@ function x2r(x; representation::Union{Symbol,AbstractString} = :rpy_xyz)
   return rpy2r(v; order = rep)
 end
 
+export tr2x, x2tr
+
+"""
+    tr2x(T; representation = "rpy/xyz")
+
+Convert an SE(3) matrix to a 6-vector: translation followed by the rotational
+representation given by [`r2x`](@ref).
+"""
+function tr2x(T::AbstractMatrix; representation::Union{Symbol,AbstractString} = :rpy_xyz)
+  R, t = tr2rt(_smat(Val(4), T))
+  return vcat(t, r2x(R; representation))
+end
+
+"""
+    x2tr(x; representation = "rpy/xyz")
+
+SE(3) matrix from a 6-vector. Inverse of [`tr2x`](@ref).
+"""
+function x2tr(x; representation::Union{Symbol,AbstractString} = :rpy_xyz)
+  v = _svec(Val(6), x)
+  return rt2tr(x2r(v[SA[4, 5, 6]]; representation), v[SA[1, 2, 3]])
+end
+
 include("transforms3d_lie.jl")
 
 end # module

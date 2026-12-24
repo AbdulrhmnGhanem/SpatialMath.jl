@@ -280,3 +280,17 @@ end
   @test_throws ArgumentError r2x(R; representation = "rpy/zxy")
   @test_throws ArgumentError x2r(x; representation = :foo)
 end
+
+@testset "tr2x and x2tr" begin
+  T = transl(1, 2, 3) * rpy2tr(0.2, 0.3, 0.4)
+  x = [1, 2, 3, 0.3, 0.2, 0.1]
+  for representation in ("eul", "rpy/xyz", "rpy/zyx", "rpy/yxz", :arm, :vehicle, :camera)
+    @test tr2x(T; representation) == [1:3; r2x(t2r(T); representation)]
+    @test x2tr(x; representation) == rt2tr(x2r(x[4:6]; representation), 1:3)
+    @test x2tr(tr2x(T; representation); representation) ≈ T
+  end
+  @test tr2x(T) isa SVector{6,Float64}
+  @test tr2x(T) == tr2x(T; representation = "rpy/xyz")
+  @test_throws DimensionMismatch tr2x(t2r(T))
+  @test_throws DimensionMismatch x2tr([1, 2, 3])
+end
