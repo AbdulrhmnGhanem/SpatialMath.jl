@@ -357,3 +357,30 @@ end
   @test Rx.(UnitQuaternion, [0.1, 0.2]) isa Vector{UnitQuaternion{Float64}}
   @test_throws ArgumentError Rx(UnitQuaternion, 1; unit = :turn)
 end
+
+@testset "unit quaternions from rpy, Euler angles and vectors" begin
+  # from spatialmath-python
+  @test vec(from_rpy(UnitQuaternion, 0.2, 0.3, 0.4)) ≈
+        [0.9671841473204752, 0.06720426558332449, 0.165338757994931, 0.18083557991740754]
+  @test vec(from_rpy(UnitQuaternion, 0.1, 0.2, 0.3; order = :xyz)) ≈
+        [0.981856172866081, 0.1534393020242226, 0.09115754934299071, 0.06407134770607115]
+  @test vec(from_rpy(UnitQuaternion, [10, 20, 30]; order = :yxz, unit = :deg)) ≈
+        [0.9515485246437887, 0.189307857412, 0.23929833774473033, 0.038134576474850156]
+  @test vec(from_euler(UnitQuaternion, 0.1, 0.2, 0.3)) ≈
+        [0.975170327201816, 0.009966711079379183, 0.09933466539753062, 0.19767681165408385]
+  @test vec(from_oa(UnitQuaternion, [0, 1, 0.2], [0.1, 0, 1])) ≈ [
+    0.9987090968915249,
+    0.0004955912647578614,
+    0.04981123652654819,
+    0.009936543217309114,
+  ]
+  for order in (:zyx, :xyz, :yxz)
+    q = from_rpy(UnitQuaternion, 10, 20, 170; unit = :deg, order)
+    @test rotation(q) ≈ rpy2r(10, 20, 170; unit = :deg, order)
+    @test real(q) >= 0
+  end
+  @test rotation(from_euler(UnitQuaternion, (10, 20, 30); unit = :deg)) ≈
+        eul2r(10, 20, 30; unit = :deg)
+  @test from_rpy(UnitQuaternion{Float32}, 1, 2, 3) isa UnitQuaternion{Float32}
+  @test_throws ArgumentError from_rpy(UnitQuaternion, 1, 2, 3; order = :abc)
+end

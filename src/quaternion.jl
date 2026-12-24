@@ -364,3 +364,34 @@ function Rz(::Type{Q}, θ::Real; unit::Symbol = :rad) where {Q<:UnitQuaternion}
   s, c = Transforms3D._sincos(θ / 2, unit)
   return Q(UnitQuaternion(SA[c, zero(s), zero(s), s], unchecked))
 end
+
+"""
+    from_rpy(UnitQuaternion, roll, pitch, yaw; unit = :rad, order = :zyx)
+    from_rpy(UnitQuaternion, rpy; unit = :rad, order = :zyx)
+
+Unit quaternion from roll-pitch-yaw angles, with a non-negative scalar part. `order` is
+`:zyx`, `:xyz` or `:yxz`.
+"""
+from_rpy(
+  ::Type{Q},
+  angles...;
+  unit::Symbol = :rad,
+  order::Symbol = :zyx,
+) where {Q<:UnitQuaternion} = Q(_fromR(Transforms3D.rpy2r(angles...; unit, order)))
+
+"""
+    from_euler(UnitQuaternion, φ, θ, ψ; unit = :rad)
+    from_euler(UnitQuaternion, eul; unit = :rad)
+
+Unit quaternion from ZYZ Euler angles, with a non-negative scalar part.
+"""
+from_euler(::Type{Q}, angles...; unit::Symbol = :rad) where {Q<:UnitQuaternion} =
+  Q(_fromR(Transforms3D.eul2r(angles...; unit)))
+
+"""
+    from_oa(UnitQuaternion, o, a)
+
+Unit quaternion from the orientation vector `o` and approach vector `a`, which are the
+directions of the rotated y- and z-axes.
+"""
+from_oa(::Type{Q}, o, a) where {Q<:UnitQuaternion} = Q(_fromR(Transforms3D.oa2r(o, a)))
