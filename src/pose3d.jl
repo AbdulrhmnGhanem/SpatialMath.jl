@@ -114,3 +114,77 @@ Orientation or pose whose z-axis is along the approach vector `a` and whose y-ax
 close as possible to the orientation vector `o`.
 """
 from_oa(::Type{P}, o, a) where {P<:Union{SO3,SE3}} = _fromrot(P, oa2r(o, a))
+
+using .Vector: orthogonalize, unitvec
+
+"""
+    from_two_vectors(SO3; x, y, z)
+
+Orientation or pose for which two of the axes are given, in terms of the reference frame.
+Give exactly two of the keywords, each as a vector or as the name of a reference axis such
+as `:x` or `"-y"`.
+
+The two vectors needn't be orthogonal: the first in the order `x`, `y`, `z` is kept, and
+the other is adjusted within the plane of both.
+"""
+function from_two_vectors(
+  ::Type{P};
+  x = nothing,
+  y = nothing,
+  z = nothing,
+) where {P<:Union{SO3,SE3}}
+  count(!isnothing, (x, y, z)) == 2 ||
+    throw(ArgumentError("give exactly two of the keywords x, y and z"))
+  if z === nothing
+    xv = _axisvec(x)
+    yv = orthogonalize(_axisvec(y), xv)
+    zv = cross(xv, yv)
+  elseif x === nothing
+    yv = _axisvec(y)
+    zv = orthogonalize(_axisvec(z), yv)
+    xv = cross(yv, zv)
+  else
+    xv = _axisvec(x)
+    zv = orthogonalize(_axisvec(z), xv)
+    yv = cross(zv, xv)
+  end
+  return _fromrot(P, hcat(xv, yv, zv))
+end
+
+_axisvec(v) = unitvec(TransformsND._svec(Val(3), v))
+function _axisvec(name::Union{Symbol,AbstractString})
+  s = String(name)
+  axis = lstrip(s, ('+', '-'))
+  k = findfirst(==(axis), ("x", "y", "z"))
+  (k === nothing || length(s) > 2) && throw(ArgumentError("unknown axis: $s"))
+  l = startswith(s, '-') ? -1 : 1
+  return SVector(ntuple(i -> i == k ? l : 0, Val(3)))
+end
+
+"""
+    from_two_vectors(SO3, v1, v2)
+
+Smallest rotation that takes the direction of `v1` to the direction of `v2`. If they are
+opposite the axis isn't unique, and one that is orthogonal to `v1` is chosen.
+"""
+function from_two_vectors(::Type{P}, v1, v2) where {P<:Union{SO3,SE3}}
+  a = unitvec(TransformsND._svec(Val(3), v1))
+  b = unitvec(TransformsND._svec(Val(3), v2))
+  dot(a, b) ≥ 0 && return _fromrot(P, _acuterotation(a, b))
+  # Turn by π about the rotation axis first, which takes a to -a. An acute angle is left.
+  v = cross(a, b)
+  if norm(v) < 20 * eps(typeof(norm(v)))
+    k = argmin(abs.(a))
+    v = cross(a, SVector(ntuple(i -> i == k ? one(eltype(a)) : zero(eltype(a)), Val(3))))
+  end
+  u = unitvec(v)
+  # Rounding in the cross product matters when v is short, so make u orthogonal to a again.
+  u = unitvec(u - dot(u, a) * a)
+  return _fromrot(P, _acuterotation(-a, b) * (2 * u * u' - I))
+end
+
+"Rotation between the unit vectors `a` and `b`, for an angle of at most π/2."
+function _acuterotation(a, b)
+  V = skew(cross(a, b))
+  return I + V + V * V / (1 + dot(a, b))
+end

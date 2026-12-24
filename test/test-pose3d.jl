@@ -88,3 +88,62 @@ end
   ]
   @test_throws DomainError from_oa(SO3, [0, 1, 0], [0, 2, 0])
 end
+
+@testset "from two axes" begin
+  v1, v2, v3 = [1, 73, -42], [0, 0.02, 57], [-2, 3, 9]
+  # golden values from spatialmath-python
+  Rxy = from_two_vectors(SO3; x = v1, y = v2)
+  @test matrix(Rxy) ≈ [
+    1.1872834332813964e-02 6.8247619454704289e-03 9.9990622481775415e-01
+    8.6671690629541942e-01 4.9861233718599413e-01 -1.3694580958088728e-02
+    -4.9865904197818650e-01 8.6679822325054867e-01 4.8051161256465122e-06
+  ]
+  Ryz = from_two_vectors(SO3; y = v2, z = v3)
+  @test matrix(Ryz) ≈ [
+    -8.3178049374766094e-01 0 -5.5510468401995816e-01
+    -5.5510464984915897e-01 3.5087717138336966e-04 8.3178044254541916e-01
+    1.9477356135058212e-04 9.9999993844260349e-01 -2.9185278685807864e-04
+  ]
+  Rxz = from_two_vectors(SO3; x = v3, z = v1)
+  @test matrix(Rxz) ≈ [
+    -0.20628424925175867 0.9780510960011991 -0.029374514829891767
+    0.309426373877638 0.09368305517252865 0.946297418533136
+    0.928279121632914 0.1861170029427569 -0.3219601428065768
+  ]
+  @test all(R -> isR(matrix(R)), (Rxy, Ryz, Rxz))
+  @test matrix(from_two_vectors(SO3; x = "-y", z = :z)) == [0 1 0; -1 0 0; 0 0 1]
+  @test from_two_vectors(SE3; x = "+x", y = [1, 1, 0]) == one(SE3)
+  @test_throws ArgumentError from_two_vectors(SO3; x = v1)
+  @test_throws ArgumentError from_two_vectors(SO3; x = v1, y = v2, z = v3)
+  @test_throws ArgumentError from_two_vectors(SO3; x = :w, y = v2)
+  @test_throws ArgumentError from_two_vectors(SO3; x = "--x", y = v2)
+  @test_throws DomainError from_two_vectors(SO3; x = v1, y = 2 * v1)
+end
+
+@testset "rotation between two vectors" begin
+  # golden value from spatialmath-python
+  @test matrix(from_two_vectors(SO3, [1, 2, 3], [-2, 1, 0.5])) ≈ [
+    0.22128138867385327 -0.4326788777615902 -0.8739699856205259
+    0.7337448092780186 0.6641956917701375 -0.1430476769876139
+    0.6423808075309654 -0.6096171518034573 0.46445002566789173
+  ]
+  v = [1, 2, 3]
+  w = from_euler(SO3, 0.3, 0.4, 0.5) * v
+  @test from_two_vectors(SO3, v, w) * v ≈ w
+  @test from_two_vectors(SE3, v, 5w) * v ≈ w
+  @test from_two_vectors(SO3, v, v) ≈ one(SO3)
+  for a in ([1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 2, 3], [-3, 1, 2])
+    u, p = normalize(a), normalize(cross(a, [0.3, -0.5, 0.7]))
+    # opposite, or nearly so
+    for δ in (0, 1e-17, 1e-15, 1e-12, 1e-8, 1e-4, 1)
+      b = normalize(-u + δ * p)
+      R = from_two_vectors(SO3, u, b)
+      @test isR(matrix(R))
+      @test R * u ≈ b atol = 1e-15
+      # the rotation is the smallest one
+      @test (tr(matrix(R)) - 1) / 2 ≈ dot(u, b) atol = 1e-14
+    end
+  end
+  @test @inferred(from_two_vectors(SO3, SA[1, 0, 0], SA[0, 1, 0])) ≈ Rz(SO3, π / 2)
+  @test_throws DomainError from_two_vectors(SO3, [0, 0, 0], [1, 0, 0])
+end
