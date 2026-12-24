@@ -175,3 +175,55 @@ function unit_prismatic(::Type{P}, a) where {P<:Twist3}
   v = unitvec(TransformsND._svec(Val(3), a))
   return P(vcat(v, zero(v)), unchecked)
 end
+
+"""
+    Tx(Twist2, x)
+    Tx(Twist3, x)
+
+Twist of a translation by `x` along the x-axis.
+"""
+Tx(::Type{P}, x::Real) where {P<:Twist2} = P(SA[x, zero(x), zero(x)], unchecked)
+Tx(::Type{P}, x::Real) where {P<:Twist3} = _axistwist(P, x, 1)
+
+"""
+    Ty(Twist2, y)
+    Ty(Twist3, y)
+
+Twist of a translation by `y` along the y-axis.
+"""
+Ty(::Type{P}, y::Real) where {P<:Twist2} = P(SA[zero(y), y, zero(y)], unchecked)
+Ty(::Type{P}, y::Real) where {P<:Twist3} = _axistwist(P, y, 2)
+
+"""
+    Tz(Twist3, z)
+
+Twist of a translation by `z` along the z-axis.
+"""
+Tz(::Type{P}, z::Real) where {P<:Twist3} = _axistwist(P, z, 3)
+
+"""
+    Rx(Twist3, θ; unit = :rad)
+
+Twist of a rotation by `θ` about the x-axis.
+"""
+Rx(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:Twist3} =
+  _axistwist(P, _torad(θ, unit), 4)
+
+"""
+    Ry(Twist3, θ; unit = :rad)
+
+Twist of a rotation by `θ` about the y-axis.
+"""
+Ry(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:Twist3} =
+  _axistwist(P, _torad(θ, unit), 5)
+
+"""
+    Rz(Twist3, θ; unit = :rad)
+
+Twist of a rotation by `θ` about the z-axis.
+"""
+Rz(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:Twist3} =
+  _axistwist(P, _torad(θ, unit), 6)
+
+_axistwist(::Type{P}, x::Real, k::Int) where {P<:Twist3} =
+  P(SVector(ntuple(i -> i == k ? x : zero(x), Val(6))), unchecked)

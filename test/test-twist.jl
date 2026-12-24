@@ -99,3 +99,17 @@ end
   @test_throws DomainError unit_prismatic(Twist2, [0, 0])
   @test_throws DimensionMismatch unit_revolute(Twist2, [1, 2, 3])
 end
+
+@testset "elementary twists" begin
+  e(k, x) = [i == k ? x : 0.0 for i in 1:6]
+  for (k, f) in enumerate((Tx, Ty, Tz, Rx, Ry, Rz))
+    @test vec(f(Twist3, 0.3)) == e(k, 0.3)
+  end
+  for (k, f) in ((4, Rx), (5, Ry), (6, Rz))
+    @test vec(f(Twist3, 90; unit = :deg)) ≈ e(k, π / 2)
+  end
+  @test vec(Tx(Twist2, 2)) == [2, 0, 0]
+  @test vec(Ty(Twist2, 2)) == [0, 2, 0]
+  @test Rx(Twist3{Float32}, 1) isa Twist3{Float32}
+  @test_throws ArgumentError Rx(Twist3, 1; unit = :grad)
+end
