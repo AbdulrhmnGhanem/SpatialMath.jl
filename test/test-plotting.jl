@@ -356,4 +356,24 @@ end
     @test length(attr(series(T2; annotations = (0, 0, "hi"))[3], :annotations)) == 3
     @test_throws DimensionMismatch series(T2; poselabels = ("N",))
   end
+
+  @testset "trajectories" begin
+    Ts = pose_sequence(T3; n = 5)
+    s = series(Ts; posestep = 2, linecolor = :orange, label = "path")
+    @test length(s) == 5
+    @test s[1].args == ([0, 0.25, 0.5, 0.75, 1], [0, 0.5, 1, 1.5, 2], [0, 0.75, 1.5, 2.25, 3])
+    @test attr(s[1], :linecolor) == :orange
+    @test attr.(s, :label) == ["path", "", "", "", ""]
+    @test attr(s[2], :linecolor) == :red
+    @test length(s[2].args[1]) == 9
+    @test s[5].args == ([0, 0.5, 1], [0, 1, 2], [0, 1.5, 3])
+    @test !haskey(s[5].plotattributes, :annotations)
+
+    s = series([T2, T2]; posename = ["A", "B"])
+    @test last.(attr(s[4], :annotations)) == ["{A}", "{B}"]
+    @test_throws DimensionMismatch series([T2, T2]; posename = ["A"])
+
+    # orientations share one origin, so there is no path to draw
+    @test length(series(pose_sequence(SO3(rotation(T3)); n = 5))) == 4
+  end
 end

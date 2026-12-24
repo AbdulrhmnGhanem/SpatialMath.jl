@@ -2,7 +2,7 @@
 Plot recipes for poses, loaded together with RecipesBase (and so with Plots.jl).
 
 `plot(X)` draws the coordinate frame of an `SO2`, `SE2`, `SO3` or `SE3`. `plot(Xs)` draws a
-vector of poses. The options are
+vector of poses, with a line joining their origins. The options are
 
 - `poselength = 1`: length of the axes, or one length per axis
 - `posecolors = (:red, :green, :blue)`: colour of each axis
@@ -13,12 +13,12 @@ vector of poses. The options are
 - `posedims`: axis limits, as for `expand_dims`
 
 Ordinary attributes also apply, for example `arrow = false`, `markersize = 0` to hide the
-origins.
+origins, and `linecolor` for the line joining them.
 """
 module SpatialMathRecipesBaseExt
 
 using RecipesBase: RecipesBase, @recipe, @series
-using SpatialMath: AbstractPose, expand_dims, frame_axes
+using SpatialMath: AbstractPose, SO2, SO3, expand_dims, frame_axes
 
 "Coordinates of the `i`-th axis of every frame, separated by NaN: one vector per dimension."
 function axis_lines(frames, i::Integer, N::Integer)
@@ -98,6 +98,18 @@ end
     ylims := (lims[3], lims[4])
     if N == 3
       zlims := (lims[5], lims[6])
+    end
+  end
+
+  # The line joining the origins of all poses, including those whose frame is not drawn.
+  if length(Xs) > 1 && !(eltype(Xs) <: Union{SO2,SO3})
+    @series begin
+      seriestype := (N == 3 ? :path3d : :path)
+      linecolor --> :gray
+      label --> ""
+      markershape := :none
+      arrow := nothing
+      origins([frame_axes(X) for X in Xs], N)
     end
   end
 
