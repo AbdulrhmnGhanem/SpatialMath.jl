@@ -22,8 +22,8 @@ velocity `vex(Ṙ * R')`. If it returns an SE(N) matrix, set `SE = N` to get the
 the translation stacked on that angular velocity.
 
 Central differences are used. The default step for element `xᵢ` is
-`cbrt(eps) * max(1, |xᵢ|)`, which balances the truncation error of order `dx^2` against the rounding error of order
-`eps / dx`. Set `dx` to use the same step for all elements.
+`cbrt(eps) * max(1, |xᵢ|)`, which balances the truncation error of order `dx^2` against the
+rounding error of order `eps / dx`. Set `dx` to use the same step for all elements.
 
 # Examples
 
