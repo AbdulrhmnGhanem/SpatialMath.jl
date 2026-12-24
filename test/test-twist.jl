@@ -36,3 +36,22 @@ using StaticArrays
   @test_throws DimensionMismatch Twist2([1, 2, 3], 4)
   @test_throws DimensionMismatch Twist2(zeros(4, 4))
 end
+
+@testset "matrix and vector forms" begin
+  S = Twist3(1:6)
+  A = [0 -6 5 1; 6 0 -4 2; -5 4 0 3; 0 0 0 0]
+  @test matrix(S) == A
+  @test SpatialMath.TransformsND.skewa(S) == A
+  @test vec(S) == 1:6
+  @test Twist3(A).S == Twist3(A; check = false).S == S.S
+  U = Twist2(1:3)
+  B = [0 -3 1; 3 0 2; 0 0 0]
+  @test matrix(U) == B
+  @test vec(U) == 1:3
+  @test Twist2(B).S == Twist2(B; check = false).S == U.S
+
+  @test_throws DomainError Twist3(Matrix(1.0I, 4, 4))
+  @test_throws DomainError Twist2(Matrix(1.0I, 3, 3))
+  @test_throws DomainError Twist3([zeros(3, 4); 0 0 0 1])
+  @test_throws DomainError Twist2([0 1 0; 1 0 0; 0 0 0])
+end

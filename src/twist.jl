@@ -79,3 +79,18 @@ Rotational part `ω` of the twist `S = [v; ω]`: a scalar in 2D, a 3-vector in 3
 """
 angular(S::Twist2) = S.S[3]
 angular(S::Twist3) = S.S[SA[4, 5, 6]]
+
+"""
+    vec(S)
+
+The twist as a static vector `[v; ω]`.
+"""
+Base.vec(S::AbstractTwist) = S.S
+
+"""
+    matrix(S)
+
+The twist as an augmented skew-symmetric matrix, an element of se(2) or se(3).
+"""
+matrix(S::AbstractTwist) = skewa(S.S)
+TransformsND.skewa(S::AbstractTwist) = matrix(S)
