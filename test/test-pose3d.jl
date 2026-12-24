@@ -147,3 +147,13 @@ end
   @test @inferred(from_two_vectors(SO3, SA[1, 0, 0], SA[0, 1, 0])) ≈ Rz(SO3, π / 2)
   @test_throws DomainError from_two_vectors(SO3, [0, 0, 0], [1, 0, 0])
 end
+
+@testset "conversion from a planar pose" begin
+  c, s = cos(0.4), sin(0.4)
+  X = SE2([c -s 1; s c 2; 0 0 1])
+  @test SE3(X) ≈ SE3(1, 2, 0) * Rz(SE3, 0.4)
+  @test SE3(X; z = 3) ≈ SE3(1, 2, 3) * Rz(SE3, 0.4)
+  @test SE3{Float32}(X) isa SE3{Float32}
+  @test SE3{Float32}(Rx(SO3, 0.1)) isa SE3{Float32}
+  @test SO3{Float32}(Rx(SE3, 0.1)) isa SO3{Float32}
+end

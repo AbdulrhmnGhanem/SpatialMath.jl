@@ -188,3 +188,17 @@ function _acuterotation(a, b)
   V = skew(cross(a, b))
   return I + V + V * V / (1 + dot(a, b))
 end
+
+"""
+    SE3(X::SE2; z = 0)
+
+Pose in 3D of a pose in the xy-plane, at the height `z`.
+"""
+function SE3(X::SE2; z::Real = 0)
+  R, t = tr2rt(X.A)
+  o, l = zero(eltype(R)), one(eltype(R))
+  A = SA[R[1, 1] R[1, 2] o; R[2, 1] R[2, 2] o; o o l]
+  return SE3(rt2tr(A, (t[1], t[2], z)), unchecked)
+end
+SE3{T}(X::Union{SO3,SE2}) where {T<:Real} = SE3{T}(SE3(X))
+SO3{T}(X::SE3) where {T<:Real} = SO3{T}(SO3(X))
