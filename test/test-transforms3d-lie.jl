@@ -422,4 +422,30 @@ end
   @test_throws DimensionMismatch trinterp(nothing, I(2), 0.5)
 end
 
+@testset "delta2tr, tr2delta" begin
+  @test delta2tr([0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) ==
+        [1 -0.6 0.5 0.1; 0.6 1 -0.4 0.2; -0.5 0.4 1 0.3; 0 0 0 1]
+  @test delta2tr(zeros(6)) == I
+  @test_throws DimensionMismatch delta2tr(zeros(3))
+
+  t(v...) = hom(I(3), collect(v))
+  @test tr2delta(t(0.1, 0.2, 0.3)) == [0.1, 0.2, 0.3, 0, 0, 0]
+  @test tr2delta(t(0.1, 0.2, 0.3), t(0.2, 0.4, 0.6)) ≈ [0.1, 0.2, 0.3, 0, 0, 0]
+  @test tr2delta(hom(Rx(0.001))) ≈ [0, 0, 0, 0.001, 0, 0] atol = 1e-9
+  @test tr2delta(hom(Ry(0.001))) ≈ [0, 0, 0, 0, 0.001, 0] atol = 1e-9
+  @test tr2delta(hom(Rz(0.001))) ≈ [0, 0, 0, 0, 0, 0.001] atol = 1e-9
+  @test tr2delta(hom(Rx(0.001)), hom(Rx(0.002))) ≈ [0, 0, 0, 0.001, 0, 0] atol = 1e-9
+  T0 = hom(rpy((0.1, 0.2, 0.3), :zyx), [1, 2, 3])
+  T1 = hom(rpy((-1.1, 0.7, 2.5), :zyx), [-4, 5, 0.5])
+  # Python reference
+  @test tr2delta(T0, T1) ≈ [
+    -3.3159050580567966, 4.000146006620778, -3.640550174310087,
+    -0.16344103144736097, -0.08235376910020725, 0.21809103129529334,
+  ] atol = 1e-14
+  d = [1, -2, 3, 0.5, 0.2, -0.4]
+  @test tr2delta(delta2tr(d)) ≈ d atol = 1e-15
+  @test tr2delta(T0, T0 * trexp(1e-6 * d)) ≈ 1e-6 * d atol = 1e-11
+  @test_throws DimensionMismatch tr2delta(I(3))
+end
+
 end # module

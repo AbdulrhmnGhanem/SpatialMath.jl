@@ -408,3 +408,26 @@ function _canonquat(R::SMatrix{3,3})
   q = vcat(SVector(cos(sqrt(h))), w * (first(_expcoeffs(h)) / 2))
   return q[argmax(abs.(q))] < 0 ? -q : q
 end
+
+export delta2tr, tr2delta
+
+"""
+    delta2tr(d)
+
+Homogeneous transform `I + skewa(d)` for the differential motion `d = [v; ω]`. It is only
+a first-order approximation, see [`trexp`](@ref) and [`trnorm`](@ref).
+"""
+delta2tr(d) = I + skewa(_svec(Val(6), d))
+
+"""
+    tr2delta(T)
+    tr2delta(T0, T1)
+
+Differential motion `[v; ω]` from the identity to `T`, or from `T0` to `T1` expressed in
+the frame `T0`. It is a first-order approximation, valid for small motion only.
+"""
+function tr2delta(T::AbstractMatrix)
+  R, t = _split4(T)
+  return vcat(t, vex(R))
+end
+tr2delta(T0::AbstractMatrix, T1::AbstractMatrix) = tr2delta(trinv(T0) * _smat(Val(4), T1))
