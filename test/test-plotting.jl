@@ -21,3 +21,14 @@ using Test
   @test_throws DimensionMismatch circle((1, 2, 3, 4))
   @test_throws ArgumentError circle(; resolution = 2)
 end
+
+@testset "arc" begin
+  p = arc((1, 2), 2, 0, π / 2; resolution = 3)
+  @test p ≈ [3 1+√2 1; 2 2+√2 4]
+  @test arc((1, 2), 2, 0, 90; resolution = 3, unit = :deg) ≈ p
+  @test arc((1, 2), 2, π / 2, 0; resolution = 3) ≈ reverse(p; dims = 2)
+  @test size(arc((0, 0), 1, 0, 1)) == (2, 50)
+  @test_throws ArgumentError arc((0, 0), 1, 0, 1; unit = :grad)
+  @test_throws ArgumentError arc((0, 0), 1, 0, 1; resolution = 1)
+  @test_throws DimensionMismatch arc((0, 0, 0), 1, 0, 1)
+end
