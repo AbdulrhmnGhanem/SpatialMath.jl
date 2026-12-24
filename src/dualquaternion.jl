@@ -260,3 +260,12 @@ end
 Pose represented by a unit dual quaternion.
 """
 SE3(X::UnitDualQuaternion) = SE3(rt2tr(rotation(X), translation(X)), unchecked)
+
+"""
+    dq * p
+
+Transform the point `p`, or each column of a matrix of points, by a unit dual quaternion.
+"""
+Base.:*(X::UnitDualQuaternion, p::AbstractVector{<:Real}) = SE3(X) * p
+Base.:*(X::UnitDualQuaternion, p::AbstractMatrix{<:Real}) = SE3(X) * p
+Base.:*(X::UnitDualQuaternion, p::NTuple{3,Real}) = SE3(X) * p

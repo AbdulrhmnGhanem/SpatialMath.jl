@@ -185,3 +185,13 @@ end
     @test SE3(a / b) ≈ A / B && SE3(a \ b) ≈ A \ B
   end
 end
+
+@testset "transform points" begin
+  dq, p = UnitDualQuaternion(TREF), [4, 5, 6]
+  # spatialmath-python
+  @test dq * p ≈ [7.270421286009487, -1.0120482511254885, 8.348773899582131]
+  @test dq * p ≈ TREF * p ≈ -dq * p ≈ dq * (4, 5, 6)
+  @test dq * [p 2p] ≈ TREF * [p 2p]
+  @test dq * DualQuaternion(p) * dualconj(conj(dq)) ≈ DualQuaternion(dq * p)
+  @test_throws DimensionMismatch dq * [1, 2]
+end
