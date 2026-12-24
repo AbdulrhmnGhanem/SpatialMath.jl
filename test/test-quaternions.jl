@@ -225,3 +225,67 @@ end
     end
   end
 end
+
+# Kolmogorov-Smirnov distance between a sample and the distribution function F.
+function _qtest_ks(x, F)
+  n = length(x)
+  y = F.(sort(x))
+  return maximum(i -> max(abs(y[i] - i / n), abs(y[i] - (i - 1) / n)), 1:n)
+end
+
+@testset "qrand" begin
+  rng = SpatialMath.Random.Xoshiro(42)
+  N = 50_000
+  ks = 3 / √N # exceeded with probability 3e-8
+
+  @test all(q -> abs(norm(q) - 1) < 1e-14, (qrand(rng) for _ in 1:1000))
+  @test qisunit(qrand())
+  @test qisunit(qrand(; theta_range = (0, 1)))
+  @test qrand(Float32) isa SVector{4,Float32}
+  @test qrand(rng, Float32; theta_range = (0, π)) isa SVector{4,Float32}
+  @test qrand(SpatialMath.Random.Xoshiro(1)) == qrand(SpatialMath.Random.Xoshiro(1))
+
+  @testset "uniform" begin
+    qs = [qrand(rng) for _ in 1:N]
+    @test sum(qs) / N ≈ zeros(4) atol = 6 * 2 * 0.5 / √N
+    @test sum(q * q' for q in qs) / N ≈ I / 4 atol = 0.01
+    @test _qtest_ks([2 * acos(min(abs(q[1]), 1)) for q in qs], θ -> (θ - sin(θ)) / π) < ks
+  end
+
+  @testset "theta_range = ($lo, $hi)" for (lo, hi) in ((0, π), (0, 0.5), (1, 2), (3, π))
+    qs = [qrand(rng; theta_range = (lo, hi)) for _ in 1:N]
+    θs = [2 * atan(norm(q[SA[2, 3, 4]]), q[1]) for q in qs]
+    @test all(θ -> lo - 1e-12 <= θ <= hi + 1e-12, θs)
+    G(θ) = θ - sin(θ)
+    @test _qtest_ks(θs, θ -> (G(θ) - G(lo)) / (G(hi) - G(lo))) < ks
+    ns = [normalize(q[SA[2, 3, 4]]) for q in qs]
+    @test sum(ns) / N ≈ zeros(3) atol = 6 / √N
+    @test sum(n * n' for n in ns) / N ≈ I / 3 atol = 0.01
+  end
+
+  @testset "tiny range" begin
+    lo, hi = 1e-7, 2e-7
+    θs = [2 * norm(qrand(rng; theta_range = (lo, hi))[SA[2, 3, 4]]) for _ in 1:N]
+    @test all(θ -> lo * (1 - 1e-12) <= θ <= hi * (1 + 1e-12), θs)
+    @test _qtest_ks(θs, θ -> (θ^3 - lo^3) / (hi^3 - lo^3)) < ks
+  end
+
+  @testset "arguments" begin
+    q = qrand(rng; theta_range = (90, 90), unit = :deg)
+    @test q[1] ≈ cosd(45)
+    @test qrand(rng; theta_range = (180, 180), unit = :deg)[1] ≈ 0 atol = 1e-15
+    @test qrand(rng; theta_range = (0, 0)) == qeye()
+    for range in ((-0.1, 1), (0, 3.2), (2, 1))
+      @test_throws DomainError qrand(rng; theta_range = range)
+    end
+    @test_throws ArgumentError qrand(rng; theta_range = (0, 1), unit = :grad)
+    @test_throws DimensionMismatch qrand(rng; theta_range = (0, 1, 2))
+  end
+
+  @testset "CDF inversion" begin
+    f, g = SpatialMath.Quaternions._xmsinx, SpatialMath.Quaternions._invxmsinx
+    θs = [10.0 .^ (-8:0.1:0); range(0.4, π; length = 200)]
+    @test all(θ -> isapprox(g(f(θ)), θ; rtol = 1e-14), θs)
+    @test all(θ -> isapprox(f(θ), Float64(big(θ) - sin(big(θ))); rtol = 1e-14), θs)
+  end
+end

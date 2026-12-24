@@ -334,4 +334,75 @@ function qslerp(q0, q1, s::Real; shortest::Bool = false, tol::Real = 20)
   return cossθ * a + sinsθ * u
 end
 
+export qrand
+
+"""
+    qrand([rng], [T = Float64]; theta_range = nothing, unit = :rad)
+
+Random unit quaternion of element type `T`, uniformly distributed over all rotations.
+
+With `theta_range = (min, max)` the rotation angle is limited to that range, which must be
+within [0, π], and the scalar part is non-negative. The distribution is uniform over the
+rotations in the range.
+"""
+function qrand(
+  rng::AbstractRNG,
+  ::Type{T} = Float64;
+  theta_range = nothing,
+  unit::Symbol = :rad,
+) where {T<:AbstractFloat}
+  if theta_range === nothing
+    # Shoemake's method
+    u = rand(rng, T)
+    s1, c1 = sincospi(2 * rand(rng, T))
+    s2, c2 = sincospi(2 * rand(rng, T))
+    r1, r2 = sqrt(1 - u), sqrt(u)
+    return SA[r1*s1, r1*c1, r2*s2, r2*c2]
+  end
+  lo, hi = _thetarange(T, theta_range, unit)
+  mlo, mhi = _xmsinx(lo), _xmsinx(hi)
+  θ = clamp(_invxmsinx(mlo + rand(rng, T) * (mhi - mlo)), lo, hi)
+  sh, ch = sincos(θ / 2)
+  # uniformly distributed axis
+  z = 2 * rand(rng, T) - 1
+  sφ, cφ = sincospi(2 * rand(rng, T))
+  r = sqrt(1 - z^2)
+  return SA[ch, sh*r*cφ, sh*r*sφ, sh*z]
+end
+qrand(::Type{T} = Float64; kw...) where {T<:AbstractFloat} =
+  qrand(Random.default_rng(), T; kw...)
+
+function _thetarange(::Type{T}, range, unit) where {T}
+  unit in (:rad, :deg) ||
+    throw(ArgumentError("unit must be :rad or :deg, got $(repr(unit))"))
+  length(range) == 2 || throw(DimensionMismatch("theta_range must have 2 elements"))
+  lo, hi = T(range[1]), T(range[2])
+  top = unit === :deg ? T(180) : T(π)
+  0 <= lo <= hi <= top ||
+    throw(DomainError(range, "theta_range must be increasing and within [0, π]"))
+  return unit === :deg ? (T(π) * (lo / 180), T(π) * (hi / 180)) : (lo, hi)
+end
+
+# The density of the rotation angle θ of a uniform random rotation is proportional to
+# sin²(θ/2), so its CDF is (θ - sin θ) / π.
+
+"`x - sin(x)`, using the Taylor series where the subtraction would cancel."
+function _xmsinx(x::T) where {T<:AbstractFloat}
+  x > T(0.5) && return x - sin(x)
+  y = x^2
+  p = 1 - y / 110 * (1 - y / 156 * (1 - y / 210))
+  return x * y / 6 * (1 - y / 20 * (1 - y / 42 * (1 - y / 72 * p)))
+end
+
+"Solve `θ - sin(θ) = m` for θ in [0, π]."
+function _invxmsinx(m::T) where {T<:AbstractFloat}
+  θ = cbrt(6 * m) # exact as m → 0, at most 16% low at π
+  iszero(θ) && return θ
+  # Newton's method converges to machine precision in 4 steps from there
+  for _ in 1:5
+    θ -= (_xmsinx(θ) - m) / (2 * sin(θ / 2)^2)
+  end
+  return θ
+end
+
 end # module
