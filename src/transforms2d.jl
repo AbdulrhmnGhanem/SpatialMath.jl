@@ -11,7 +11,8 @@ using ..TransformsND
 using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2, tr2str2, trprint2, points2tr2
+  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2, tr2str2, trprint2, points2tr2,
+  ICP2d
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -399,6 +400,57 @@ function _fit(p, q)
   end
   R = rot2(atan(s, c))
   return rt2tr(R, cq - R * cp)
+end
+
+"""
+    ICP2d(reference, source; T = I, max_iter = 20, min_delta_err = 1e-4)
+
+Iterative closest point in 2D: the SE(2) matrix that maps the points `source` onto
+`reference`, starting from the estimate `T`. Points are the columns of 2×N matrices, which
+may differ in N and need no known correspondence.
+
+Each source point is matched to its nearest reference point, and each reference point
+keeps only its closest match. Iteration stops after `max_iter` steps, or once the mean
+squared distance changes by no more than `min_delta_err`, which is absolute and should
+suit the scale of the data. Only a local optimum is found, so `T` should be close.
+"""
+function ICP2d(
+  reference::AbstractMatrix,
+  source::AbstractMatrix;
+  T::AbstractMatrix = SA[1 0 0; 0 1 0; 0 0 1],
+  max_iter::Integer = 20,
+  min_delta_err::Real = 1e-4,
+)
+  ref, src = _points(reference), _points(source)
+  X = trnorm2(float.(_smat(Val(3), T)))
+  err = Inf
+  for _ in 1:max_iter
+    R, t = tr2rt(X)
+    moved = [R * p + t for p in src]
+    p, q = _correspondences(ref, moved)
+    # The step is found in the reference frame, so it composes on the left.
+    step = _fit(p, q)
+    X = trnorm2(step * X)
+    Rs, ts = tr2rt(step)
+    new_err = sum(((a, b),) -> sum(abs2, Rs * a + ts - b), zip(p, q)) / length(p)
+    abs(err - new_err) ≤ min_delta_err && break
+    err = new_err
+  end
+  return X
+end
+
+# Pair each source point with its nearest reference point, then keep only the closest
+# source point for each reference point. Returns the matched source and reference points.
+function _correspondences(ref, src)
+  best = zeros(Int, length(ref))
+  nearest = [findmin(q -> sum(abs2, p - q), ref) for p in src]
+  for (i, (d, j)) in pairs(nearest)
+    if best[j] == 0 || d < first(nearest[best[j]])
+      best[j] = i
+    end
+  end
+  matched = findall(!iszero, best)
+  return src[best[matched]], ref[matched]
 end
 
 end # module

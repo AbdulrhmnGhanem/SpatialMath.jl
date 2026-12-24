@@ -246,3 +246,31 @@ end
   @test_throws DimensionMismatch points2tr2(ones(2, 3), ones(2, 4))
   @test_throws DimensionMismatch points2tr2(ones(3, 3), ones(3, 3))
 end
+
+@testset "ICP2d" begin
+  rng = Xoshiro(3)
+  p = rand(rng, 2, 30)
+  T = xyt2tr([1, 2, 0.2])
+  ref = homtrans(T, p)[:, randperm(rng, 30)]
+  @test ICP2d(ref, p; T) ≈ T
+  # From a poor initial pose that is far from the origin the steps must be composed on
+  # the left; upstream's order fails here.
+  T0 = xyt2tr([1.02, 1.98, 0.22])
+  @test ICP2d(ref, p; T = T0, max_iter = 100, min_delta_err = 0) ≈ T
+  @test ICP2d(ref, p; T = T0, max_iter = 0) ≈ T0
+  # extra reference points have no partner
+  @test ICP2d(hcat(ref, [50 60; 50 70]), p; T) ≈ T
+  # noisy data still gives a valid SE(2) matrix
+  X = ICP2d(ref + 0.01randn(rng, 2, 30), p; max_iter = 100, min_delta_err = 0)
+  @test ishom2(X; check = true)
+  @test_throws DimensionMismatch ICP2d(ones(3, 4), ones(2, 4))
+end
+
+@testset "ICP2d with a large initial rotation" begin
+  # Points far apart, so the first correspondences are already right and one step is enough
+  # whatever the initial rotation, provided that it is composed on the correct side.
+  p = [0.0 10 0 -7 12; 0 0 15 -9 20]
+  T = xyt2tr([3, -2, 2.0])
+  T0 = xyt2tr([3.5, -2.5, 1.9])
+  @test ICP2d(homtrans(T, p), p; T = T0, max_iter = 1) ≈ T
+end
