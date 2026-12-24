@@ -236,3 +236,59 @@ function _hermite(p0, p1, v0, v1, h)
 end
 
 _polyrate(c::NTuple{4}, τ) = evalpoly(τ, (c[2], 2 * c[3], 3 * c[4]))
+
+# Rotation spline: on each segment R(t) = R[i] * exp(φ(t)), where φ is a cubic polynomial.
+
+# Right Jacobian of SO(3), which maps dφ/dt to angular velocity in the body frame, its
+# inverse, and the part of the angular acceleration that depends on dφ/dt only.
+_rate2body(φ) = exp2jac(-φ)
+_body2rate(φ) = rotvelxform(-φ; representation = :exp, inverse = true)
+function _accel_bias(φ, φd)
+  J = _rate2body(φ)
+  return -(J * (rotvelxform_inv_dot(-φ, -φd; representation = :exp) * (J * φd)))
+end
+
+const _MAXITER = 50
+
+"""
+Angular velocities `ω` at the knots, in the body frame, that make the angular acceleration
+continuous. `φ[i]` is the rotation vector from knot `i` to the next, `h[i]` the time. The
+velocities at both ends are those of a constant-rate rotation over the end segment.
+
+This is the method of SciPy's RotationSpline: a block tridiagonal system that is linear but
+for the bias acceleration, which is found by fixed-point iteration.
+"""
+function _angular_velocities(h::Base.Vector{T}, φ::Base.Vector{SVector{3,T}}) where {T}
+  k = length(h)
+  k == 1 && return [φ[1] / h[1], φ[1] / h[1]]
+  ω = [[φ[1] / h[1]]; φ ./ h] # knot i + 1 starts from the mean rate of the segment before
+  J, Jinv = _rate2body.(φ), _body2rate.(φ)
+  # Equation i, at knot i + 1: L[i] ω[i] + d[i] ω[i+1] + U[i] ω[i+2] = b[i]
+  L = [2 / h[i] * J[i] for i in 1:(k-1)]
+  U = [2 / h[i+1] * Jinv[i+1] for i in 1:(k-1)]
+  b = [6 * (φ[i] / h[i]^2 + φ[i+1] / h[i+1]^2) for i in 1:(k-1)]
+  b[1] -= L[1] * ω[1]
+  b[k-1] -= U[k-1] * ω[k+1]
+  # Block elimination. The system is diagonally dominant, so it needs no pivoting.
+  D = [4 * (1 / h[i] + 1 / h[i+1]) * one(L[i]) for i in 1:(k-1)]
+  for i in 2:(k-1)
+    L[i] = L[i] / D[i-1]
+    D[i] -= L[i] * U[i-1]
+  end
+  tol = eps(T)^(3 // 4)
+  y = similar(b)
+  for _ in 1:_MAXITER
+    for i in 1:(k-1)
+      y[i] = b[i] - _accel_bias(φ[i], Jinv[i] * ω[i+1])
+      i > 1 && (y[i] -= L[i] * y[i-1])
+    end
+    converged = true
+    for i in (k-1):-1:1
+      x = D[i] \ (i < k - 1 ? y[i] - U[i] * ω[i+2] : y[i])
+      converged &= norm(x - ω[i+1]) ≤ tol * (1 + norm(x))
+      ω[i+1] = x
+    end
+    converged && break
+  end
+  return ω
+end
