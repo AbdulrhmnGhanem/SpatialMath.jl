@@ -317,3 +317,18 @@ end
   end
   @test_throws DomainError Line3(twist([1, 2, 3], [0, 0, 0]))
 end
+
+@testset "Plane3" begin
+  π1 = Plane3([1, 2, -3, 4])
+  @test π1 isa Plane3{Float64}
+  @test π1 === Plane3(1, 2, -3, 4) === Plane3(π1)
+  @test π1.n == [1, 2, -3]
+  @test π1.d == 4
+  @test vec(π1) == [1, 2, -3, 4]
+  @test hash(π1) == hash(Plane3(1, 2, -3, 4.0f0))
+  @test π1 ≈ Plane3(1, 2, -3, 4 + 1e-12)
+  @test Plane3{BigFloat}(π1) == π1
+  @test repr(π1) == "Plane3(1.0, 2.0, -3.0, 4.0)"
+  @test_throws DomainError Plane3(0, 0, 0, 1)
+  @test_throws DimensionMismatch Plane3([1, 2, 3])
+end

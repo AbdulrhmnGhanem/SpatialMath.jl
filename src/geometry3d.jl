@@ -14,6 +14,7 @@ export distance, closest_to_point, closest_to_line
 export side
 export intersects, intersection, commonperp
 export skew
+export Plane3
 
 """
     Line3(v, w; check = true)
@@ -333,3 +334,51 @@ function Line3(S::Twist3)
   L = Line3(w * (dot(w, v) / dot(w, w)) - v, w, unchecked)
   return _checkdirection(L)
 end
+
+"""
+    Plane3(a, b, c, d)
+    Plane3(x)
+
+Plane `a*x + b*y + c*z + d = 0` in 3D, also given by its coefficients as a 4-vector `x`. The
+fields are the normal `π.n = [a, b, c]`, not necessarily of unit length, and the offset `π.d`,
+so that `π.n ⋅ p + π.d = 0` for points on the plane. `vec(π)` is `[n; d]`.
+"""
+struct Plane3{T<:Real}
+  n::SVector{3,T}
+  d::T
+  Plane3{T}(n, d, ::Unchecked) where {T<:Real} = new{T}(n, d)
+end
+
+function Plane3(n::StaticVector{3}, d::Real, ::Unchecked)
+  T = _elt(promote_type(eltype(n), typeof(d)))
+  _checkable(T) && iszero(n) && throw(DomainError(n, "a plane needs a nonzero normal"))
+  return Plane3{T}(n, d, unchecked)
+end
+
+function Plane3(x)
+  a = TransformsND._svec(Val(4), x)
+  return Plane3(a[SA[1, 2, 3]], a[4], unchecked)
+end
+Plane3(a::Real, b::Real, c::Real, d::Real) = Plane3((a, b, c, d))
+
+Plane3(π::Plane3) = π
+Plane3{T}(π::Plane3) where {T<:Real} = Plane3{T}(π.n, π.d, unchecked)
+Base.convert(::Type{Plane3{T}}, π::Plane3) where {T<:Real} = Plane3{T}(π)
+Base.promote_rule(::Type{Plane3{T}}, ::Type{Plane3{S}}) where {T,S} =
+  Plane3{promote_type(T, S)}
+Base.eltype(::Type{Plane3{T}}) where {T} = T
+Base.broadcastable(π::Plane3) = Ref(π)
+
+"""
+    vec(π::Plane3)
+
+Coefficients `[a, b, c, d]` of the plane.
+"""
+Base.vec(π::Plane3) = vcat(π.n, SVector(π.d))
+
+Base.:(==)(π1::Plane3, π2::Plane3) = vec(π1) == vec(π2)
+Base.isequal(π1::Plane3, π2::Plane3) = isequal(vec(π1), vec(π2))
+Base.hash(π::Plane3, h::UInt) = hash(vec(π), hash(:Plane3, h))
+Base.isapprox(π1::Plane3, π2::Plane3; kwargs...) = isapprox(vec(π1), vec(π2); kwargs...)
+
+Base.show(io::IO, π::Plane3) = print(io, "Plane3(", join(repr.(vec(π)), ", "), ")")
