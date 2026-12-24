@@ -19,7 +19,11 @@ _pi(::Real) = Float64(π)
 Wrap an angle, or each angle in a collection, to the range [0, 2π).
 """
 wrap_0_2pi(θ) = _wrap_0_2pi.(θ)
-_wrap_0_2pi(θ::Real) = θ - 2 * _pi(θ) * floor(θ / (2 * _pi(θ)))
+_wrap_0_2pi(θ::Union{Integer,Rational}) = _wrap_0_2pi(float(θ))
+# Rounding for large θ can make the result slightly negative.
+_wrap_0_2pi(θ::AbstractFloat) = max(_wrap_2pi(θ), zero(θ))
+_wrap_0_2pi(θ::Real) = _wrap_2pi(θ)
+_wrap_2pi(θ) = θ - 2 * _pi(θ) * floor(θ / (2 * _pi(θ)))
 
 """
     wrap_mpi_pi(θ)
@@ -39,7 +43,9 @@ function _wrap_0_pi(θ::Real)
   θ = abs(θ)
   p = _pi(θ)
   n = floor(θ / p)
-  return ifelse(mod(n, 2) == 0, θ - n * p, (n + 1) * p - θ)
+  y = ifelse(mod(n, 2) == 0, θ - n * p, (n + 1) * p - θ)
+  # Rounding for large θ can put y just outside the range.
+  return clamp(y, zero(p), p)
 end
 
 """
@@ -50,8 +56,7 @@ Fold an angle of latitude, or each angle in a collection, to the range [-π/2, �
 wrap_mpi2_pi2(θ) = _wrap_mpi2_pi2.(θ)
 function _wrap_mpi2_pi2(θ::Real)
   p = _pi(θ)
-  θ = rem(θ, 2p)
-  θ = ifelse(θ > p, θ - 2p, ifelse(θ < -p, θ + 2p, θ))
+  θ = θ - 2p * round(θ / 2p)
   return ifelse(abs(θ) <= p / 2, θ, copysign(p, θ) - θ)
 end
 

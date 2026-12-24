@@ -190,3 +190,13 @@ end
   @test angle_diff([a, a, -a], [a, -a, a]) ≈ [0, -π / 2, π / 2]
   @test_throws DimensionMismatch angle_diff([a, a, -a], [a, -a])
 end
+
+@testset "wraps stay in range" begin
+  @test wrap_0_2pi(-967.6106f0) >= 0
+  @test wrap_0_pi(-961.32733f0) >= 0
+  for θ in range(-1000.0f0, 1000.0f0; length = 2001)
+    @test 0 <= wrap_0_2pi(θ) <= 2 * Float32(π)
+    @test 0 <= wrap_0_pi(θ) <= Float32(π)
+    @test abs(wrap_mpi2_pi2(θ)) <= Float32(π) / 2
+  end
+end
