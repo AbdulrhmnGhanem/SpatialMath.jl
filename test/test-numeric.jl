@@ -26,12 +26,12 @@ rpy2r(x) = rotz(x[3]) * roty(x[2]) * rotx(x[1])
   # scalar functions, scalar arguments and matrix values
   @test numjac(x -> x[1]^2 + x[2], [3.0, 1.0]) ≈ [6 1]
   @test numjac(sin, 0.5) ≈ [cos(0.5);;]
-  @test numjac(rotx, 0.0) ≈ [0, 0, 0, 0, 0, 1, 0, -1, 0]
+  @test numjac(rotx, 0.0) ≈ [0; 0; 0; 0; 0; 1; 0; -1; 0;;]
 end
 
 @testset "numjac on SO(n) and SE(n)" begin
-  @test numjac(rotx, 0.0; SO = 3) ≈ [1, 0, 0]
-  @test numjac(roty, 2.1; SO = 3) ≈ [0, 1, 0]
+  @test numjac(rotx, 0.0; SO = 3) ≈ [1; 0; 0;;]
+  @test numjac(roty, 2.1; SO = 3) ≈ [0; 1; 0;;]
 
   r, p, y = x = [0.1, 0.2, 0.3]
   J = [
