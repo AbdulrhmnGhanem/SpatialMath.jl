@@ -672,3 +672,10 @@ end
   end
   @test UnitQuaternion(rand(Xoshiro(1), SO3)) ≈ rand(Xoshiro(1), UnitQuaternion)
 end
+
+@testset "print quaternions on one line" begin
+  @test strline(Quaternion(1, 2, 3, 4); fmt = "%g") == "1 < 2, 3, 4 >"
+  @test strline(one(UnitQuaternion); fmt = "%g") == "1 << 0, 0, 0 >>"
+  @test sprint(printline, one(UnitQuaternion)) ==
+        " 1.0000 <<  0.0000,  0.0000,  0.0000 >>\n"
+end

@@ -575,3 +575,20 @@ direction of `v1` to that of `v2`. The arguments are those of the method for `SO
 """
 from_two_vectors(::Type{Q}, args...; kwargs...) where {Q<:UnitQuaternion} =
   Q(UnitQuaternion(from_two_vectors(SO3, args...; kwargs...)))
+
+"""
+    strline(q::AbstractQuaternion; fmt = "% .4f")
+
+Compact string for a quaternion, such as `" 1.0000 <  0.0000,  0.0000,  0.0000 >"`, with
+double brackets for a unit quaternion. `fmt` is the `Printf` format of each element.
+"""
+strline(q::AbstractQuaternion; kwargs...) =
+  Quaternions.q2str(vec(q); delim = _delim(q), kwargs...)
+
+"""
+    printline([io = stdout], q::AbstractQuaternion; kwargs...)
+
+Print a quaternion on a single line. The options are those of [`strline`](@ref).
+"""
+printline(io::IO, q::AbstractQuaternion; kwargs...) = println(io, strline(q; kwargs...))
+printline(q::AbstractQuaternion; kwargs...) = printline(stdout, q; kwargs...)
