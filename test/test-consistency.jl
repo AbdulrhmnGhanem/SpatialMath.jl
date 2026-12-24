@@ -129,3 +129,16 @@ end
   @test SpatialForce{Float32}(1:3, 4:6) isa SpatialForce{Float32}
   @test SpatialInertia{Float32}(1, 1:3) isa SpatialInertia{Float32}
 end
+
+@testset "lines and planes with an element type" begin
+  p, q, r = [1.0, 2, 3], [0.0, 1, 1], [2.0, 0, 5]
+  L, F = Line3{Float32}, Plane3{Float32}
+  L1, L2 = from_points(Line3, p, q), from_points(Line3, p, r)
+  @test from_points(L, p, q) == L(L1) && from_points(L, p, q) isa L
+  @test from_point_direction(L, p, q) isa L
+  @test from_points(F, p, q, r) == F(from_points(Plane3, p, q, r))
+  @test from_point_normal(F, p, q) isa F
+  @test from_line_point(F, L1, r) isa F
+  @test from_lines(F, L1, L2) isa F
+  @test from_planes(L, Plane3(1, 0, 0, 1), Plane3(0, 1, 0, 2)) isa L
+end

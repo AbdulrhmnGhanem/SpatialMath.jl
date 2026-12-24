@@ -130,9 +130,10 @@ lam(L::Line3, p) = dot(TransformsND._svec(Val(3), p) - pp(L), uw(L))
 
 Line through the point `p` with direction `w`.
 """
-function from_point_direction(::Type{Line3}, p, w)
+function from_point_direction(::Type{P}, p, w) where {P<:Line3}
   d = TransformsND._svec(Val(3), w)
-  return _checkdirection(Line3(cross(d, TransformsND._svec(Val(3), p)), d, unchecked))
+  L = Line3(cross(d, TransformsND._svec(Val(3), p)), d, unchecked)
+  return P(_checkdirection(L))
 end
 
 """
@@ -141,9 +142,9 @@ end
 Line joining two points. As in the spatialmath toolboxes for Python and MATLAB, its
 direction is `p - q`, from `q` to `p`.
 """
-function from_points(::Type{Line3}, p, q)
+function from_points(::Type{P}, p, q) where {P<:Line3}
   a = TransformsND._svec(Val(3), p)
-  return from_point_direction(Line3, a, a - TransformsND._svec(Val(3), q))
+  return from_point_direction(P, a, a - TransformsND._svec(Val(3), q))
 end
 
 """
@@ -417,9 +418,9 @@ end
 
 Plane through the point `p` with normal `n`.
 """
-function from_point_normal(::Type{Plane3}, p, n)
+function from_point_normal(::Type{P}, p, n) where {P<:Plane3}
   a = TransformsND._svec(Val(3), n)
-  return Plane3(a, -dot(a, TransformsND._svec(Val(3), p)), unchecked)
+  return P(Plane3(a, -dot(a, TransformsND._svec(Val(3), p)), unchecked))
 end
 
 """
@@ -428,10 +429,10 @@ end
 Plane through three points, with normal `(q - p) × (r - p)`. Collinear points are a
 `DomainError`.
 """
-function from_points(::Type{Plane3}, p, q, r)
+function from_points(::Type{P}, p, q, r) where {P<:Plane3}
   a = TransformsND._svec(Val(3), p)
   b, c = TransformsND._svec(Val(3), q) - a, TransformsND._svec(Val(3), r) - a
-  return from_point_normal(Plane3, a, _checkedcross(b, c, "the points are collinear"))
+  return from_point_normal(P, a, _checkedcross(b, c, "the points are collinear"))
 end
 
 "Cross product of vectors that must not be parallel."
@@ -449,10 +450,10 @@ end
 
 Plane containing the line `L` and the point `p`, which must not be on the line.
 """
-function from_line_point(::Type{Plane3}, L::Line3, p)
+function from_line_point(::Type{P}, L::Line3, p) where {P<:Plane3}
   a = TransformsND._svec(Val(3), p)
   n = _checkedcross(L.w, a - pp(L), "the point is on the line")
-  return Plane3(n, dot(L.v, a), unchecked)
+  return P(Plane3(n, dot(L.v, a), unchecked))
 end
 
 """
@@ -462,9 +463,14 @@ Plane containing two different lines that intersect or are parallel. For skew li
 the plane that contains `L1` and is parallel to `L2`. The normal is `w1 × w2`, unless the
 lines are parallel within `tol`.
 """
-function from_lines(::Type{Plane3}, L1::Line3, L2::Line3; tol::Real = 20)
-  isparallel(L1, L2; tol) && return from_line_point(Plane3, L1, pp(L2))
-  return Plane3(cross(L1.w, L2.w), dot(L1.v, L2.w), unchecked)
+function from_lines(
+  ::Type{P},
+  L1::Line3,
+  L2::Line3;
+  tol::Real = 20,
+) where {P<:Plane3}
+  isparallel(L1, L2; tol) && return from_line_point(P, L1, pp(L2))
+  return P(Plane3(cross(L1.w, L2.w), dot(L1.v, L2.w), unchecked))
 end
 
 """
@@ -472,9 +478,9 @@ end
 
 Line where two planes meet, with direction `n1 × n2`. Parallel planes are a `DomainError`.
 """
-function from_planes(::Type{Line3}, π1::Plane3, π2::Plane3)
+function from_planes(::Type{P}, π1::Plane3, π2::Plane3) where {P<:Line3}
   w = _checkedcross(π1.n, π2.n, "the planes are parallel")
-  return Line3(π2.d * π1.n - π1.d * π2.n, w, unchecked)
+  return P(Line3(π2.d * π1.n - π1.d * π2.n, w, unchecked))
 end
 
 """
