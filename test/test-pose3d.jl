@@ -303,3 +303,11 @@ end
   @test @inferred(log(T)) isa SMatrix{4,4}
   @test (@allocated log(T)) == 0
 end
+
+@testset "rotation and translation vectors" begin
+  T = from_rtvec(SE3, [0, 1, 0], [2, 3, 4])
+  @test T ≈ Ry(SE3, 1; t = (2, 3, 4))
+  r, t = rtvec(T)
+  @test r ≈ [0, 1, 0]
+  @test t == [2, 3, 4]
+end

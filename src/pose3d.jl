@@ -403,3 +403,20 @@ Matrix logarithm of an orientation or a pose: a skew-symmetric 3×3 or an augmen
 skew-symmetric 4×4 matrix. See [`eulervec`](@ref) and [`Twist3`](@ref) for the vector forms.
 """
 Base.log(X::Union{SO3,SE3}) = trlog(X.A; check = false)
+
+export from_rtvec, rtvec
+
+"""
+    from_rtvec(SE3, rvec, tvec)
+
+Pose from a rotation vector (Euler vector) and a translation vector, as used by OpenCV.
+Inverse of [`rtvec`](@ref).
+"""
+from_rtvec(::Type{P}, rvec, tvec) where {P<:SE3} = _fromhom(P, rt2tr(rodrigues(rvec), tvec))
+
+"""
+    rtvec(X) -> (rvec, tvec)
+
+Rotation vector (Euler vector) and translation vector of a pose, as used by OpenCV.
+"""
+rtvec(X::SE3) = (eulervec(X), translation(X))
