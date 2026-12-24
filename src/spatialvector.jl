@@ -1,1 +1,90 @@
-# spatialvector: part of module SpatialMath
+# Spatial vectors and inertias, after R. Featherstone, "A beginner's guide to 6-D vectors".
+#
+# Layout: the linear part comes FIRST, [v; ω] for motion and [f; τ] for force vectors, like
+# the twists of this package. Featherstone's papers put the angular part first.
+
+using .Transforms3D: tr2adjoint
+
+export SpatialVector, SpatialM6, SpatialF6
+export SpatialVelocity, SpatialAcceleration, SpatialForce, SpatialMomentum
+export linear, angular
+
+"""
+Featherstone's spatial 6-vectors, stored linear part first (Featherstone himself puts the
+angular part first). The linear part belongs to the origin of the reference frame, not to
+the centre of mass. The motion vectors are [`SpatialM6`](@ref), the force vectors are
+[`SpatialF6`](@ref).
+
+Build any of the concrete types from six numbers or from its two halves, such as
+`SpatialVelocity([1, 2, 3, 4, 5, 6])` or `SpatialForce([1, 2, 3], [4, 5, 6])`. Read it back
+with `vec`, [`linear`](@ref) and [`angular`](@ref).
+"""
+abstract type SpatialVector{T<:Real} end
+
+"Spatial motion vectors: [`SpatialVelocity`](@ref) and [`SpatialAcceleration`](@ref)."
+abstract type SpatialM6{T<:Real} <: SpatialVector{T} end
+
+"Spatial force vectors: [`SpatialForce`](@ref) and [`SpatialMomentum`](@ref)."
+abstract type SpatialF6{T<:Real} <: SpatialVector{T} end
+
+const _SPATIAL_VECTORS = (
+  (:SpatialVelocity, :SpatialM6, "Spatial velocity `[v; ω]` of a rigid body."),
+  (
+    :SpatialAcceleration,
+    :SpatialM6,
+    """
+    Spatial acceleration `[a; α]` of a rigid body: the time derivative of its spatial
+    velocity. For a body-fixed point at the origin `a` is `p̈ - ω × ṗ`, not `p̈`.
+    """,
+  ),
+  (
+    :SpatialForce,
+    :SpatialF6,
+    "Spatial force (wrench) `[f; τ]`, `τ` taken about the origin.",
+  ),
+  (
+    :SpatialMomentum,
+    :SpatialF6,
+    "Spatial momentum `[p; L]` of a rigid body, `L` taken about the origin.",
+  ),
+)
+
+for (V, Super, doc) in _SPATIAL_VECTORS
+  @eval begin
+    @doc $doc struct $V{T<:Real} <: $Super{T}
+      S::SVector{6,T}
+      $V{T}(S, ::Unchecked) where {T<:Real} = new{T}(S)
+    end
+
+    $V(S::StaticVector{6,T}, u::Unchecked) where {T<:Real} = $V{_elt(T)}(S, u)
+    $V(S::Union{AbstractVector{<:Real},Tuple}) =
+      $V(TransformsND._svec(Val(6), S), unchecked)
+    function $V(v, w)
+      v3, w3 = TransformsND._svec(Val(3), v), TransformsND._svec(Val(3), w)
+      return $V(vcat(v3, w3), unchecked)
+    end
+
+    $V{T}(X::$V) where {T<:Real} = $V{T}(X.S, unchecked)
+    $V(X::$V) = X
+    Base.convert(::Type{$V{T}}, X::$V) where {T<:Real} = $V{T}(X)
+    Base.promote_rule(::Type{$V{T}}, ::Type{$V{S}}) where {T,S} = $V{promote_type(T, S)}
+  end
+end
+
+Base.eltype(::Type{<:SpatialVector{T}}) where {T} = T
+Base.broadcastable(X::SpatialVector) = Ref(X)
+Base.vec(X::SpatialVector) = X.S
+
+"""
+    linear(X)
+
+Linear part of a spatial vector: its first three elements.
+"""
+linear(X::SpatialVector) = X.S[SA[1, 2, 3]]
+
+"""
+    angular(X)
+
+Angular part of a spatial vector: its last three elements.
+"""
+angular(X::SpatialVector) = X.S[SA[4, 5, 6]]
