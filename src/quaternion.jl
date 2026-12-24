@@ -492,3 +492,18 @@ function angdist(p::UnitQuaternion, q::UnitQuaternion; metric::Integer = 3)
   metric == 0 && return 2 * sin(θ / 4)^2
   return metric == 4 ? θ : θ / 2
 end
+
+"""
+    interp(q1, q2, s; shortest = true)
+    interp(q, s; shortest = true)
+
+Spherical linear interpolation (slerp) between unit quaternions, from `q1` at `s = 0` to
+`q2` at `s = 1`. Without `q1`, start from the identity. Throws a `DomainError` unless
+`0 ≤ s ≤ 1`.
+
+By default the rotation takes the shorter way around. With `shortest = false` it takes the
+great circle arc between the elements of `q1` and `q2`, so the way depends on their signs.
+"""
+interp(p::UnitQuaternion, q::UnitQuaternion, s::Real; shortest::Bool = true) =
+  UnitQuaternion(Quaternions.qslerp(vec(p), vec(q), s; shortest), unchecked)
+interp(q::UnitQuaternion, s::Real; shortest::Bool = true) = interp(one(q), q, s; shortest)

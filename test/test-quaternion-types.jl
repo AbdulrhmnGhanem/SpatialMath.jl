@@ -501,3 +501,56 @@ end
   @test angdist(one(q), Rx(UnitQuaternion, π)) ≈ π / 2
   @test_throws ArgumentError angdist(p, q; metric = 5)
 end
+
+@testset "interpolate unit quaternions" begin
+  q, rx = from_rpy(UnitQuaternion, 0.2, 0.3, 0.4), Rx(UnitQuaternion, π / 2)
+  @test interp(q, 0) == one(UnitQuaternion)
+  @test interp(q, 1) == q
+  @test interp(q, 0.5)^2 ≈ q
+  @test interp(q, rx, 0) == q
+  @test interp(q, rx, 1) == rx
+  # from spatialmath-python
+  @test vec(interp(q, rx, 0.3)) ≈
+        [0.9426773749640596, 0.28088198840746315, 0.12158097028662287, 0.1329764753003443]
+  @test vec(interp(q, 0.3)) ≈
+        [0.9970317467770637, 0.02036457932658973, 0.05010179374362612, 0.05479771976277177]
+  @test interp.(q, rx, range(0, 1, 11))[[1, 11]] == [q, rx]
+  for s in (0.1, 0.6)
+    @test angdist(q, interp(q, rx, s)) ≈ s * angdist(q, rx)
+    @test interp(-q, rx, s) ≈ interp(q, rx, s)
+    @test interp(-q, s) ≈ interp(q, s)
+  end
+  @test_throws DomainError interp(q, rx, 1.1)
+  @test_throws DomainError interp(q, -0.1)
+end
+
+@testset "shorter and longer interpolation" begin
+  a, b = Rx(UnitQuaternion, 0.9π), Rx(UnitQuaternion, -0.9π)
+  @test interp(a, b, 0.5) ≈ Rx(UnitQuaternion, π)
+  @test interp(a, b, 0.5; shortest = false) ≈ one(UnitQuaternion)
+  # from spatialmath-python
+  c = from_rpy(UnitQuaternion, -2.5, 0.3, 0.2)
+  @test interp(a, c, 0.3; shortest = false) ≈ UnitQuaternion(
+    0.7623823440262859,
+    0.588770553339633,
+    -0.07040733749974622,
+    0.25916250474041386,
+  )
+  @test interp(a, c, 0.3) ≈ UnitQuaternion(
+    0.01962864727521539,
+    0.998261319506032,
+    0.01457120970249679,
+    -0.053635193968391434,
+  )
+end
+
+@testset "interpolate between equal rotations" begin
+  q = Rx(UnitQuaternion, 0.3)
+  p, m = Rx(UnitQuaternion, π), Rx(UnitQuaternion, -π)
+  for s in (0, 0.4, 1), shortest in (false, true)
+    @test interp(q, q, s; shortest) ≈ q
+    @test interp(q, Rx(UnitQuaternion, 0.3 + 1e-9), s; shortest) ≈ q
+    @test interp(one(q), s; shortest) ≈ one(q)
+    @test interp(p, m, s; shortest) ≈ p
+  end
+end
