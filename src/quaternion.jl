@@ -410,8 +410,8 @@ function from_angvec(
 ) where {Q<:UnitQuaternion}
   s, c = Transforms3D._sincos(θ / 2, unit)
   w = Quaternions._svec(Val(3), v)
-  noaxis = iszero(w) && Vector.isnearzero(Transforms3D._lie_torad(θ, unit))
-  u = noaxis ? w / one(s) : Vector.unitvec(w)
+  noaxis = iszero(w) && Vectors.isnearzero(Transforms3D._lie_torad(θ, unit))
+  u = noaxis ? w / one(s) : Vectors.unitvec(w)
   return Q(UnitQuaternion(vcat(SA[c], s * u), unchecked))
 end
 

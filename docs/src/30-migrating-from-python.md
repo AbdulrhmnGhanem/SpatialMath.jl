@@ -79,7 +79,7 @@ Functions in `spatialmath.base` keep their names. They are spread over submodule
 | `base.transforms2d` | `SpatialMath.Transforms2D` |
 | `base.transforms3d` | `SpatialMath.Transforms3D` |
 | `base.quaternions` | `SpatialMath.Quaternions` |
-| `base.vectors` | `SpatialMath.Vector` and `SpatialMath.Angle` |
+| `base.vectors` | `SpatialMath.Vectors` and `SpatialMath.Angle` |
 | `base.numeric` | `SpatialMath.Numeric` |
 
 ```python

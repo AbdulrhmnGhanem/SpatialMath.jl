@@ -1,4 +1,4 @@
-module Vector
+module Vectors
 
 export unitvec,
   unitvec_norm,

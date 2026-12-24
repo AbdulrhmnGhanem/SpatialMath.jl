@@ -12,7 +12,7 @@ using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
 using ..Angle
-using ..Vector: unitvec
+using ..Vectors: unitvec
 
 export rotx, roty, rotz, trotx, troty, trotz
 

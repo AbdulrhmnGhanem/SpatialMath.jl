@@ -5,7 +5,7 @@ module TestUpstreamVectors
 using LinearAlgebra: I, cross, dot, norm, normalize
 using SpatialMath.Numeric: numhess, numjac
 using SpatialMath.Transforms3D
-using SpatialMath.Vector
+using SpatialMath.Vectors
 using Test
 
 @testset "norms and unit vectors" begin

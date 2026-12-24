@@ -115,7 +115,7 @@ close as possible to the orientation vector `o`.
 """
 from_oa(::Type{P}, o, a) where {P<:Union{SO3,SE3}} = _fromrot(P, oa2r(o, a))
 
-using .Vector: orthogonalize, unitvec
+using .Vectors: orthogonalize, unitvec
 
 """
     from_two_vectors(SO3; x, y, z)

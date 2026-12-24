@@ -7,7 +7,7 @@ using LinearAlgebra: I, norm, normalize
 using SpatialMath
 using SpatialMath.Quaternions: q2v, qpositive, qqmul, qrand, v2q, vvmul
 using SpatialMath.Transforms3D: angvec2r, rotx, roty, rotz
-using SpatialMath.Vector: isunitvec
+using SpatialMath.Vectors: isunitvec
 using Test
 
 const e = one(UnitQuaternion)

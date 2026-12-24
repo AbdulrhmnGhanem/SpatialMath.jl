@@ -55,12 +55,12 @@ Functions on quaternions stored as 4-vectors, scalar first.
 Modules = [SpatialMath.Quaternions]
 ```
 
-## `SpatialMath.Vector`
+## `SpatialMath.Vectors`
 
 Functions on vectors and twists.
 
 ```@autodocs
-Modules = [SpatialMath.Vector]
+Modules = [SpatialMath.Vectors]
 ```
 
 ## `SpatialMath.Angle`
