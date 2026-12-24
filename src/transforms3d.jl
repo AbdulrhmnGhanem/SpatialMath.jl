@@ -6,6 +6,7 @@ Angles are in radians unless `unit = :deg`. Results are `StaticArrays`.
 module Transforms3D
 
 using LinearAlgebra: LinearAlgebra, cross
+using Printf: Printf
 using StaticArrays: SA, SMatrix, SVector
 
 using ..TransformsND
@@ -428,6 +429,48 @@ function x2tr(x; representation::Union{Symbol,AbstractString} = :rpy_xyz)
   v = _svec(Val(6), x)
   return rt2tr(x2r(v[SA[4, 5, 6]]; representation), v[SA[1, 2, 3]])
 end
+
+export tr2str
+
+"""
+    tr2str(T; orient = "rpy/zyx", label = "", fmt = "%.3g", degsym = true, unit = :deg)
+
+Compact single-line string for an SO(3) or SE(3) matrix. `orient` is `"rpy/zyx"`,
+`"rpy/xyz"`, `"rpy/yxz"` (or an alias, see [`r2x`](@ref)), `"rpy"`, `"eul"` or `"angvec"`,
+as a string or `Symbol`. `fmt` is the `Printf` format of each number, and `degsym` appends
+a degree symbol to angles in degrees.
+"""
+function tr2str(
+  T::AbstractMatrix;
+  orient::Union{Symbol,AbstractString} = "rpy/zyx",
+  label::AbstractString = "",
+  fmt::AbstractString = "%.3g",
+  degsym::Bool = true,
+  unit::Symbol = :deg,
+)
+  f = Printf.Format(fmt)
+  deg = degsym && unit === :deg ? "°" : ""
+  s = isempty(label) ? "" : "$label: "
+  if ishom(T)
+    s *= "t = $(_vec2str(f, transl(T)));"
+  end
+  if Symbol(orient) === :angvec
+    θ, v = tr2angvec(T; unit)
+    iszero(θ) && return s * " R = nil"
+    return s * " angvec = ($(Printf.format(f, θ))$deg | $(_vec2str(f, v)))"
+  elseif Symbol(orient) === :eul
+    return s * " eul = " * _vec2str(f, tr2eul(T; unit), deg)
+  elseif Symbol(orient) === :rpy
+    return s * " rpy = " * _vec2str(f, tr2rpy(T; unit), deg)
+  end
+  order = _representation(orient)
+  order === :exp && throw(ArgumentError("unknown orientation format: $orient"))
+  return s * " rpy/$order = " * _vec2str(f, tr2rpy(T; unit, order), deg)
+end
+
+"Format the elements of `v`, showing tiny values as zero."
+_vec2str(f, v, suffix = "") =
+  join((Printf.format(f, abs(x) > 1e-6 ? x : zero(x)) * suffix for x in v), ", ")
 
 include("transforms3d_lie.jl")
 

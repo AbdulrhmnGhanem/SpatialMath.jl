@@ -294,3 +294,23 @@ end
   @test_throws DimensionMismatch tr2x(t2r(T))
   @test_throws DimensionMismatch x2tr([1, 2, 3])
 end
+
+@testset "tr2str" begin
+  # expected strings are from spatialmath-python
+  R = rotx(0.3) * roty(0.4)
+  T = transl(1, 2, 3) * r2t(R)
+  @test tr2str(R) == " rpy/zyx = 18.6°, 21.8°, 7.12°"
+  @test tr2str(T) == "t = 1, 2, 3; rpy/zyx = 18.6°, 21.8°, 7.12°"
+  @test tr2str(T; orient = "rpy/xyz") == "t = 1, 2, 3; rpy/xyz = 0°, 22.9°, 17.2°"
+  @test tr2str(T; orient = :camera) == "t = 1, 2, 3; rpy/yxz = 6.87°, 15.8°, 23.9°"
+  @test tr2str(T; orient = "rpy") == "t = 1, 2, 3; rpy = 18.6°, 21.8°, 7.12°"
+  @test tr2str(T; orient = "eul") == "t = 1, 2, 3; eul = -35°, 28.4°, 38.5°"
+  @test tr2str(T; unit = :rad) == "t = 1, 2, 3; rpy/zyx = 0.324, 0.381, 0.124"
+  @test tr2str(T; label = "T", degsym = false) ==
+        "T: t = 1, 2, 3; rpy/zyx = 18.6, 21.8, 7.12"
+  @test tr2str(R; fmt = "%.1f") == " rpy/zyx = 18.6°, 21.8°, 7.1°"
+  @test tr2str(transl(1e-7, 123456, -0.00012345)) ==
+        "t = 0, 1.23e+05, -0.000123; rpy/zyx = 0°, 0°, 0°"
+  @test_throws ArgumentError tr2str(T; orient = "foo")
+  @test_throws ArgumentError tr2str(T; orient = "exp")
+end
