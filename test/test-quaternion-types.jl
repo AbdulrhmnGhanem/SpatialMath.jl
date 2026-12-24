@@ -554,3 +554,34 @@ end
     @test interp(p, m, s; shortest) ≈ p
   end
 end
+
+@testset "rate of change of unit quaternions" begin
+  ω = [1, 2, 3]
+  @test qdot(one(UnitQuaternion), ω) == qdotb(one(UnitQuaternion), ω)
+  @test qdot(one(UnitQuaternion), ω) == Quaternion(0, 0.5, 1, 1.5)
+  q = from_rpy(UnitQuaternion, 0.2, 0.3, 0.4)
+  # from spatialmath-python
+  @test qdot(q, ω) ≈ Quaternion(
+    -0.47019426066270453,
+    0.4164195165852486,
+    0.9775727557367582,
+    1.4662413343948537,
+  )
+  @test qdotb(q, ω) ≈ 0.5 * q * Pure(Quaternion, ω)
+  @test qdot(q, ω) ≈ 0.5 * Pure(Quaternion, ω) * q
+  h = 1e-6
+  dq = from_eulervec(UnitQuaternion, h * ω)
+  @test (dq * q - q) / h ≈ qdot(q, ω) atol = 1e-5
+  @test (q * dq - q) / h ≈ qdotb(q, ω) atol = 1e-5
+end
+
+@testset "increment unit quaternions" for normalize in (false, true)
+  q = one(UnitQuaternion)
+  @test increment(q, [0, 0, 0]; normalize) == q
+  for _ in 1:10
+    q = increment(q, [0.1, 0, 0]; normalize)
+  end
+  @test q ≈ Rx(UnitQuaternion, 1)
+  p, ω = from_rpy(UnitQuaternion, 0.2, 0.3, 0.4), [0.02, 0.03, 0.04]
+  @test increment(p, ω; normalize) ≈ p * from_eulervec(UnitQuaternion, ω)
+end

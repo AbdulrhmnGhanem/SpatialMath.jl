@@ -507,3 +507,33 @@ great circle arc between the elements of `q1` and `q2`, so the way depends on th
 interp(p::UnitQuaternion, q::UnitQuaternion, s::Real; shortest::Bool = true) =
   UnitQuaternion(Quaternions.qslerp(vec(p), vec(q), s; shortest), unchecked)
 interp(q::UnitQuaternion, s::Real; shortest::Bool = true) = interp(one(q), q, s; shortest)
+
+export qdot, qdotb, increment
+
+using .Quaternions: qdot, qdotb
+
+"""
+    qdot(q::UnitQuaternion, ω)
+
+Rate of change of `q`, a `Quaternion`, for an angular velocity `ω` in the world frame.
+"""
+Quaternions.qdot(q::UnitQuaternion, ω) = Quaternion(qdot(vec(q), ω), unchecked)
+
+"""
+    qdotb(q::UnitQuaternion, ω)
+
+Rate of change of `q`, a `Quaternion`, for an angular velocity `ω` in the body frame.
+"""
+Quaternions.qdotb(q::UnitQuaternion, ω) = Quaternion(qdotb(vec(q), ω), unchecked)
+
+"""
+    increment(q::UnitQuaternion, ω; normalize = false)
+
+Rotate `q` by the Euler vector `ω`, given in the body frame: an angle `norm(ω)` about the
+direction of `ω`. Returns a new unit quaternion, with rounding errors in its length removed
+if `normalize` is set.
+"""
+function increment(q::UnitQuaternion, ω; normalize::Bool = false)
+  p = q * from_eulervec(UnitQuaternion, ω)
+  return normalize ? LinearAlgebra.normalize(p) : p
+end
