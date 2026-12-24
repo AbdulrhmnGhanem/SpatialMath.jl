@@ -267,3 +267,34 @@ end
   @test last(stochastic_downsample_interpolation(SplineFit(1:2, TUMBLE[1:2]))) == 1:2
   @test_throws ArgumentError stochastic_downsample_interpolation(fit; check_type = :other)
 end
+
+@testset "spline types" begin
+  b, s = BSplineSE3(TUMBLE), InterpSplineSE3(TIMES, TUMBLE)
+  @inferred InterpSplineSE3(TIMES, TUMBLE)
+  velocity(s, t) = derivative(s, t; frame = :world)
+  allocations(f::F, args...) where {F} = (f(args...); @allocated f(args...))
+  for x in (b, s)
+    @test (@inferred x(0.3)) isa SE3{Float64}
+    @test (@inferred derivative(x, 0.3)) isa Twist3{Float64}
+    @test (@inferred velocity(x, 0.3)) isa Twist3{Float64}
+    @test allocations(x, 0.3) == 0
+    @test allocations(derivative, x, 0.3) == 0
+    @test allocations(velocity, x, 0.3) == 0
+  end
+  # other precisions
+  wide = [SE3{BigFloat}(trnorm(big.(matrix(X)))) for X in TUMBLE]
+  t = big(3) / 10
+  for (x, y) in ((b, BSplineSE3(wide)), (s, InterpSplineSE3(big.(TIMES), wide)))
+    @test y(t) isa SE3{BigFloat}
+    @test matrix(y(t)) ≈ matrix(x(0.3))
+    h = big"1e-20"
+    X, Y = matrix(y(t - h)), matrix(y(t + h))
+    @test derivative(y, t).S ≈ trlog(trinv(X) * Y; twist = true) / 2h rtol = 1e-35
+  end
+  narrow = SE3{Float32}.(TUMBLE)
+  @test BSplineSE3(narrow)(0.3f0) isa SE3{Float32}
+  @test InterpSplineSE3(Float32.(TIMES), narrow)(0.3f0) isa SE3{Float32}
+  @test repr(s) == "InterpSplineSE3{Float64} with 5 control poses, 0.0 ≤ t ≤ 4.0"
+  @test repr(b) == "BSplineSE3{Float64} with 5 control poses, 0.0 ≤ t ≤ 1.0"
+  @test repr(SplineFit(TIMES, TUMBLE)) == "SplineFit{Float64} with 5 poses"
+end

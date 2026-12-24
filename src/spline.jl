@@ -489,3 +489,15 @@ function stochastic_downsample_interpolation(
 end
 stochastic_downsample_interpolation(fit::SplineFit; kwargs...) =
   stochastic_downsample_interpolation(Random.default_rng(), fit; kwargs...)
+
+_domain(s::BSplineSE3) = s.knots[s.degree+1], s.knots[length(s.twists)+1]
+_domain(s::InterpSplineSE3) = s.timepoints[1], s.timepoints[end]
+
+function Base.show(io::IO, s::SplineSE3)
+  a, b = _domain(s)
+  print(io, typeof(s), " with ", length(s.control_poses), " control poses, ")
+  return print(io, a, " ≤ t ≤ ", b)
+end
+function Base.show(io::IO, fit::SplineFit)
+  return print(io, typeof(fit), " with ", length(fit.poses), " poses")
+end
