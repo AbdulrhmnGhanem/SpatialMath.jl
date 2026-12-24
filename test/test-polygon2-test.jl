@@ -63,6 +63,23 @@ using LinearAlgebra
     @test_throws ArgumentError Polygon2([1 3 2; 2 2 4]; close = false)
   end
 
+  @testset "moments" begin
+    # Golden values from spatialmath-python.
+    p = Polygon2([(1, 2), (3, 2), (2, 4)])
+    @test moment(p, 2, 1) ≈ 22.133333333333333
+    @test moment(p, 3, 2) ≈ 129.0666666666667
+    @test centroid(p) ≈ [2, 8 / 3]
+    @test radius(p) ≈ 4 / 3
+    @test bbox(p) == [1, 2, 3, 4]
+    clockwise = Polygon2([(2, 4), (3, 2), (1, 2)])
+    @test moment(clockwise, 0, 0) ≈ -2
+    @test area(clockwise) ≈ 2
+    @test centroid(clockwise) ≈ centroid(p)
+    @test @inferred(moment(p, 2, 1)) isa Float64
+    @test moment(Polygon2(BigFloat[0 1 0; 0 0 1]), 1, 1) ≈ big(1) / 24
+    @test_throws DomainError moment(p, -1, 0)
+  end
+
   @testset "missing" begin
     "FIXME: Polygon2 missing methods"
     p = Polygon2([(1, 2), (3, 2), (2, 4)])

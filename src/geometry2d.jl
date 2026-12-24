@@ -311,66 +311,63 @@ _vertex(p::Polygon2, i) = SVector(p.vertices[1, i], p.vertices[2, i])
 _segments(p::Polygon2) =
   (LineSegment2(_vertex(p, i), _vertex(p, mod1(i + 1, length(p)))) for i = 1:length(p))
 
-function _binomial(n::Int, k::Int)
-  k < 0 && return 0
-  k > n && return 0
-  k = min(k, n - k)
-  result = 1
-  for i = 1:k
-    result *= (n - i + 1) / i
-  end
-  return result
-end
+"""
+    moment(p, px, qy)
 
-function moment(p::Polygon2, px::Int, qy::Int)
-
-  verts = vertices(p, unique = true)
-  x, y = verts[1, :], verts[2, :]
-  m = 0.0
-  n = length(p)
-
-  for l = 1:n
-    l1 = mod1(l - 1, n)
-    dx = x[l] - x[l1]
-    dy = y[l] - y[l1]
-    A = x[l] * dy - y[l] * dx
-
-    s = 0.0
-    for i = 0:px
-      for j = 0:qy
-        s +=
-          (-1)^(i + j) * _binomial(px, i) * _binomial(qy, j) / (i + j + 1) *
-          x[l]^(px - i) *
-          y[l]^(qy - j) *
-          dx^i *
-          dy^j
-      end
+Moment of order `px` in x and `qy` in y, the integral of `x^px * y^qy` over the polygon. It
+is positive for anticlockwise vertices and negative for clockwise ones.
+"""
+function moment(p::Polygon2{T}, px::Integer, qy::Integer) where {T}
+  min(px, qy) ≥ 0 || throw(DomainError((px, qy), "moment orders must not be negative"))
+  F = float(T)
+  m = zero(F)
+  x0, y0 = F.(_vertex(p, length(p)))
+  for l = 1:length(p)
+    x, y = F.(_vertex(p, l))
+    dx, dy = x - x0, y - y0
+    s = zero(F)
+    for i = 0:px, j = 0:qy
+      c = (-1)^(i + j) * binomial(px, i) * binomial(qy, j)
+      s += c * x^(px - i) * y^(qy - j) * dx^i * dy^j / (i + j + 1)
     end
-    m += A * s
+    m += (x * dy - y * dx) * s
+    x0, y0 = x, y
   end
-
   return m / (px + qy + 2)
 end
 
+"""
+    area(p)
+
+Area, never negative. The signed area is `moment(p, 0, 0)`.
+"""
 area(p::Polygon2) = abs(moment(p, 0, 0))
 
-function centroid(p::Polygon2)
-  m00 = moment(p, 0, 0)
-  [moment(p, 1, 0) / m00, moment(p, 0, 1) / m00]
-end
+"""
+    centroid(p)
 
+Centre of area of a polygon.
+"""
+centroid(p::Polygon2) = SVector(moment(p, 1, 0), moment(p, 0, 1)) / moment(p, 0, 0)
+
+"""
+    radius(p)
+
+Largest distance from the centroid to a vertex.
+"""
 function radius(p::Polygon2)
   c = centroid(p)
-  maximum(norm.(eachcol(p.vertices .- c)))
+  return maximum(norm(_vertex(p, i) - c) for i = 1:length(p))
 end
 
+"""
+    bbox(p) -> [xmin, ymin, xmax, ymax]
+
+Axis-aligned bounding box.
+"""
 function bbox(p::Polygon2)
-  [
-    minimum(p.vertices[1, :]),
-    minimum(p.vertices[2, :]),
-    maximum(p.vertices[1, :]),
-    maximum(p.vertices[2, :]),
-  ]
+  (xmin, xmax), (ymin, ymax) = extrema(p.vertices; dims = 2)
+  return SVector(xmin, ymin, xmax, ymax)
 end
 
 function _point_in_polygon(point::AbstractVector, polygon::Matrix, radius::Real)
