@@ -88,4 +88,67 @@ function qisequal(q1, q2; tol::Real = 20, unitq::Bool = false)
   return sum(abs, a - b) < atol || (unitq && sum(abs, a + b) < atol)
 end
 
+export qqmul, qinner, qconj, qinv, qmatrix
+
+"""
+    qqmul(q1, q2)
+
+Hamilton product of two quaternions.
+"""
+function qqmul(q1, q2)
+  s1, x1, y1, z1 = _quat(q1)
+  s2, x2, y2, z2 = _quat(q2)
+  return SA[
+    s1*s2-x1*x2-y1*y2-z1*z2,
+    s1*x2+x1*s2+y1*z2-z1*y2,
+    s1*y2-x1*z2+y1*s2+z1*x2,
+    s1*z2+x1*y2-y1*x2+z1*s2,
+  ]
+end
+
+"""
+    qinner(q1, q2)
+
+Inner (dot) product of two quaternions.
+"""
+qinner(q1, q2) = dot(_quat(q1), _quat(q2))
+
+"""
+    qconj(q)
+
+Conjugate of a quaternion.
+"""
+function qconj(q)
+  s, x, y, z = _quat(q)
+  return SA[s, -x, -y, -z]
+end
+
+"""
+    qinv(q)
+
+Inverse of a quaternion, `qconj(q) / qnorm(q)^2`, so that `qqmul(q, qinv(q))` is the
+identity. Throws a `DomainError` if `q` is zero.
+"""
+function qinv(q)
+  p = _quat(q)
+  n2 = dot(p, p)
+  iszero(n2) && throw(DomainError(q, "a zero quaternion has no inverse"))
+  return qconj(p) / n2
+end
+
+"""
+    qmatrix(q)
+
+4×4 matrix such that `qmatrix(q1) * q2 == qqmul(q1, q2)`.
+"""
+function qmatrix(q)
+  s, x, y, z = _quat(q)
+  return SA[
+    s -x -y -z
+    x s -z y
+    y z s -x
+    z -y x s
+  ]
+end
+
 end # module

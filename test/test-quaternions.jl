@@ -47,3 +47,26 @@ const _QTEST_C = normalize(SA[4, -3, 2, 0.5])
   @test qisequal([1, 1, 0, 0] / √2, [-1, -1, 0, 0] / √2; unitq = true)
   @test !qisequal([1, 1, 0, 0] / √2, [-1, -1, 0, 0] / √2)
 end
+
+@testset "Products" begin
+  p, q = SA[1, 2, 3, 4], SA[5, 6, 7, 8]
+  @test qqmul(p, q) === SA[-60, 12, 30, 24]
+  @test qqmul([1, 2, 3, 4], (1, 2, 3, 4)) === SA[-28, 4, 6, 8]
+  @test qmatrix(p) * q === SA[-60, 12, 30, 24]
+  @test qmatrix([1, 2, 3, 4]) * p === SA[-28, 4, 6, 8]
+  @test qinner(p, q) == 70
+  @test qinner(_QTEST_A, _QTEST_C) ≈ 0.20254787341673336
+  @test qconj([1, 2, 3, 4]) === SA[1, -2, -3, -4]
+  @test qqmul(p, qconj(p)) == SA[30, 0, 0, 0]
+
+  r = SA[-1, 2, -3, 4]
+  @test qinv(p) ≈ SA[1, -2, -3, -4] / 30
+  @test qinv(_QTEST_A) ≈ qconj(_QTEST_A)
+  for a in (p, q, r)
+    @test qqmul(a, qinv(a)) ≈ qeye()
+    @test qqmul(qinv(a), a) ≈ qeye()
+    @test qqmul(a, qinv(qeye())) == a
+    @test qqmul(qqmul(a, qinv(q)), q) ≈ a
+  end
+  @test_throws DomainError qinv(zeros(4))
+end
