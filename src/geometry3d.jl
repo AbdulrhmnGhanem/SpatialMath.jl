@@ -13,6 +13,7 @@ export issameline, isparallel
 export distance, closest_to_point, closest_to_line
 export side
 export intersects, intersection, commonperp
+export skew
 
 """
     Line3(v, w; check = true)
@@ -280,3 +281,26 @@ function commonperp(L1::Line3, L2::Line3; tol::Real = 20)
   p = closest_to_line(L1, L2; tol).p
   return from_point_direction(Line3, p, cross(uw(L1), uw(L2)))
 end
+
+"""
+    skew(L::Line3)
+
+Plücker matrix: the 4×4 skew-symmetric matrix `P * Q' - Q * P'` for homogeneous points `P`
+and `Q` on the line with `w = P - Q`. Products with it can be written `L * A` and `A * L`.
+
+`L * vec(π)` is the homogeneous point where the line meets the plane `π`. For a 3×4 camera
+matrix `C`, the image of the line is the homogeneous 2D line `vex(C * L * C')`.
+"""
+function TransformsND.skew(L::Line3)
+  v, w = L.v, L.w
+  z = zero(eltype(L))
+  return SA[
+    z v[3] -v[2] w[1]
+    -v[3] z v[1] w[2]
+    v[2] -v[1] z w[3]
+    -w[1] -w[2] -w[3] z
+  ]
+end
+
+Base.:*(L::Line3, A::AbstractVecOrMat{<:Real}) = TransformsND.skew(L) * A
+Base.:*(A::AbstractMatrix{<:Real}, L::Line3) = A * TransformsND.skew(L)

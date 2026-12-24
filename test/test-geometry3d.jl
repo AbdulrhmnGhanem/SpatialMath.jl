@@ -257,3 +257,25 @@ end
   ]
   @test issameline(commonperp(a, b), commonperp(b, a); tol = 100)
 end
+
+@testset "Plücker matrix" begin
+  L = line([1, 2, 3], [0.5, -1, 2])
+  # Reference value from spatialmath-python.
+  S = [0 2 -0.5 0.5; -2 0 -7 -1; 0.5 7 0 2; -0.5 1 -2 0]
+  @test skew(L) == S
+  P, Q = [2, 3, 7, 1], [2, 1, 0, 1]
+  @test skew(from_points(Line3, P[1:3], Q[1:3])) == P * Q' - Q * P'
+
+  A = reshape(1.0:8, 4, 2)
+  @test L * A ≈ S * A
+  @test A' * L ≈ A' * S
+  @test_throws DimensionMismatch L * ones(3, 3)
+  @test_throws DimensionMismatch ones(3, 3) * L
+
+  # The image of a line joins the images of its points.
+  C = SA[800.0 0 320 10; 0 800 240 20; 0 0 1 5]
+  l = SpatialMath.TransformsND.vex(C * L * C')
+  for λ in (-1, 0, 2)
+    @test normalize(l)' * normalize(C * [point(L, λ); 1]) ≈ 0 atol = 1e-12
+  end
+end
