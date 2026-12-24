@@ -287,3 +287,22 @@ end
   @test_throws ArgumentError trchain2(:Tz => 1)
   @test_throws ArgumentError trchain2(:R => 1; unit = :grad)
 end
+
+@testset "static input is type stable and does not allocate" begin
+  T, R = trot2(0.3; t = (1.0, 2.0)), rot2(0.3)
+  S = SA[1.0, 2.0, 0.3]
+  logT(T) = trlog2(T)
+  twistT(T) = trlog2(T; twist = true)
+  chain(x) = trchain2(:R => x[1], :Tx => x[2], :Ty => x[3])
+  mid(T) = trinterp2(T, T, 0.5)
+  for (f, x) in (
+    (xyt2tr, S), (tr2xyt, T), (transl2, T), (trinv2, T), (trnorm2, T), (trnorm2, R),
+    (tr2adjoint2, T), (tr2jac2, T), (trexp2, S), (trexp2, skewa(S)), (logT, T), (logT, R),
+    (twistT, T), (twistT, R), (mid, T), (mid, R), (chain, S),
+  )
+    @inferred f(x)
+    allocs(f, x) = @allocated f(x)
+    allocs(f, x)
+    @test allocs(f, x) == 0
+  end
+end
