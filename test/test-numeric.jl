@@ -136,3 +136,32 @@ end
   @test [mpq_point(data, p, q) for (p, q) in orders] == [4, 6, 10, 24, 94, 440]
   @test_throws DimensionMismatch mpq_point(data', 1, 1)
 end
+
+@testset "gauss1d" begin
+  @test gauss1d(2, 0.5, [0, 1, 2, 3.5]) ≈
+        [0.01033349267704603, 0.20755374871029736, 0.5641895835477562, 0.0594651446118147]
+  @test gauss1d(0, 1, 0) ≈ 1 / sqrt(2π)
+  x = -10:0.02:10
+  y = gauss1d(2, 1, x)
+  @test x[argmax(y)] ≈ 2
+  @test sum(y) * 0.02 ≈ 1
+  @test_throws DomainError gauss1d(0, 0, x)
+end
+
+@testset "gauss2d" begin
+  P = [2 0.5; 0.5 1]
+  @test gauss2d([1, -1], P, [0 1; 2 3], [-1 0; 1 -1]) ≈ [
+    0.09041010416517478 0.06794114034470018
+    0.01628216470064355 0.03836759318252469
+  ]
+  @test gauss2d((1, -1), P, 1, 0) ≈ 0.06794114034470018
+
+  r = -10:0.1:10
+  Z = gauss2d([2, 3], I(2), r', r)
+  m = argmax(Z)
+  @test r[m[1]] ≈ 3
+  @test r[m[2]] ≈ 2
+  @test sum(Z) * 0.01 ≈ 1
+  @test_throws DomainError gauss2d([0, 0], [1 2; 2 1], 0, 0)
+  @test_throws DomainError gauss2d([0, 0], [-1 0; 0 -1], 0, 0)
+end

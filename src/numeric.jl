@@ -3,12 +3,13 @@ Numerical helpers: Jacobians, Hessians, Gaussians, formatting.
 """
 module Numeric
 
+using LinearAlgebra: det
 using Printf: Printf
 using StaticArrays: SMatrix, SVector, StaticVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
-export numjac, numhess, array2str, str2array, bresenham, mpq_point
+export numjac, numhess, array2str, str2array, bresenham, mpq_point, gauss1d, gauss2d
 
 """
     numjac(f, x; dx = nothing, SO = 0, SE = 0)
@@ -186,6 +187,34 @@ Moment of order `(p, q)`, `Σ xᵖ yᵠ`, of the points in the columns of the 2�
 function mpq_point(data::AbstractMatrix, p::Integer, q::Integer)
   size(data, 1) == 2 || throw(DimensionMismatch("expected 2 rows, got $(size(data, 1))"))
   return sum(data[1, i]^p * data[2, i]^q for i in axes(data, 2))
+end
+
+"""
+    gauss1d(μ, var, x)
+
+Gaussian density with mean `μ` and variance `var` at `x`, a number or a collection.
+"""
+function gauss1d(μ, var, x)
+  var > 0 || throw(DomainError(var, "variance must be positive"))
+  return @. exp(-(x - μ)^2 / (2 * var)) / sqrt(2 * π * var)
+end
+
+"""
+    gauss2d(μ, P, X, Y)
+
+Gaussian density with mean `μ` (2-vector) and covariance `P` (2×2) at the points with
+coordinates `X` and `Y`. These are broadcast together, so `gauss2d(μ, P, x', y)` evaluates a
+grid without building coordinate matrices.
+"""
+function gauss2d(μ, P::AbstractMatrix, X, Y)
+  length(μ) == 2 || throw(DimensionMismatch("mean must have 2 elements"))
+  C = _smat(Val(2), P)
+  (C[1, 1] > 0 && det(C) > 0) ||
+    throw(DomainError(P, "covariance must be positive definite"))
+  W = inv(C)
+  k = 1 / (2 * π * sqrt(det(C)))
+  density(x, y) = k * exp(-(W[1, 1] * x^2 + (W[1, 2] + W[2, 1]) * x * y + W[2, 2] * y^2) / 2)
+  return density.(X .- μ[1], Y .- μ[2])
 end
 
 end # module
