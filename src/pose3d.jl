@@ -79,3 +79,38 @@ for (f, rot, axis) in ((:Rx, :rotx, "x"), (:Ry, :roty, "y"), (:Rz, :rotz, "z"))
       _fromhom(P, rt2tr($rot(θ; unit), t))
   end
 end
+
+using .Transforms3D: rpy2r, eul2r, oa2r
+
+"""
+    from_rpy(SO3, roll, pitch, yaw; unit = :rad, order = :zyx)
+    from_rpy(SE3, rpy; unit = :rad, order = :zyx)
+
+Orientation or pose from roll-pitch-yaw angles, given separately or as one vector:
+
+- `:zyx`: `Rz(yaw) * Ry(pitch) * Rx(roll)`
+- `:xyz`: `Rx(yaw) * Ry(pitch) * Rz(roll)`
+- `:yxz`: `Ry(yaw) * Rx(pitch) * Rz(roll)`
+
+Inverse of [`rpy`](@ref).
+"""
+from_rpy(::Type{P}, angles...; kwargs...) where {P<:Union{SO3,SE3}} =
+  _fromrot(P, rpy2r(angles...; kwargs...))
+
+"""
+    from_euler(SO3, φ, θ, ψ; unit = :rad)
+    from_euler(SE3, eul; unit = :rad)
+
+Orientation or pose from ZYZ Euler angles, `Rz(φ) * Ry(θ) * Rz(ψ)`, given separately or as
+one vector. Inverse of [`euler`](@ref).
+"""
+from_euler(::Type{P}, angles...; kwargs...) where {P<:Union{SO3,SE3}} =
+  _fromrot(P, eul2r(angles...; kwargs...))
+
+"""
+    from_oa(SO3, o, a)
+
+Orientation or pose whose z-axis is along the approach vector `a` and whose y-axis is as
+close as possible to the orientation vector `o`.
+"""
+from_oa(::Type{P}, o, a) where {P<:Union{SO3,SE3}} = _fromrot(P, oa2r(o, a))
