@@ -108,3 +108,15 @@ for (V, _, _) in _SPATIAL_VECTORS
     Base.hash(X::$V, h::UInt) = hash(X.S, hash($(QuoteNode(V)), h))
   end
 end
+
+function Base.show(io::IO, X::SpatialVector)
+  print(io, nameof(typeof(X)), "(")
+  show(io, collect(X.S))
+  return print(io, ")")
+end
+function Base.show(io::IO, ::MIME"text/plain", X::SpatialVector)
+  get(io, :compact, false) && return show(io, X)
+  println(io, typeof(X), ":")
+  println(io, " linear:  ", join(linear(X), "  "))
+  return print(io, " angular: ", join(angular(X), "  "))
+end

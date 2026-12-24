@@ -49,3 +49,11 @@ end
   end
   @test (@allocated 2x + y) == 0
 end
+
+@testset "show $V" for V in SPATIAL_VECTORS
+  x = V(1:6)
+  @test repr(x) == "$V([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])"
+  @test eval(Meta.parse(repr(x))) == x
+  @test repr(MIME("text/plain"), x) ==
+        "$V{Float64}:\n linear:  1.0  2.0  3.0\n angular: 4.0  5.0  6.0"
+end
