@@ -1,5 +1,5 @@
 """
-Planar geometry: lines and polygons.
+Planar geometry: lines, line segments and polygons.
 
 Points are vectors or tuples; a set of points is a 2×N matrix with one point per column.
 """
@@ -17,6 +17,8 @@ export Line2,
   general,
   general_line,
   join_points,
+  LineSegment2,
+  intersect_segment,
   Polygon2,
   area,
   bbox,
@@ -158,6 +160,95 @@ function distance(l1::Line2, l2::Line2; tol::Real = 20)
   s = l1.a * l2.a + l1.b * l2.b < 0 ? -1 : 1
   d = abs(l1.c / n1 - s * l2.c / n2)
   return intersects(l1, l2; tol) ? zero(d) : d
+end
+
+"""
+    LineSegment2(p1, p2)
+
+Straight segment between two points, each in Euclidean or homogeneous coordinates.
+"""
+struct LineSegment2{T<:Real}
+  p1::SVector{2,T}
+  p2::SVector{2,T}
+end
+
+function LineSegment2(p1, p2)
+  a, b = promote(_euclid(p1), _euclid(p2))
+  return LineSegment2(a, b)
+end
+
+"Euclidean 2-vector, in floating point, of a Euclidean or homogeneous point."
+function _euclid(p)
+  q = _hom(p)
+  return SVector(q[1] / q[3], q[2] / q[3])
+end
+
+Base.show(io::IO, s::LineSegment2) =
+  print(io, "LineSegment2($(Tuple(s.p1)), $(Tuple(s.p2)))")
+
+"Line through both ends of a segment."
+Line2(s::LineSegment2) = join_points(s.p1, s.p2)
+
+function distance(s::LineSegment2, p)
+  q = _euclid(p)
+  d = s.p2 - s.p1
+  len² = dot(d, d)
+  iszero(len²) && return norm(q - s.p1)
+  t = clamp(dot(q - s.p1, d) / len², 0, 1)
+  return norm(q - (s.p1 + t * d))
+end
+
+# Rounding error to allow when testing whether points of this size coincide.
+_slack(tol, ps::SVector{2,T}...) where {T} =
+  tol * _eps(T) * (1 + maximum(p -> maximum(abs, p), ps))
+
+"""
+    contains(s::LineSegment2, p; tol = 20)
+
+Test whether the point `p` lies on the segment, ends included.
+"""
+function contains(s::LineSegment2, p; tol::Real = 20)
+  return distance(s, p) ≤ _slack(tol, s.p1, s.p2)
+end
+
+"""
+    intersects(l::Line2, s::LineSegment2; tol = 20)
+
+Test whether a line meets a segment, ends included.
+"""
+function intersects(l::Line2, s::LineSegment2; tol::Real = 20)
+  z1, z2 = dot(_vec(l), _hom(s.p1)), dot(_vec(l), _hom(s.p2))
+  return sign(z1) != sign(z2) || contains(l, s.p1; tol) || contains(l, s.p2; tol)
+end
+intersects(s::LineSegment2, l::Line2; tol::Real = 20) = intersects(l, s; tol)
+
+"""
+    intersect_segment(l::Line2, p1, p2; tol = 20)
+
+Test whether a line meets the segment from `p1` to `p2`, ends included.
+"""
+intersect_segment(l::Line2, p1, p2; tol::Real = 20) =
+  intersects(l, LineSegment2(p1, p2); tol)
+
+"""
+    intersects(s1::LineSegment2, s2::LineSegment2; tol = 20)
+
+Test whether two segments have a point in common, ends included.
+"""
+function intersects(s1::LineSegment2, s2::LineSegment2; tol::Real = 20)
+  a, b, c, d = promote(s1.p1, s1.p2, s2.p1, s2.p2)
+  crossing =
+    _side(a, b, c) * _side(a, b, d) < 0 && _side(c, d, a) * _side(c, d, b) < 0
+  crossing && return true
+  # Otherwise they can only touch at an end of one of them.
+  gap = min(distance(s1, c), distance(s1, d), distance(s2, a), distance(s2, b))
+  return gap ≤ _slack(tol, a, b, c, d)
+end
+
+"Sign of the side of the line `a → b` on which `p` lies: 1 is left, 0 is on the line."
+function _side(a, b, p)
+  u, v = b - a, p - a
+  return sign(u[1] * v[2] - u[2] * v[1])
 end
 
 struct Polygon2{T}
