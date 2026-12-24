@@ -238,3 +238,32 @@ const HELIX = helix.(range(0, 5, 300))
   @test_throws ArgumentError SplineFit([1], TUMBLE[1:1])
   @test_throws ArgumentError SplineFit(5:-1:1, TUMBLE)
 end
+
+@testset "SplineFit downsampling" begin
+  # upstream only tests data that already has normalised time
+  for times in (range(0, 1, 300), range(3, 8, 300)), normalize_time in (true, false)
+    fit = SplineFit(times, HELIX)
+    s, kept =
+      stochastic_downsample_interpolation(MersenneTwister(1), fit; normalize_time)
+    @test length(kept) < 0.8 * 300
+    @test issorted(kept) && kept[1] == 1 && kept[end] == 300
+    @test s.control_poses == HELIX[kept]
+    @test s.timepoints ≈ (normalize_time ? range(0, 1, 300) : times)[kept]
+    @test maximum(angular_errors(fit, s)) < deg2rad(5)
+    @test maximum(euclidean_errors(fit, s)) < 5e-3
+  end
+  # the global check guarantees the tolerance
+  fit = SplineFit(range(0, 5, 60), helix.(range(0, 5, 60)))
+  tolerances = (epsilon_xyz = 2e-3, epsilon_angle = 1e-2)
+  s, kept = stochastic_downsample_interpolation(
+    MersenneTwister(2), fit; tolerances..., check_type = :global,
+  )
+  @test length(kept) < 30
+  @test maximum(euclidean_errors(fit, s)) ≤ 2e-3
+  @test maximum(angular_errors(fit, s)) ≤ 1e-2
+  # nothing can be dropped with zero tolerance, nor from two poses
+  fit = SplineFit(TIMES, TUMBLE)
+  @test last(stochastic_downsample_interpolation(fit; epsilon_xyz = 0)) == 1:5
+  @test last(stochastic_downsample_interpolation(SplineFit(1:2, TUMBLE[1:2]))) == 1:2
+  @test_throws ArgumentError stochastic_downsample_interpolation(fit; check_type = :other)
+end

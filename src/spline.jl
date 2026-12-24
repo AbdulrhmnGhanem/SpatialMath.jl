@@ -441,3 +441,51 @@ Distance between each position of the data and the spline `s` at the same time, 
 """
 euclidean_errors(fit::SplineFit, s::InterpSplineSE3) =
   [last(_fiterrors(fit, s, i)) for i in eachindex(fit.poses)]
+
+export stochastic_downsample_interpolation
+
+"""
+    stochastic_downsample_interpolation([rng], fit; kwargs...) -> (spline, kept)
+
+Approximate the data in `fit` by an [`InterpSplineSE3`](@ref) through some of its poses.
+Returns the spline and the sorted indices of the poses kept.
+
+All poses but the first and last are tried in random order. A pose is dropped if the spline
+through the others stays within `epsilon_xyz` in position and `epsilon_angle` in
+orientation, in radians.
+
+- `epsilon_xyz = 1e-3`, `epsilon_angle = 1e-1`: the tolerances
+- `check_type = :local`: compare at the pose being dropped only. This is much faster, but
+  since later removals change the spline, errors at poses dropped before may end up larger
+  than the tolerance. With `:global` all the data is compared each time, so that the
+  tolerance holds for the result.
+- `normalize_time = true`, `bc_type = :not_a_knot`: see [`InterpSplineSE3`](@ref)
+"""
+function stochastic_downsample_interpolation(
+  rng::AbstractRNG,
+  fit::SplineFit;
+  epsilon_xyz::Real = 1e-3,
+  epsilon_angle::Real = 1e-1,
+  normalize_time::Bool = true,
+  bc_type = :not_a_knot,
+  check_type::Symbol = :local,
+)
+  check_type in (:local, :global) ||
+    throw(ArgumentError("check_type must be :local or :global, got $(repr(check_type))"))
+  n = length(fit.poses)
+  keep = trues(n)
+  interpolate() =
+    InterpSplineSE3(fit.timepoints[keep], fit.poses[keep]; normalize_time, bc_type)
+  function isclose(s, i)
+    angle, distance = _fiterrors(fit, s, i)
+    return angle ≤ epsilon_angle && distance ≤ epsilon_xyz
+  end
+  for i in Random.shuffle(rng, 2:(n-1))
+    keep[i] = false
+    s = interpolate()
+    keep[i] = !(check_type === :local ? isclose(s, i) : all(j -> isclose(s, j), 1:n))
+  end
+  return interpolate(), findall(keep)
+end
+stochastic_downsample_interpolation(fit::SplineFit; kwargs...) =
+  stochastic_downsample_interpolation(Random.default_rng(), fit; kwargs...)
