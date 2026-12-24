@@ -110,6 +110,23 @@ transl(T::AbstractMatrix) = last(tr2rt(_smat(Val(4), T)))
 _floatvec(v::SVector{N,<:Integer}) where {N} = float.(v)
 _floatvec(v::SVector) = v
 
+export trscale
+
+"""
+    trscale(s)
+    trscale(sx, sy, sz)
+
+Homogeneous transform of a pure scaling, `diag(sx, sy, sz, 1)`. `s` is a uniform scale
+factor or a 3-vector. The result does not belong to SE(3) unless all factors are one.
+"""
+trscale(sx::Number, sy::Number, sz::Number) = trscale(SVector(promote(sx, sy, sz)))
+trscale(s::Number) = trscale(s, s, s)
+function trscale(s)
+  x, y, z = _floatvec(_svec(Val(3), s))
+  o = zero(x)
+  return r2t(SA[x o o; o y o; o o z])
+end
+
 include("transforms3d_lie.jl")
 
 end # module

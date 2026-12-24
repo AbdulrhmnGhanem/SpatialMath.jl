@@ -45,3 +45,12 @@ end
   @test_throws DimensionMismatch transl([1, 2])
   @test_throws DimensionMismatch transl(ones(3, 3))
 end
+
+@testset "trscale" begin
+  @test trscale(1) == I
+  @test trscale(2) == diagm([2, 2, 2, 1])
+  @test trscale([1, 2, 3]) == trscale((1, 2, 3)) == trscale(1, 2, 3) == diagm([1, 2, 3, 1])
+  @test trscale(1, 2, 3) isa SMatrix{4,4,Float64}
+  @test !ishom(trscale(2); check = true)
+  @test_throws DimensionMismatch trscale([1, 2])
+end
