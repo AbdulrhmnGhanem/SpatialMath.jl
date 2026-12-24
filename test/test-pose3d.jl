@@ -217,3 +217,25 @@ end
   end
   @test_throws ArgumentError yaw_SE2(T; order = :zzz)
 end
+
+@testset "random poses" begin
+  rng = SpatialMath.Random.Xoshiro(32)
+  for P in (SO3, SE3)
+    @test rand(P) isa P{Float64}
+    @test @inferred(rand(rng, P)) isa P{Float64}
+    @test rand(rng, P{Float32}) isa P{Float32}
+    @test rand(P, 3) isa Vector{P{Float64}}
+    @test rand(rng, P, 2, 3) isa Matrix{P{Float64}}
+    @test rand(rng, P{Float32}, 2) isa Vector{P{Float32}}
+    @test isvalid_pose(P, matrix(rand(rng, P)))
+    @test rand(SpatialMath.Random.Xoshiro(1), P) == rand(SpatialMath.Random.Xoshiro(1), P)
+    angles = [acos((tr(rotation(rand(rng, P; theta_range = (0.1, 0.7)))) - 1) / 2) for _ in 1:200]
+    @test all(θ -> 0.1 - 1e-9 <= θ <= 0.7 + 1e-9, angles)
+    @test rand(P; theta_range = (10, 20), unit = :deg) isa P
+    @test_throws DomainError rand(P; theta_range = (1, 4))
+  end
+  ts = [translation(rand(rng, SE3; xrange = (2, 3), zrange = (-5, -4))) for _ in 1:200]
+  @test all(t -> 2 <= t[1] <= 3 && -1 <= t[2] <= 1 && -5 <= t[3] <= -4, ts)
+  # the mean of uniformly distributed rotation matrices is zero
+  @test norm(sum(matrix, rand(rng, SO3, 20_000)) / 20_000) < 0.03
+end

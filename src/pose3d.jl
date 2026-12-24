@@ -273,3 +273,62 @@ function yaw_SE2(X::SE3; order::Symbol = :zyx)
   axes === :xyz && return SE2(SA[c s z; -s c y; zero(x) zero(x) one(x)], unchecked)
   return SE2(SA[c -s z; s c x; zero(x) zero(x) one(x)], unchecked)
 end
+
+using .Quaternions: qrand
+
+# `rand(SE3)`, `rand(rng, SE3{Float32})`, `rand(SE3, 10)` and so on all lead to the methods
+# with keywords below, by way of the sampler that Random makes for a type.
+_floattype(::Type) = Float64
+_floattype(::Type{<:AbstractPose{3,T}}) where {T<:AbstractFloat} = T
+
+for P in (:SO3, :SE3)
+  @eval begin
+    Random.rand(rng::AbstractRNG, ::Random.SamplerType{Q}) where {Q<:$P} = rand(rng, Q)
+    Random.rand(::Type{Q}; kwargs...) where {Q<:$P} =
+      rand(Random.default_rng(), Q; kwargs...)
+    # makes an array with a concrete element type
+    Random.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
+  end
+end
+
+"""
+    rand([rng], SO3; theta_range = nothing, unit = :rad)
+
+Random orientation, uniformly distributed over all rotations. With
+`theta_range = (min, max)` it is uniform over the rotations with an angle in that range,
+which must be within [0, π].
+"""
+function Random.rand(
+  rng::AbstractRNG,
+  ::Type{P};
+  theta_range = nothing,
+  unit::Symbol = :rad,
+) where {P<:SO3}
+  return _fromrot(P, Quaternions.q2r(qrand(rng, _floattype(P); theta_range, unit)))
+end
+
+"""
+    rand([rng], SE3; xrange = (-1, 1), yrange = (-1, 1), zrange = (-1, 1),
+         theta_range = nothing, unit = :rad)
+
+Random pose. The translation is uniformly distributed over the box with the given ranges,
+and the rotation is as for `rand(SO3)`.
+"""
+function Random.rand(
+  rng::AbstractRNG,
+  ::Type{P};
+  xrange = (-1, 1),
+  yrange = (-1, 1),
+  zrange = (-1, 1),
+  theta_range = nothing,
+  unit::Symbol = :rad,
+) where {P<:SE3}
+  T = _floattype(P)
+  t = SVector(_uniform(rng, T, xrange), _uniform(rng, T, yrange), _uniform(rng, T, zrange))
+  return P(SE3(rand(rng, SO3{T}; theta_range, unit), t))
+end
+
+function _uniform(rng, ::Type{T}, (lo, hi)) where {T}
+  a, b = T(lo), T(hi)
+  return a + (b - a) * rand(rng, T)
+end
