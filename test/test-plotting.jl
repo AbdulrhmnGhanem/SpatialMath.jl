@@ -57,3 +57,49 @@ end
   @test_throws DomainError box(; lbrt = (4, 2, 1, 6))
   @test_throws DomainError box(; lbrt = (1, 6, 4, 2))
 end
+
+@testset "chi-squared radius" begin
+  # sqrt(scipy.stats.chi2.ppf(p, N))
+  for (p, r2, r3) in (
+    (1e-6, 0.0014142139159266775, 0.015550256821070276),
+    (0.05, 0.3202914122718576, 0.5931663491376357),
+    (0.1987480430987992, 0.6657023786045062, 1.0),
+    (0.5, 1.1774100225154749, 1.5381722544550522),
+    (0.95, 2.447746830680816, 2.7954834829151074),
+    (0.99, 3.0348542587702925, 3.3682141752187276),
+  )
+    @test SpatialMath._chi2_radius(2, p) ≈ r2 rtol = 1e-13
+    @test SpatialMath._chi2_radius(3, p) ≈ r3 rtol = 1e-13
+  end
+  @test_throws DomainError SpatialMath._chi2_radius(2, 1)
+  @test_throws DomainError SpatialMath._chi2_radius(3, 0)
+end
+
+@testset "ellipse" begin
+  E = [2 0.5; 0.5 1]
+  # computed with scipy's sqrtm
+  @test ellipse(E, (1, 2); scale = 2, resolution = 3) ≈
+        [2.4780055394313925 -0.01452125066262266 0.5365157112312295
+         1.6818586617171503 3.9900979751169867 0.3280433631658637]
+  @test ellipse(E, (1, 2); inverted = true, resolution = 3) ≈
+        [2.39847020486068 0.48300324311662435 0.11852655202269535
+         2.2104307157164236 2.741418674892838 1.0481506093907391]
+  @test ellipse(E, (1, 2); scale = 2, confidence = 0.95, resolution = 3) ≈
+        [4.617783374871881 -1.4832911759677723 -0.1344921989041099
+         1.2212705475096013 6.871256011336914 -2.0925265588465134]
+
+  # the points satisfy the equation of the ellipse
+  @test all(x -> x' * E * x ≈ 9, eachcol(ellipse(E; scale = 3)))
+  @test ellipse([1 0; 0 1]) ≈ circle(; resolution = 40)
+  p = ellipse(E; closed = true)
+  @test size(p) == (2, 41)
+  @test p[:, 1] == p[:, end]
+
+  # a singular covariance gives a line segment
+  @test all(iszero, ellipse([4 0; 0 0]; inverted = true)[2, :])
+  @test_throws DomainError ellipse([4 0; 0 0])
+  @test_throws DomainError ellipse([1 0; 0 -1]; inverted = true)
+  @test_throws DomainError ellipse([1 1; 0 1])
+  @test_throws DomainError ellipse(E; confidence = 95)
+  @test_throws DimensionMismatch ellipse([1 0 0; 0 1 0; 0 0 1])
+end

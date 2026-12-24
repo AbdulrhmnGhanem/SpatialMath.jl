@@ -1,7 +1,7 @@
 # Points of geometric shapes and coordinate frames, for use with any plotting package.
 # This file draws nothing: the recipes for Plots.jl are in ext/SpatialMathRecipesBaseExt.jl.
 
-export circle, arc, box
+export circle, arc, box, ellipse
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -109,3 +109,80 @@ function box(;
 end
 
 _edges(l, b, r, t) = (l, b, r - l, t - b)
+
+"""
+    _chi2_radius(N, p)
+
+Square root of the `p` quantile of the χ² distribution with `N` = 2 or 3 degrees of freedom:
+the size in standard deviations of the region holding a fraction `p` of an `N`-D Gaussian.
+"""
+function _chi2_radius(N::Integer, p::Real)
+  0 < p < 1 || throw(DomainError(p, "confidence must be between 0 and 1"))
+  N == 2 && return sqrt(-2 * log1p(-p))
+  # Newton's method on the CDF. Starting at its inflection point, x = 1, the iteration
+  # approaches the root monotonically from one side.
+  x = one(float(p))
+  for _ = 1:200
+    step = (_chi2_cdf3(x) - p) / (sqrt(x / (2 * oftype(x, π))) * exp(-x / 2))
+    x -= step
+    abs(step) ≤ 4 * eps(x) && break
+  end
+  return sqrt(x)
+end
+
+"CDF of the χ² distribution with 3 degrees of freedom, as a series of positive terms."
+function _chi2_cdf3(x::Real)
+  term = total = one(x)
+  n = 0
+  while term > eps(total) / 4
+    n += 1
+    term *= x / (2n + 3)
+    total += term
+  end
+  return sqrt(2 * x / oftype(x, π)) * exp(-x / 2) * x / 3 * total
+end
+
+"Symmetric square root of the shape matrix of an ellipse or ellipsoid."
+function _shape_root(E::StaticMatrix{N,N,T}, inverted::Bool) where {N,T}
+  F = LinearAlgebra.eigen(LinearAlgebra.Symmetric((E + E') / 2))
+  λ = F.values
+  if _checkable(T)
+    rtol = sqrt(eps(eltype(λ)))
+    norm(E - E') ≤ rtol * norm(E) || throw(DomainError(E, "matrix must be symmetric"))
+    # A singular E⁻¹ is fine: it describes a flattened ellipse.
+    if inverted ? minimum(λ) < -rtol * maximum(abs, λ) : minimum(λ) ≤ 0
+      throw(DomainError(E, "matrix must be positive definite"))
+    end
+  end
+  r = inverted ? sqrt.(max.(λ, 0)) : inv.(sqrt.(λ))
+  return F.vectors * (r .* F.vectors')
+end
+
+"""
+    ellipse(E, centre = (0, 0); scale = 1, confidence = nothing, resolution = 40,
+            inverted = false, closed = false)
+
+`resolution` points on the ellipse `xᵀ E x = scale²`, as the columns of a matrix. With
+`closed` the first point is repeated at the end.
+
+Use `inverted` if the matrix given is already `E⁻¹`, for example a covariance matrix. Then
+`confidence`, between 0 and 1, sizes the ellipse to hold that fraction of the distribution.
+"""
+function ellipse(
+  E::AbstractMatrix,
+  centre = (0, 0);
+  scale::Real = 1,
+  confidence::Union{Nothing,Real} = nothing,
+  resolution = 40,
+  inverted::Bool = false,
+  closed::Bool = false,
+)
+  A = _shape_root(TransformsND._smat(Val(2), E), inverted)
+  c = TransformsND._svec(Val(2), centre)
+  s = isnothing(confidence) ? scale : scale * _chi2_radius(2, confidence)
+  T = eltype(A)
+  return _around(T, zero(T), resolution, closed) do φ
+    y, x = sincos(φ)
+    return c + s * (A * SA[x, y])
+  end
+end
