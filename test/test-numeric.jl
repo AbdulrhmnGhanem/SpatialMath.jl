@@ -73,3 +73,18 @@ end
   @test numhess(x -> vec(numjac(x -> x[1]^2 * x[2], x)), x; dx = 1e-3) ≈
         [2x[2] 2x[1]; 2x[1] 0] atol = 1e-6
 end
+
+@testset "array2str" begin
+  @test array2str([1.2345678]) == "[ 1.23 ]"
+  @test array2str([1.2345678]; fmt = "%.5f") == "[ 1.23457 ]"
+  @test array2str([1, 2, 3]) == "[ 1, 2, 3 ]"
+  @test array2str((1, 2, 3)) == "[ 1, 2, 3 ]"
+  @test array2str([1, 2, 3]; valuesep = ":") == "[ 1:2:3 ]"
+  @test array2str([1, 2, 3]; brackets = ("<< ", " >>")) == "<< 1, 2, 3 >>"
+  @test array2str([1, 2e-8, 3]) == "[ 1, 2e-08, 3 ]"
+  @test array2str([1, -2e-14, 3]) == "[ 1, 0, 3 ]"
+  @test array2str([1, -2e-14, 3]; suppress_small = false) == "[ 1, -2e-14, 3 ]"
+  @test array2str([1 2 3; 4 5 6]) == "[ 1, 2, 3 | 4, 5, 6 ]"
+  @test array2str([1 2; 3 4]; rowsep = "; ", brackets = nothing) == "1, 2; 3, 4"
+  @test array2str([1234567 0.000123456; -2.5 1e-13]) == "[ 1.23e+06, 0.000123 | -2.5, 0 ]"
+end

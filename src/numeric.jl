@@ -3,11 +3,12 @@ Numerical helpers: Jacobians, Hessians, Gaussians, formatting.
 """
 module Numeric
 
+using Printf: Printf
 using StaticArrays: SMatrix, SVector, StaticVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
-export numjac, numhess
+export numjac, numhess, array2str
 
 """
     numjac(f, x; dx = nothing, SO = 0, SE = 0)
@@ -101,5 +102,38 @@ function numhess(J, x; dx = nothing)
   p = _point(x)
   return stack(i -> _central(J, p, i, dx), eachindex(p); dims = 1)
 end
+
+"""
+    array2str(X; valuesep = ", ", rowsep = " | ", fmt = "%.3g", brackets = ("[ ", " ]"),
+              suppress_small = true)
+
+Compact single-line string for a vector or matrix. `fmt` is a `Printf` format for each
+element. Set `brackets = nothing` to omit the brackets. Elements smaller than 1e-12 in
+magnitude are shown as zero if `suppress_small` is set.
+
+# Examples
+
+```jldoctest
+julia> using SpatialMath.Numeric
+
+julia> array2str([1 2.5; 1e-15 4])
+"[ 1, 2.5 | 0, 4 ]"
+```
+"""
+function array2str(
+  X::AbstractVecOrMat;
+  valuesep = ", ",
+  rowsep = " | ",
+  fmt = "%.3g",
+  brackets = ("[ ", " ]"),
+  suppress_small::Bool = true,
+)
+  format = Printf.Format(fmt)
+  element(x) = Printf.format(format, suppress_small && abs(x) < 1e-12 ? zero(x) : x)
+  row(r) = join((element(x) for x in r), valuesep)
+  s = X isa AbstractVector ? row(X) : join((row(r) for r in eachrow(X)), rowsep)
+  return isnothing(brackets) ? s : string(brackets[1], s, brackets[2])
+end
+array2str(X::Tuple; kwargs...) = array2str(SVector(promote(X...)); kwargs...)
 
 end # module
