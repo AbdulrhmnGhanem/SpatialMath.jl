@@ -407,3 +407,19 @@ end
   @test_throws DomainError from_angvec(UnitQuaternion, 1, [0, 0, 0])
   @test_throws DimensionMismatch from_eulervec(UnitQuaternion, [1, 2])
 end
+
+@testset "rotate points by unit quaternions" begin
+  ry = Ry(UnitQuaternion, π / 2)
+  @test Rx(UnitQuaternion, π / 2) * [0, 1, 0] ≈ [0, 0, 1]
+  @test ry * Matrix(I, 3, 3) ≈ [0 0 1; 0 1 0; -1 0 0]
+  q = from_rpy(UnitQuaternion, 0.2, 0.3, 0.4)
+  p = [1, 2, 3]
+  @test q * p ≈ [1.2571595188850309, 2.012555250117608, 2.892952006048633]
+  @test q * p ≈ q * (1, 2, 3) ≈ -q * p ≈ SO3(q) * p
+  @test q * SA[1, 2, 3] isa SVector{3,Float64}
+  @test q * [p 2p] ≈ [q * p 2 * (q * p)]
+  @test Pure(Quaternion, q * p) ≈ q * Pure(Quaternion, p) * inv(q)
+  @test [q, q] .* Ref(p) == [q * p, q * p]
+  @test_throws DimensionMismatch q * [1, 2]
+  @test_throws DimensionMismatch q * [1 2; 3 4]
+end

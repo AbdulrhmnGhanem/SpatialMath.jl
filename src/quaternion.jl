@@ -425,3 +425,12 @@ function from_eulervec(::Type{Q}, ω) where {Q<:UnitQuaternion}
   c, k = _cossinc(dot(h, h))
   return Q(UnitQuaternion(vcat(SA[c], k * h), unchecked))
 end
+
+"""
+    q * p
+
+Rotate the point `p`, or each column of a matrix of points, by the unit quaternion `q`.
+"""
+Base.:*(q::UnitQuaternion, p::Union{AbstractVector{<:Real},NTuple{3,Real}}) =
+  Quaternions.qvmul(vec(q), p)
+Base.:*(q::UnitQuaternion, p::AbstractMatrix{<:Real}) = SO3(q) * p
