@@ -103,3 +103,26 @@ end
   U = UnitDualQuaternion([1, 0, 0, 0, 0, 1, 2, 3])
   @test conj(U) isa UnitDualQuaternion && dualconj(U) isa UnitDualQuaternion
 end
+
+@testset "norm" begin
+  a, b = norm(DQ1)
+  @test a ≈ sqrt(30) && b ≈ 70 / sqrt(30)
+  # the square of the norm is the dual number dq * conj(dq)
+  @test vec(DQ1 * conj(DQ1)) ≈ [a^2, 0, 0, 0, 2a * b, 0, 0, 0]
+  # it is multiplicative
+  c, d = norm(DQ2)
+  @test collect(norm(DQ1 * DQ2)) ≈ [a * c, a * d + b * c]
+  @test norm(DualQuaternion([0, 0, 0, 0, 0, 3, 4, 0])) == (0, 5)
+  @test norm(one(UnitDualQuaternion)) == (1, 0)
+end
+
+@testset "normalize" begin
+  U = normalize(DQ1)
+  @test U isa UnitDualQuaternion
+  @test collect(norm(U)) ≈ [1, 0] atol = 1e-15
+  @test normalize(U) ≈ U
+  # norm(dq) * normalize(dq) == dq
+  a, b = norm(DQ1)
+  @test DualQuaternion([a, 0, 0, 0, b, 0, 0, 0]) * U ≈ DQ1
+  @test_throws DomainError normalize(DualQuaternion([0, 0, 0, 0, 1, 0, 0, 0]))
+end

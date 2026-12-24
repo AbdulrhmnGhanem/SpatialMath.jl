@@ -195,3 +195,30 @@ function dualconj(X::UnitDualQuaternion)
   r, d = _parts(X)
   return UnitDualQuaternion(r, -d, unchecked)
 end
+
+"""
+    norm(dq)
+
+Norm of a dual quaternion, the dual number `a + ε b` returned as the tuple `(a, b)`. It is
+`(1, 0)` for a unit dual quaternion.
+"""
+function LinearAlgebra.norm(X::AbstractDualQuaternion)
+  r, d = _parts(X)
+  a = qnorm(r)
+  # the norm is multiplicative, so that of `ε d` is `ε` times that of `d`
+  return iszero(a) ? (a, qnorm(d)) : (a, qinner(r, d) / a)
+end
+
+"""
+    normalize(dq)
+
+Unit dual quaternion `dq / norm(dq)`. Use it to remove the rounding errors of a long chain
+of products. Throws a `DomainError` if the real part is zero.
+"""
+function LinearAlgebra.normalize(X::AbstractDualQuaternion)
+  r, d = _parts(X)
+  a = qnorm(r)
+  iszero(a) && throw(DomainError(X, "cannot normalize: the real part is zero"))
+  u = r / a
+  return UnitDualQuaternion(u, (d - qinner(u, d) * u) / a, unchecked)
+end
