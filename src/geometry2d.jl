@@ -32,6 +32,8 @@ export Line2,
   vertices,
   transform,
   Ellipse,
+  from_perimeter,
+  from_points,
   from_polynomial,
   points,
   polygon,
@@ -518,6 +520,34 @@ function from_polynomial(::Type{Ellipse}, e; point = nothing)
     dot(d, E, d)
   end
   return Ellipse(E / s; centre)
+end
+
+"""
+    from_points(Ellipse, p)
+
+Ellipse with the same second moments as the points inside it, the columns of `p`.
+"""
+function from_points(::Type{Ellipse}, p::AbstractMatrix)
+  n = size(p, 2)
+  centre = sum(_columns(p)) / n
+  J = sum((x - centre) * (x - centre)' for x in _columns(p)) / n
+  return Ellipse(inv(4J); centre)
+end
+
+"""
+    from_perimeter(Ellipse, p)
+
+Least-squares fit of an ellipse to 5 or more points on its perimeter, the columns of `p`.
+"""
+function from_perimeter(::Type{Ellipse}, p::AbstractMatrix)
+  size(p, 1) == 2 && size(p, 2) ≥ 5 ||
+    throw(DimensionMismatch("expected a 2×N matrix with N ≥ 5, got $(size(p))"))
+  # Fit about the mean, which is better conditioned for an ellipse far from the origin.
+  mid = sum(_columns(p)) / size(p, 2)
+  x, y = p[1, :] .- mid[1], p[2, :] .- mid[2]
+  e = hcat(y .^ 2, x .* y, x, y, one.(x)) \ .-(x .^ 2)
+  fit = from_polynomial(Ellipse, e)
+  return Ellipse(fit.E; centre = fit.centre + mid)
 end
 
 Base.show(io::IO, e::Ellipse) = print(

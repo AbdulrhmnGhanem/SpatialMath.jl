@@ -76,6 +76,31 @@ using SpatialMath.Geometry2D
     @test_throws DomainError from_polynomial(Ellipse, [1, 1, 0, 0, 0, 1])
   end
 
+  @testset "from perimeter" begin
+    for θ in (0, π / 4, 1.2), centre in ((0, 0), (3, 4), (1e4, -1e4))
+      e = Ellipse((1, 2); theta = θ, centre)
+      @test from_perimeter(Ellipse, points(e)) ≈ e rtol = 1e-6
+      @test from_perimeter(Ellipse, points(e; resolution = 5)) ≈ e rtol = 1e-6
+    end
+    @test_throws DimensionMismatch from_perimeter(Ellipse, zeros(2, 4))
+  end
+
+  @testset "from points" begin
+    e = from_points(Ellipse, [0 1 2 3 1; 0 2 1 3 1])
+    @test e.E ≈ [
+      0.6914893617021277 -0.5585106382978723
+      -0.5585106382978723 0.6914893617021277
+    ]
+    @test e.centre ≈ [1.4, 1.4]
+
+    ref = Ellipse((1, 2); theta = π / 2, centre = (3, 4))
+    grid = reduce(hcat, [[x, y] for x = 1:0.05:6 for y = 1:0.05:6])
+    e = from_points(Ellipse, grid[:, contains(ref, grid)])
+    @test radii(e) ≈ radii(ref) rtol = 0.02
+    @test e.centre ≈ ref.centre rtol = 0.02
+    @test abs(theta(e)) ≈ π / 2 rtol = 0.02
+  end
+
   @testset "contains" begin
     e = Ellipse((1, 2))
     @test all(p -> contains(e, p), ((0, 0), (1, 0), (-1, 0), (0, 2), (0, -2)))
