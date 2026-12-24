@@ -465,3 +465,12 @@ end
   @test_throws ArgumentError angdist(T, U; metric = 7)
   @test_throws MethodError angdist(T, SO3(U))
 end
+
+@testset "single-line printing" begin
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  @test strline(T) == "t = 1, 2, 3; rpy/zyx = 5.73°, 11.5°, 17.2°"
+  @test sprint(printline, T) == strline(T) * "\n"
+  @test sprint(io -> printline(io, SO3(T); unit = :rad, label = "R")) ==
+        strline(SO3(T); unit = :rad, label = "R") * "\n"
+  @test occursin("eul", strline(T; orient = :eul))
+end

@@ -582,3 +582,24 @@ function _angdist(A, B, metric)
   metric == 0 && return 2 * sin(θ / 4)^2
   return metric == 4 ? θ : θ / 2
 end
+
+using .Transforms3D: tr2str
+
+export strline, printline
+
+"""
+    strline(X; orient = "rpy/zyx", label = "", fmt = "%.3g", degsym = true, unit = :deg)
+
+Compact single-line string for an orientation or pose, such as
+`"t = 1, 2, 3; rpy/zyx = 10°, 20°, 30°"`. For the options in 3D see
+[`tr2str`](@ref SpatialMath.Transforms3D.tr2str).
+"""
+strline(X::Union{SO3,SE3}; kwargs...) = tr2str(X.A; kwargs...)
+
+"""
+    printline([io = stdout], X; kwargs...)
+
+Print an orientation or pose on a single line. The options are those of [`strline`](@ref).
+"""
+printline(io::IO, X::Union{SO3,SE3}; kwargs...) = println(io, strline(X; kwargs...))
+printline(X::Union{SO3,SE3}; kwargs...) = printline(stdout, X; kwargs...)
