@@ -154,3 +154,26 @@ end
   end
   @test angle_mean([3.0f0, -3.0f0]) isa Float32
 end
+
+@testset "vector_diff" begin
+  v1, v2 = [10, 4, -1, 3, 5], [1, -1, 1, -2.5, 1]
+  expected =
+    [9, -1.2831853071795862, 4.283185307179586, -0.7831853071795862, 2.2831853071795862]
+  @test vector_diff(v1, v2, "rcClL") ≈ expected
+  @test vector_diff(v1, v2, (:r, :c, :C, :l, :L)) ≈ expected
+  @test vector_diff(Tuple(v1), Tuple(v2), "rcClL") ≈ expected
+
+  s1, s2, modes = SVector{5,Float64}(v1), SVector{5}(v2), (:r, :c, :C, :l, :L)
+  @test @inferred(vector_diff(s1, s2, "rcClL")) isa SVector{5,Float64}
+  @test @inferred(vector_diff(s1, s2, modes)) ≈ expected
+  allocs(a, b, m) = @allocated vector_diff(a, b, m)
+  allocs(s1, s2, modes)
+  @test allocs(s1, s2, modes) == 0
+
+  @test vector_diff([1, 2], [3, 5], "rr") == [-2, -3]
+  @test vector_diff([1, 2], [3, 5], "rc") isa Base.Vector{Float64}
+  @test_throws ArgumentError vector_diff([1, 2], [3, 5], "rx")
+  @test_throws ArgumentError vector_diff([1, 2], [3, 5], (:r, :foo))
+  @test_throws DimensionMismatch vector_diff([1, 2], [3, 5], "r")
+  @test_throws DimensionMismatch vector_diff([1, 2], [3, 5], "rrr")
+end
