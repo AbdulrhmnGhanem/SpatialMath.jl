@@ -144,6 +144,7 @@ end
   data = [1.0 2 4 -1; 0 3 5 2]
   orders = ((0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (2, 2))
   @test [mpq_point(data, p, q) for (p, q) in orders] == [4, 6, 10, 24, 94, 440]
+  @test mpq_point(zeros(2, 0), 0, 0) == 0
   @test_throws DimensionMismatch mpq_point(data', 1, 1)
 end
 
