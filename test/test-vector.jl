@@ -1,6 +1,7 @@
 using SpatialMath.Vector
 using Symbolics
 using LinearAlgebra
+using StaticArrays: SA, SVector
 
 
 @testset "unitvec" begin
@@ -173,4 +174,31 @@ end
   a = unittwist2_norm([0, 0, 0])
   @test isnothing(a[1])
   @test isnothing(a[2])
+end
+
+@testset "static twists" begin
+  S6, S3 = SA[1.0, 2, 3, 0, 0, 2], SA[1.0, 2, -4]
+  @test @inferred(isunittwist(S6)) == false
+  @test @inferred(isunittwist2(S3)) == false
+  @test unittwist(S6) === SA[0.5, 1, 1.5, 0, 0, 1]
+  @test unittwist2(S3) === SA[0.25, 0.5, -1]
+  @test unittwist((1, 2, 3, 0, 0, 2)) === unittwist([1, 2, 3, 0, 0, 2]) === unittwist(S6)
+  @test unittwist2_norm(S3) === (SA[0.25, 0.5, -1], 4.0)
+
+  allocs(f, S) = @allocated f(S)
+  for (f, S) in (
+    (isunittwist, S6), (unittwist, S6), (unittwist_norm, S6),
+    (isunittwist2, S3), (unittwist2, S3), (unittwist2_norm, S3),
+  )
+    allocs(f, S)
+    @test allocs(f, S) == 0
+  end
+
+  # a negligible rotation must not leak into the translational magnitude
+  U, θ = unittwist2_norm([3, 4, 1e-15])
+  @test θ === 5.0
+  @test U ≈ [0.6, 0.8, 0]
+
+  @test_throws DimensionMismatch unittwist([1, 2, 3])
+  @test_throws DimensionMismatch unittwist2([1, 2, 3, 4])
 end

@@ -12,6 +12,9 @@ export unitvec,
   unittwist2_norm
 
 using LinearAlgebra: LinearAlgebra, norm, dot
+using StaticArrays: SVector
+
+using ..TransformsND: _svec
 
 function unitvec(v)
   norm_v = norm(v)
@@ -36,85 +39,73 @@ end
 
 iszerovec(v; atol = eps(Float64), rtol = eps(Float64)) = isapprox(norm(v), 0; atol, rtol)
 
-function isunittwist(v; atol = eps(Float64), rtol = eps(Float64))
-  if length(v) != 6
-    throw(DomainError("Twist vector must have 6 elements"))
-  end
-  return isunitvec(v[4:6]; atol, rtol) ||
-         (iszerovec(v[4:6]; atol, rtol) && isunitvec(v[1:3]; atol, rtol))
+"""
+    isunittwist(S; tol = 20)
+
+Test whether the 6-vector `S = [v; ω]` is a unit twist: ‖ω‖ = 1, or ω = 0 and ‖v‖ = 1.
+"""
+function isunittwist(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  length(S) == 6 || throw(DomainError(S, "Twist vector must have 6 elements"))
+  return _isunittwist(_split3(S)...; atol, rtol)
 end
 
-function isunittwist2(v; atol = eps(Float64), rtol = eps(Float64))
-  if length(v) != 3
-    throw(DomainError("Twist vector must have 3 elements"))
-  end
-  return isunitvec(v[3]; atol, rtol) ||
-         (iszerovec(v[3]; atol, rtol) && isunitvec(v[1:2]; atol, rtol))
+"""
+    isunittwist2(S; tol = 20)
+
+Test whether the 3-vector `S = [v; ω]` is a unit twist: |ω| = 1, or ω = 0 and ‖v‖ = 1.
+"""
+function isunittwist2(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  length(S) == 3 || throw(DomainError(S, "Twist vector must have 3 elements"))
+  return _isunittwist(_split2(S)...; atol, rtol)
 end
 
-function unittwist(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return nothing
-  end
-  v = S[1:3]
-  w = S[4:6]
+_isunittwist(v, w; atol, rtol) =
+  isunitvec(w; atol, rtol) || (iszerovec(w; atol, rtol) && isunitvec(v; atol, rtol))
 
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
+"""
+    unittwist(S; tol = 20)
 
-  return S / th
+Scale the 6-vector `S = [v; ω]` to a unit twist. Returns `nothing` if `S` is zero.
+"""
+unittwist(S; kwargs...) = first(unittwist_norm(S; kwargs...))
+
+"""
+    unittwist2(S; tol = 20)
+
+Scale the 3-vector `S = [v; ω]` to a unit twist. Returns `nothing` if `S` is zero.
+"""
+unittwist2(S; kwargs...) = first(unittwist2_norm(S; kwargs...))
+
+"""
+    unittwist_norm(S; tol = 20) -> (U, θ)
+
+Unit twist `U` and magnitude `θ` such that `S = U * θ`, for a 6-vector `S = [v; ω]`.
+Returns `(nothing, nothing)` if `S` is zero.
+"""
+function unittwist_norm(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  s = _svec(Val(6), S)
+  return _unittwist_norm(s, _split3(s)...; atol, rtol)
 end
 
-function unittwist2(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return nothing
-  end
-  v = S[1:3]
-  w = S[3]
+"""
+    unittwist2_norm(S; tol = 20) -> (U, θ)
 
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
-
-  return S / th
+Unit twist `U` and magnitude `θ` such that `S = U * θ`, for a 3-vector `S = [v; ω]`.
+Returns `(nothing, nothing)` if `S` is zero.
+"""
+function unittwist2_norm(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  s = _svec(Val(3), S)
+  return _unittwist_norm(s, _split2(s)...; atol, rtol)
 end
 
-
-function unittwist_norm(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return (nothing, nothing)
-  end
-
-  v = S[1:3]
-  w = S[4:6]
-
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
-  return (S / th, th)
+function _unittwist_norm(S, v, w; atol, rtol)
+  iszerovec(S; atol, rtol) && return (nothing, nothing)
+  θ = iszerovec(w; atol, rtol) ? norm(v) : norm(w)
+  return (S / θ, θ)
 end
 
+# Translational and rotational parts of a 3D or 2D twist
+_split3(S) = SVector(promote(S[1], S[2], S[3])), SVector(promote(S[4], S[5], S[6]))
+_split2(S) = SVector(promote(S[1], S[2])), S[3]
 
-function unittwist2_norm(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return (nothing, nothing)
-  end
-
-  v = S[1:3]
-  w = S[3]
-
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
-  return (S / th, th)
-end
 end # module
