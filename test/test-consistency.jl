@@ -96,7 +96,7 @@ end
   @test F(x) isa F && F(x) == F(P(x))
   @test eltype(P(x)) === eltype(P{Float64}) === Float64 && eltype(F) === Float32
   @test convert(F, P(x)) isa F && P(P(x)) === P(x) && convert(P, P(x)) === P(x)
-  @test [P(x), F(x)] isa Base.Vector{P{Float64}}
+  @test [P(x), F(x)] isa Vector{P{Float64}}
   @test P{BigFloat}(P(x)) == P(x)
   @test_throws Union{MethodError,DimensionMismatch} F("x")
 end
@@ -210,4 +210,127 @@ end
   @test (@inferred mean([q, -q])) ≈ q
   qs = [Rx(UnitQuaternion, 0.1) * q, -(Rx(UnitQuaternion, -0.1) * q), q]
   @test mean(qs) ≈ q && SO3(mean(qs)) ≈ mean(SO3.(qs))
+end
+
+@testset "routes agree in 3D" begin
+  rng = MersenneTwister(1)
+  hat, unhat = SpatialMath.TransformsND.skewa, SpatialMath.TransformsND.vexa
+  for scale in (1, 1000), _ in 1:20
+    X, Y = Trans(SE3, scale * randn(rng, 3)) * rand(rng, SE3), rand(rng, SE3)
+    q, d, S = UnitQuaternion(X), UnitDualQuaternion(X), Twist3(X)
+    R, t = rotation(X), translation(X)
+    A, U = Ad(X), Twist3(randn(rng, 6))
+
+    # conversions
+    @test SE3(q, t) ≈ SE3(d) ≈ SE3(S) ≈ exp(SE3, log(X)) ≈ X
+    @test exp(Matrix(log(X))) ≈ matrix(X) && log(X) ≈ matrix(S)
+    @test from_eulervec(SO3, eulervec(X)) ≈ SO3(X) && eulervec(q) ≈ eulervec(X)
+    @test UnitQuaternion(exp(log(q))) ≈ q
+    for order in (:zyx, :xyz, :yxz)
+      @test rpy(X; order) ≈ rpy(q; order)
+      @test from_rpy(SO3, rpy(X; order); order) ≈ SO3(X)
+    end
+    @test from_euler(SO3, euler(q)) ≈ SO3(X)
+
+    # composition, points
+    p = randn(rng, 3)
+    @test X * p ≈ d * p ≈ q * p + t
+    @test SE3(d * UnitDualQuaternion(Y)) ≈ S * Y ≈ X * Twist3(Y) ≈ exp(S * Twist3(Y)) ≈ X * Y
+    @test SE3(inv(d)) ≈ exp(inv(S)) ≈ inv(X) && rotation(inv(q)) ≈ R'
+    @test (X * Y) * X ≈ X * (Y * X)
+    @test SE3(d^-3) ≈ exp(S * -3) ≈ exp(S^-3) ≈ X^-3
+
+    # adjoint
+    @test hat(A * vec(U)) ≈ matrix(X) * hat(vec(U)) * matrix(inv(X))
+    @test exp(Twist3(A * vec(U))) ≈ X * exp(U) * inv(X)
+    @test Ad(S) ≈ exp(Matrix(ad(S))) ≈ A && ad(S) ≈ ad(X) && Ad(X * Y) ≈ A * Ad(Y)
+    @test hat(ad(S) * vec(U)) ≈ matrix(S) * matrix(U) - matrix(U) * matrix(S)
+
+    # interpolation and distance
+    for s in (0, 0.3, 1)
+      Z = interp(X, Y, s)
+      @test rotation(interp(q, UnitQuaternion(Y), s)) ≈ rotation(Z)
+      @test rotation(interp(d, UnitDualQuaternion(Y), s)) ≈ rotation(Z)
+    end
+    @test angdist(X, Y) ≈ angdist(q, UnitQuaternion(Y); metric = 4) ≈ angvec(X \ Y)[1]
+  end
+end
+
+@testset "lines, planes and spatial vectors move along" begin
+  rng = MersenneTwister(2)
+  for _ in 1:20
+    X, Y, U = rand(rng, SE3), rand(rng, SE3), Twist3(randn(rng, 6))
+    p, r = randn(rng, 3), randn(rng, 3)
+    L, π1 = from_points(Line3, p, r), from_point_normal(Plane3, p, r)
+    @test X * L ≈ from_points(Line3, X * p, X * r)
+    @test X * π1 ≈ from_point_normal(Plane3, X * p, rotation(X) * r)
+    @test vec(X * π1) ≈ inv(matrix(X))' * vec(π1)
+    @test (X * Y) * L ≈ X * (Y * L) && (X * Y) * π1 ≈ X * (Y * π1)
+    @test SO3(X) * L ≈ SE3(SO3(X)) * L && SO3(X) * π1 ≈ SE3(SO3(X)) * π1
+    # the axis of a twist moves with the adjoint of the twist
+    @test X * line(U) ≈ line(Twist3(Ad(X) * vec(U)))
+
+    V, B = SpatialVelocity(randn(rng, 6)), SpatialAcceleration(randn(rng, 6))
+    F, J = SpatialForce(randn(rng, 6)), SpatialInertia(2, p, Diagonal(1:3))
+    @test vec(X * V) ≈ Ad(X) * vec(V) && vec(X * F) ≈ inv(Ad(X))' * vec(F)
+    for Z in (V, B, F, J)
+      @test Twist3(X) * Z ≈ X * Z && (X * Y) * Z ≈ X * (Y * Z)
+    end
+    @test dot(X * F, X * V) ≈ dot(F, V)
+    @test X * (J * V) ≈ (X * J) * (X * V) && X * cross(V, B) ≈ cross(X * V, X * B)
+    @test vec(cross(V, B)) ≈ ad(Twist3(vec(V))) * vec(B)
+  end
+end
+
+@testset "routes agree in 2D, and with 3D" begin
+  rng = MersenneTwister(3)
+  hat = SpatialMath.TransformsND.skewa
+  for _ in 1:20
+    X, Y = rand(rng, SE2), rand(rng, SE2)
+    S, u = Twist2(X), randn(rng, 3)
+    @test exp(S) ≈ exp(SE2, log(X)) ≈ X && exp(Matrix(log(X))) ≈ matrix(X)
+    @test hat(Ad(X) * u) ≈ matrix(X) * hat(u) * matrix(inv(X)) && Ad(S) ≈ Ad(X)
+    @test exp(S * Twist2(Y)) ≈ S * Y ≈ X * Twist2(Y) ≈ X * Y
+    @test X * pole(S) ≈ pole(S)
+    @test SE3(X) * SE3(Y) ≈ SE3(X * Y) && SE3(interp(X, Y, 0.3)) ≈ interp(SE3(X), SE3(Y), 0.3)
+    @test angdist(X, Y) ≈ angdist(SE3(X), SE3(Y))
+  end
+end
+
+@testset "mixed element types" begin
+  X, Y = _X3, one(SE3{Float32})
+  @test X * Y isa SE3{Float64} && X * one(SE3{BigFloat}) isa SE3{BigFloat}
+  @test interp(X, Y, 0.5) isa SE3{Float64} && interp(Y, Y, 0.5f0) isa SE3{Float32}
+  @test UnitQuaternion(X) * one(UnitQuaternion{Float32}) isa UnitQuaternion{Float64}
+  @test Twist3(X) * zero(Twist3{Float32}) isa Twist3{Float64}
+  @test Trans(SE3, 1, 2, 3) * Line3(0:5; check = false) isa Line3{Float64}
+  @test Y * SpatialForce(1:6) isa SpatialForce{Float64}
+end
+
+@testset "names and methods" begin
+  # Loaded together, modules must not export different things by the same name.
+  S = SpatialMath
+  submodules = [
+    getfield(S, n) for n in names(S; all = true) if isdefined(S, n) &&
+    getfield(S, n) isa Module &&
+    getfield(S, n) !== S &&
+    parentmodule(getfield(S, n)) === S
+  ]
+  @test length(submodules) ≥ 8
+  ours = [S; submodules]
+  others = [Base, LinearAlgebra, Statistics, StaticArrays, Random]
+  exporters = Dict{Symbol,Vector{Module}}()
+  for m in [ours; others], n in names(m)
+    isdefined(m, n) && push!(get!(exporters, n, []), m)
+  end
+  clashes = [
+    n => ms for (n, ms) in exporters if
+    !isdisjoint(ms, ours) && any(m -> getfield(m, n) !== getfield(ms[1], n), ms)
+  ]
+  @test isempty(clashes)
+
+  # Not all of these other packages are free of ambiguities: only consider our methods.
+  isours(m) = m.module in ours
+  found = detect_ambiguities(ours..., others...)
+  @test isempty(filter(p -> any(isours, p), found))
 end
