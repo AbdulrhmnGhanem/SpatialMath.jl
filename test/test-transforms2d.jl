@@ -230,3 +230,19 @@ end
   @test_throws ArgumentError tr2str2(T; unit = :grad)
   @test_throws DimensionMismatch tr2str2(ones(4, 4))
 end
+
+@testset "points2tr2" begin
+  T = xyt2tr([1, 2, 0.2])
+  p1 = rand(Xoshiro(1), 2, 5)
+  @test points2tr2(p1, homtrans(T, p1)) ≈ T
+  @test points2tr2(p1, homtrans(trot2(π), p1)) ≈ trot2(π)
+  # not an exact fit, golden values from Python (SVD method)
+  p2 = [1 1.2 2.9 3.1; 2 3.1 2.8 5]
+  @test points2tr2([0 1 2 3; 0 1 0 2], p2) ≈ [
+    0.9228009100152791 -0.38527714761580667 0.9547564956889363
+    0.38527714761580695 0.9228009100152789 1.95498359606483
+    0 0 1
+  ]
+  @test_throws DimensionMismatch points2tr2(ones(2, 3), ones(2, 4))
+  @test_throws DimensionMismatch points2tr2(ones(3, 3), ones(3, 3))
+end

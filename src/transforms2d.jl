@@ -11,7 +11,7 @@ using ..TransformsND
 using ..TransformsND: _smat, _svec
 
 export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2, tr2str2, trprint2
+  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2, tr2str2, trprint2, points2tr2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -369,5 +369,36 @@ Print the string made by [`tr2str2`](@ref) and a newline.
 """
 trprint2(io::IO, T::AbstractMatrix; kwargs...) = println(io, tr2str2(T; kwargs...))
 trprint2(T::AbstractMatrix; kwargs...) = trprint2(stdout, T; kwargs...)
+
+# Columns of a 2×N matrix as floating point 2-vectors.
+function _points(p::AbstractMatrix)
+  size(p, 1) == 2 && size(p, 2) ≥ 1 ||
+    throw(DimensionMismatch("expected a 2×N matrix of points, got $(size(p))"))
+  return [float.(SA[p[1, j], p[2, j]]) for j in axes(p, 2)]
+end
+
+"""
+    points2tr2(p1, p2)
+
+SE(2) matrix that best maps the points `p1` to `p2` in the least-squares sense. Both are
+2×N matrices and equal columns correspond.
+"""
+function points2tr2(p1::AbstractMatrix, p2::AbstractMatrix)
+  size(p1) == size(p2) ||
+    throw(DimensionMismatch("sizes differ: $(size(p1)) and $(size(p2))"))
+  return _fit(_points(p1), _points(p2))
+end
+
+function _fit(p, q)
+  cp, cq = sum(p) / length(p), sum(q) / length(q)
+  # In 2D the optimal rotation has a closed form, so no SVD is needed.
+  c = sum(((a, b),) -> (a - cp)' * (b - cq), zip(p, q))
+  s = sum(zip(p, q)) do (a, b)
+    u, v = a - cp, b - cq
+    return u[1] * v[2] - u[2] * v[1]
+  end
+  R = rot2(atan(s, c))
+  return rt2tr(R, cq - R * cp)
+end
 
 end # module
