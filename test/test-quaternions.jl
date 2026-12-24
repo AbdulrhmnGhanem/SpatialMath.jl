@@ -1,0 +1,49 @@
+using LinearAlgebra: I, norm, normalize
+using SpatialMath
+using SpatialMath.Quaternions
+using StaticArrays
+
+# Rotation matrices built independently of the package.
+_qtest_rot(x, y, z, θ) =
+  let K = [0 -z y; z 0 -x; -y x 0]
+    I + sin(θ) * K + (1 - cos(θ)) * K^2
+  end
+_qtest_rx(θ) = _qtest_rot(1, 0, 0, θ)
+_qtest_ry(θ) = _qtest_rot(0, 1, 0, θ)
+_qtest_rz(θ) = _qtest_rot(0, 0, 1, θ)
+const _QTEST_A = normalize(SA[1.0, 2, 3, 4])
+const _QTEST_C = normalize(SA[4, -3, 2, 0.5])
+
+@testset "Construction and predicates" begin
+  @test qeye() === SA[1.0, 0, 0, 0]
+  @test qeye(Float32) === SA[1.0f0, 0, 0, 0]
+  for v in ([1, 2, 3], (1, 2, 3), SA[1, 2, 3])
+    @test qpure(v) === SA[0, 1, 2, 3]
+  end
+  for q in ([1, 2, 3, 4], (1, 2, 3, 4), SA[1, 2, 3, 4])
+    @test qnorm(q) ≈ √30
+    @test qunit(q) ≈ SA[1, 2, 3, 4] / √30
+  end
+  @test qpositive([-1, 2, -3, 4]) === SA[1, -2, 3, -4]
+  @test qpositive([1, 2, -3, 4]) === SA[1, 2, -3, 4]
+  @test qpositive([0, -1, 0, 0]) === SA[0, -1, 0, 0]
+  @test qunit([-1, 2, 3, 4]) ≈ SA[1, -2, -3, -4] / √30
+  @test qunit(SA[1.0f0, 2, 3, 4]) isa SVector{4,Float32}
+  @test_throws DomainError qunit(zeros(4))
+  @test_throws DomainError qunit([0, 1e-16, 0, 0])
+  @test_throws DimensionMismatch qunit([1, 2, 3])
+  @test_throws DimensionMismatch qpure([1, 2, 3, 4])
+
+  @test qisunit([1, 0, 0, 0])
+  @test qisunit(_QTEST_A)
+  @test qisunit(qunit(SA[1.0f0, 2, 3, 4]))
+  @test !qisunit([0, 1, 2, 3])
+  @test !qisunit([0, 0, 0, 0])
+  @test !qisunit([1 + 1e-10, 0, 0, 0])
+  @test qisunit([1 + 1e-10, 0, 0, 0]; tol = 1e6)
+
+  @test qisequal([1, 2, 3, 4], [1, 2, 3, 4])
+  @test !qisequal([1, 2, 3, 4], [5, 6, 7, 8])
+  @test qisequal([1, 1, 0, 0] / √2, [-1, -1, 0, 0] / √2; unitq = true)
+  @test !qisequal([1, 1, 0, 0] / √2, [-1, -1, 0, 0] / √2)
+end
