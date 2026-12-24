@@ -86,8 +86,8 @@ removesmall(v::Tuple; tol = 20) = removesmall(SVector(promote(v...)); tol)
 """
     project(v1, v2)
 
-Projection of `v1` onto the direction of `v2`, which need not be a unit vector. The result is
-zero if `v2` is zero.
+Projection of `v1` onto the direction of `v2`, which need not be a unit vector. The result
+is zero if `v2` is zero.
 """
 function project(v1, v2)
   # Scaling first avoids overflow and underflow of the squared length.

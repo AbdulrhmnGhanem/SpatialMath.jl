@@ -123,7 +123,8 @@ end
 @testset "wrap_mpi2_pi2 boundaries and small angles" begin
   ϵ = 1e-12
   θ = [-π / 2 - ϵ, -π / 2 + ϵ, π / 2 - ϵ, π / 2 + ϵ]
-  @test wrap_mpi2_pi2(θ) ≈ [-π / 2 + ϵ, -π / 2 + ϵ, π / 2 - ϵ, π / 2 - ϵ] rtol = 0 atol = 1e-15
+  expected = [-π / 2 + ϵ, -π / 2 + ϵ, π / 2 - ϵ, π / 2 - ϵ]
+  @test wrap_mpi2_pi2(θ) ≈ expected rtol = 0 atol = 1e-15
   @test wrap_mpi2_pi2([1e-16, -1e-16]) == [1e-16, -1e-16]
   @test isempty(wrap_mpi2_pi2(Float64[]))
 end

@@ -21,8 +21,8 @@ If `f` returns an SO(N) matrix `R`, set `SO = N` to express each derivative as t
 velocity `vex(Ṙ * R')`. If it returns an SE(N) matrix, set `SE = N` to get the derivative of
 the translation stacked on that angular velocity.
 
-Central differences are used. The default step for each element is `cbrt(eps) * max(1, |xᵢ|)`,
-which balances the truncation error of order `dx^2` against the rounding error of order
+Central differences are used. The default step for element `xᵢ` is
+`cbrt(eps) * max(1, |xᵢ|)`, which balances the truncation error of order `dx^2` against the rounding error of order
 `eps / dx`. Set `dx` to use the same step for all elements.
 
 # Examples
@@ -100,8 +100,8 @@ _hcat(col, x) = stack(col, eachindex(x))
     numhess(J, x; dx = nothing)
 
 Numerical Hessian of a function given its Jacobian function `J`, evaluated at `x`. If `J`
-returns an m×n matrix the result is an n×m×n array with `H[i, j, k] = ∂J[j, k] / ∂x[i]`. If `J`
-returns a gradient vector it is a matrix with `H[i, j] = ∂J[j] / ∂x[i]`.
+returns an m×n matrix the result is an n×m×n array with `H[i, j, k] = ∂J[j, k] / ∂x[i]`.
+If `J` returns a gradient vector it is a matrix with `H[i, j] = ∂J[j] / ∂x[i]`.
 
 The differences are taken as in [`numjac`](@ref).
 """
@@ -229,7 +229,8 @@ function gauss2d(μ, P::AbstractMatrix, X, Y)
     throw(DomainError(P, "covariance must be positive definite"))
   W = inv(C)
   k = 1 / (2 * (π * sqrt(det(C))))
-  density(x, y) = k * exp(-(W[1, 1] * x^2 + (W[1, 2] + W[2, 1]) * x * y + W[2, 2] * y^2) / 2)
+  a, b, c = W[1, 1], W[1, 2] + W[2, 1], W[2, 2]
+  density(x, y) = k * exp(-(a * x^2 + b * x * y + c * y^2) / 2)
   return density.(X .- μ[1], Y .- μ[2])
 end
 
