@@ -246,3 +246,15 @@ end
   @test removesmall([1 1e-16; -1e-16 1]) == [1 0; 0 1]
   @test @inferred(removesmall(SA[1.0, 1e-16])) === SA[1.0, 0.0]
 end
+
+@testset "project" begin
+  for scale in (1, 2, -3, 1e-200, 1e200)
+    @test project([3, 1, 4], [scale, scale, 0]) ≈ [2, 2, 0]
+  end
+  @test project((3, 1, 4), (2, 2, 0)) === SA[2.0, 2.0, 0.0]
+  @test project([1, 2, 3], [0, 0, 0]) == [0, 0, 0]
+  @test project([1, 2, 3], [4, -5, 6.5]) ≈
+        [0.6486486486486486, -0.8108108108108107, 1.054054054054054]
+  @test @inferred(project(SA[3.0, 1, 4], SA[2.0, 2, 0])) === SA[2.0, 2.0, 0.0]
+  @test_throws DimensionMismatch project([1, 2, 3], [1, 2])
+end

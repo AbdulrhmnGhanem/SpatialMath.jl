@@ -7,6 +7,7 @@ export unitvec,
   iszerovec,
   isnearzero,
   removesmall,
+  project,
   isunittwist,
   isunittwist2,
   unittwist,
@@ -80,6 +81,22 @@ Replace the elements of `v` smaller in magnitude than `tol * eps(Float64)` by ze
 """
 removesmall(v; tol = 20) = map(x -> ifelse(isnearzero(x; tol), zero(x), x), v)
 removesmall(v::Tuple; tol = 20) = removesmall(SVector(promote(v...)); tol)
+
+"""
+    project(v1, v2)
+
+Projection of `v1` onto the direction of `v2`, which need not be a unit vector. The result is
+zero if `v2` is zero.
+"""
+function project(v1, v2)
+  # Scaling first avoids overflow and underflow of the squared length.
+  scale = maximum(abs, v2)
+  degenerate = iszero(scale) === true
+  u = v2 / (degenerate ? one(scale) : scale)
+  d = dot(u, u)
+  return (dot(v1, u) / (degenerate ? one(d) : d)) * u
+end
+project(v1::Tuple, v2::Tuple) = project(SVector(promote(v1...)), SVector(promote(v2...)))
 
 """
     isunittwist(S; tol = 20)
