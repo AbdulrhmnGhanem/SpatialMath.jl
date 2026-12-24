@@ -195,3 +195,35 @@ Integer power of a quaternion. A negative power is a power of the inverse.
 Base.:^(q::Quaternion, n::Integer) = Quaternion(Quaternions.qpow(vec(q), n), unchecked)
 Base.:^(q::UnitQuaternion, n::Integer) =
   UnitQuaternion(Quaternions.qpow(vec(q), n), unchecked)
+
+"""
+    dot(q1, q2)
+
+Inner product of two quaternions.
+"""
+LinearAlgebra.dot(p::AbstractQuaternion, q::AbstractQuaternion) = dot(vec(p), vec(q))
+
+"""
+    norm(q)
+
+Length of a quaternion.
+"""
+LinearAlgebra.norm(q::AbstractQuaternion) = norm(vec(q))
+
+"""
+    abs2(q)
+
+Squared length of a quaternion.
+"""
+Base.abs2(q::AbstractQuaternion) = dot(q, q)
+
+"""
+    normalize(q)
+
+Unit quaternion along `q`, with the same sign, so that `q ≈ norm(q) * normalize(q)`. Throws
+a `DomainError` if the length is (nearly) zero.
+"""
+function LinearAlgebra.normalize(q::AbstractQuaternion)
+  u = UnitQuaternion(vec(q))
+  return dot(u, q) < 0 ? -u : u
+end

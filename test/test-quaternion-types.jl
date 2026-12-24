@@ -201,3 +201,33 @@ end
   @test_throws MethodError q * [1, 2, 3]
   @test_throws MethodError q * one(SE3)
 end
+
+@testset "quaternion norm" begin
+  q = Quaternion(1, 2, 3, 4)
+  @test norm(q) ≈ sqrt(30)
+  @test abs2(q) == 30
+  @test q * conj(q) == Quaternion(30, 0, 0, 0)
+  @test dot(q, Quaternion(4, 3, 2, 1)) == 20
+  rx, ry = UnitQuaternion(HALFPI.Rx), UnitQuaternion(HALFPI.Ry)
+  @test dot(rx, ry) ≈ 0.5
+  @test norm(rx) ≈ 1
+end
+
+@testset "normalize quaternions" begin
+  for q in (Quaternion(1, 2, 3, 4), Quaternion(-1, 2, 3, 4), Quaternion(0, -2, 0, 0))
+    u = normalize(q)
+    @test u isa UnitQuaternion
+    @test norm(u) ≈ 1
+    @test norm(q) * u ≈ q
+  end
+  u = -UnitQuaternion(1, 2, 3, 4)
+  @test vec(normalize(u)) ≈ vec(u)
+  @test_throws DomainError normalize(zero(Quaternion))
+end
+
+@testset "rounding errors of long products" begin
+  u = UnitQuaternion(1, 0.2, -0.3, 0.1)
+  q = foldl(*, Iterators.repeated(u, 100_000))
+  @test abs(norm(q) - 1) < 1e-10
+  @test abs(norm(normalize(q)) - 1) < 1e-15
+end
