@@ -574,3 +574,65 @@ representation.
   A = _velxform(_rotparams(Γ, rep), rep, inverse)
   return full ? _blockdiag(one(A), A) : A
 end
+
+export rotvelxform_inv_dot
+
+"Derivative of the coefficient `D` with respect to `x = θ²`."
+@inline function _dlogcoeff(x::Real)
+  if x < _XSMALL
+    B, dB = _taylor(Val(:B), x), _taylor(Val(:dB), x)
+    E, dE = _taylor(Val(:E), x), _taylor(Val(:dE), x)
+    return (dE * B - E * dB) / (2 * B^2)
+  end
+  θ = sqrt(x)
+  h = θ / 2
+  return ((h * csc(h)^2 - cot(h)) / (4 * θ) - _logcoeff(x)) / x
+end
+
+"""
+    rotvelxform_inv_dot(Γ, Γd; full = false, representation = "rpy/xyz")
+
+Time derivative of the inverse matrix given by [`rotvelxform`](@ref), for rotation
+parameters `Γ` that change at the rate `Γd`. It relates angular acceleration to the second
+derivative of `Γ`. If `full` is set the result is 6×6, zero outside the rotational block.
+"""
+@inline function rotvelxform_inv_dot(
+  Γ,
+  Γd;
+  full::Bool = false,
+  representation::Union{Symbol,AbstractString} = :rpy_xyz,
+)
+  rep = _representation(representation)
+  A = _velxform_inv_dot(_svec(Val(3), Γ), _svec(Val(3), Γd), rep)
+  return full ? _blockdiag(zero(A), A) : A
+end
+
+function _velxform_inv_dot(Γ::SVector{3}, Γd::SVector{3}, rep::Symbol)
+  if rep === :exp
+    w, wd = float.(Γ), float.(Γd)
+    x = dot(w, w)
+    S, Sd = skew(w), skew(wd)
+    return -Sd / 2 +
+           _logcoeff(x) * (S * Sd + Sd * S) +
+           (2 * dot(w, wd) * _dlogcoeff(x)) * (S * S)
+  end
+  sb, cb, sg, cg = _ratetrig(rep, Γ)
+  if rep === :eul
+    # derivatives of cos(φ) / sin(θ), sin(φ) / sin(θ), cos(φ) / tan(θ) and sin(φ) / tan(θ)
+    φd, θd = Γd[1], Γd[2]
+    ds, dt = -θd * cb / sb^2, -θd / sb^2
+    dcs, dss = -φd * sg / sb + cg * ds, φd * cg / sb + sg * ds
+    dct, dst = -φd * sg * cb / sb + cg * dt, φd * cg * cb / sb + sg * dt
+    return SA[-dct -dst 0; -φd*cg -φd*sg 0; dcs dss 0]
+  end
+  # derivatives of cos(γ) / cos(β), sin(γ) / cos(β), cos(γ) tan(β) and sin(γ) tan(β)
+  βd, γd = Γd[2], Γd[3]
+  tb = sb / cb
+  dc, dt = βd * tb / cb, βd / cb^2
+  dcc, dsc = -γd * sg / cb + cg * dc, γd * cg / cb + sg * dc
+  dct, dst = -γd * sg * tb + cg * dt, γd * cg * tb + sg * dt
+  dcg, dsg = -γd * sg, γd * cg
+  rep === :xyz && return SA[0 -dsc dcc; 0 dcg dsg; 0 dst -dct]
+  rep === :zyx && return SA[dcc dsc 0; -dsg dcg 0; dct dst 0]
+  return SA[dsc 0 dcc; dcg 0 -dsg; dst 0 dct]
+end

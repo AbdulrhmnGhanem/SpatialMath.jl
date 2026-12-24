@@ -580,4 +580,45 @@ const ROTATIONS = Dict(
   @test_throws DimensionMismatch rotvelxform([1, 2])
 end
 
+@testset "rotvelxform_inv_dot" begin
+  # Python reference
+  Γ, Γd = [0.3, 0.4, 0.5], [2, -3, 4]
+  @test rotvelxform_inv_dot(Γ, Γd) ≈ [
+    0.0 -3.1509711806525122 -3.290563863089459
+    0.0 -1.917702154416812 3.510330247561491
+    0.0 -0.21123064198057628 3.9141536104961645
+  ] atol = 1e-14
+  @test rotvelxform_inv_dot(Γ, Γd; representation = "eul") ≈ [
+    -17.50131855163487 -10.365392956325504 0.0
+    -1.910672978251212 -0.5910404133226791 0.0
+    15.889619883536406 10.291210243468191 0.0
+  ] atol = 1e-13
+  @test rotvelxform_inv_dot(Γ, Γd; representation = "exp") ≈ [
+    -0.13609097080473773 1.9920743747112444 1.685477016290464
+    -2.0079256252887556 -0.4383422821805219 1.0092002644214109
+    -1.314522983709536 -0.990799735578589 0.09984756773963072
+  ] atol = 1e-13
+
+  for representation in REPS, Γ in ([0.1, 0.2, 0.3], [-0.5, 1.1, 0.7], [0.2, 0.9, -2.8])
+    f(g) = rotvelxform(g; representation, inverse = true)
+    A = rotvelxform_inv_dot(Γ, Γd; representation)
+    h = big"1e-20"
+    @test A ≈ (f(Γ + h * Γd) - f(Γ - h * Γd)) / 2h atol = 1e-12
+    @test A ≈ last(jvp(f, Γ, Γd)) atol = 1e-12
+    @test rotvelxform_inv_dot(Γ, Γd; representation, full = true) ==
+          [zeros(3, 6); zeros(3, 3) A]
+  end
+  # exponential coordinates: smooth at zero, and across the change of formula at norm 2
+  fexp(g) = rotvelxform(g; representation = :exp, inverse = true)
+  for w in ([0, 0, 0], [1e-9, 0, 0], [1e-3, 2e-3, 0], [1.99999, 0, 0], [2.00001, 0, 0],
+    [0, π, 0], [3, 2, -3])
+    A = rotvelxform_inv_dot(w, Γd; representation = :exp)
+    h = big"1e-20"
+    @test A ≈ (fexp(w + h * Γd) - fexp(w - h * Γd)) / 2h atol = 1e-12
+  end
+  @test rotvelxform_inv_dot(zeros(3), Γd; representation = :exp) == -skew(Γd) / 2
+  @test_throws ArgumentError rotvelxform_inv_dot(Γ, Γd; representation = :foo)
+  @test_throws DimensionMismatch rotvelxform_inv_dot(Γ, [1, 2])
+end
+
 end # module
