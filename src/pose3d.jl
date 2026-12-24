@@ -366,3 +366,40 @@ from_eulervec(::Type{P}, w) where {P<:Union{SO3,SE3}} = _fromrot(P, rodrigues(w)
 Euler vector of a 3D orientation or pose: the rotation axis times the angle in radians.
 """
 eulervec(X::Union{SO3,SE3}) = trlog(rotation(X); twist = true, check = false)
+
+using .Transforms3D: trexp
+
+"""
+    exp(SO3, S; check = true)
+    exp(SE3, S; check = true)
+
+Exponential map to an orientation or a pose. `S` is an element of the Lie algebra, as a
+skew-symmetric 3×3 or an augmented skew-symmetric 4×4 matrix, or the vector that defines it:
+the 3-vector `ω` or the twist `[v; ω]`. `check` tests that a matrix has the right form.
+Inverse of [`log`](@ref log(::SE3)).
+"""
+Base.exp(::Type{P}, S; check::Bool = true) where {P<:SO3} =
+  _fromrot(P, trexp(_algebra(S, 3); check))
+Base.exp(::Type{P}, S; check::Bool = true) where {P<:SE3} =
+  _fromhom(P, trexp(_algebra(S, 4); check))
+
+"Check that `S` is an `n`×`n` matrix, or the vector form of one."
+function _algebra(S::AbstractMatrix, n)
+  size(S) == (n, n) || throw(DimensionMismatch("expected a $n×$n matrix, got $(size(S))"))
+  return S
+end
+function _algebra(S, n)
+  k = n == 3 ? 3 : 6
+  length(S) == k ||
+    throw(DimensionMismatch("expected a vector of length $k, got $(length(S))"))
+  return S
+end
+
+"""
+    log(X::SO3)
+    log(X::SE3)
+
+Matrix logarithm of an orientation or a pose: a skew-symmetric 3×3 or an augmented
+skew-symmetric 4×4 matrix. See [`eulervec`](@ref) and [`Twist3`](@ref) for the vector forms.
+"""
+Base.log(X::Union{SO3,SE3}) = trlog(X.A; check = false)

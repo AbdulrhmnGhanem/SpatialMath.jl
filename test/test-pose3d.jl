@@ -271,3 +271,35 @@ end
     @test @inferred(eulervec(Rx(P, 0.2))) ≈ [0.2, 0, 0]
   end
 end
+
+@testset "exponential and logarithm" begin
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  # golden values from spatialmath-python
+  @test log(T) ≈ [
+    0 -0.2887489392286753 0.21322592695788625 0.9655907771831372
+    0.2887489392286753 0 -0.06892461388206564 1.9609459011044328
+    -0.21322592695788625 0.06892461388206564 0 3.0370529113067093
+    0 0 0 0
+  ]
+  @test matrix(exp(SE3, [1, 2, 3, 0.1, 0.2, 0.3])) ≈ [
+    0.9357548032779188 -0.28316496056507373 0.21019170595074288 1
+    0.3029327134026371 0.9505806179060914 -0.06803131640494002 2
+    -0.18054007669439776 0.12733457491763028 0.9752903089530457 3
+    0 0 0 1
+  ]
+  @test exp(SE3, log(T)) ≈ T
+  @test exp(SE3, vexa(log(T))) ≈ T
+  R = SO3(T)
+  @test exp(SO3, log(R)) ≈ R
+  @test log(R) ≈ log(T)[1:3, 1:3]
+  @test vex(log(R)) ≈ eulervec(R)
+  @test log(one(SE3)) == zeros(4, 4)
+  @test exp(SE3, [1, 2, 3, 0, 0, 0]) == SE3(1, 2, 3)
+  @test exp(SE3, log(Rx(SE3, π; t = (1, 2, 3)))) ≈ Rx(SE3, π; t = (1, 2, 3))
+  @test exp(SE3{Float32}, zeros(6)) isa SE3{Float32}
+  @test_throws DimensionMismatch exp(SE3, [1, 2, 3])
+  @test_throws DimensionMismatch exp(SO3, zeros(4, 4))
+  @test_throws DomainError exp(SO3, ones(3, 3))
+  @test @inferred(log(T)) isa SMatrix{4,4}
+  @test (@allocated log(T)) == 0
+end
