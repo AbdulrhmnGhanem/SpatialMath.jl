@@ -3,6 +3,7 @@
 
 export circle, arc, box, ellipse
 export sphere, ellipsoid, cylinder, cone, cuboid, CUBOID_EDGES, CUBOID_FACES
+export frame_axes
 
 "Points `f(φ)` at `n` angles evenly spread from `φ0`, optionally repeating the first."
 function _around(f, ::Type{T}, φ0, n::Integer, closed::Bool) where {T}
@@ -316,3 +317,19 @@ function cuboid(sides = (1, 1, 1), centre = (0, 0, 0); pose = nothing)
     _move(pose, c + SA[x, y, z] .* d) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)
   )
 end
+
+"""
+    frame_axes(X; length = 1) -> (; origin, tips)
+
+Origin of the coordinate frame `X`, and a matrix whose columns are the ends of its axes.
+`length` is a number or one length per axis. `SO2` and `SO3` frames are at the origin.
+"""
+function frame_axes(X::AbstractPose{N}; length = 1) where {N}
+  o = _origin(X)
+  l = length isa Real ? SVector(ntuple(_ -> length, Val(N))) :
+      TransformsND._svec(Val(N), length)
+  return (; origin = o, tips = o .+ rotation(X) .* l')
+end
+
+_origin(X::Union{SE2,SE3}) = translation(X)
+_origin(::AbstractPose{N,T}) where {N,T} = zero(SVector{N,T})

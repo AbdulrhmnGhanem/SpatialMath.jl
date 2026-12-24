@@ -195,3 +195,19 @@ end
     @test e in CUBOID_EDGES || reverse(e) in CUBOID_EDGES
   end
 end
+
+@testset "frame axes" begin
+  T = SE3([0.0 -1 0 1; 1 0 0 2; 0 0 1 3; 0 0 0 1])
+  f = frame_axes(T)
+  @test f.origin == [1, 2, 3]
+  @test f.tips == [1 0 1; 3 2 2; 3 3 4]
+  @test frame_axes(T; length = (2, 3, 4)).tips == [1 -2 1; 4 2 2; 3 3 7]
+  @test frame_axes(SO3(rotation(T)); length = 2) ==
+        (; origin = zeros(3), tips = 2 * rotation(T))
+
+  T = SE2([0.0 -1 1; 1 0 2; 0 0 1])
+  @test frame_axes(T; length = 2) == (; origin = [1, 2], tips = [1 -1; 4 2])
+  @test frame_axes(SO2(rotation(T))).tips == rotation(T)
+  @test_throws DimensionMismatch frame_axes(T; length = (1, 2, 3))
+  @test @inferred(frame_axes(T)) isa NamedTuple
+end
