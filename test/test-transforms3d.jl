@@ -169,3 +169,19 @@ end
   ]
   @test_throws DimensionMismatch eul2r([1, 2, 3, 4])
 end
+
+@testset "oa2r and oa2tr" begin
+  @test oa2r([0, 1, 0], [0, 0, 1]) == I
+  # spatialmath-python: oa2r([1, 2, 3], [-1, 0.5, 2])
+  R = [
+    0.408248290463863 0.8017837257372731 -0.4364357804719848
+    -0.816496580927726 0.5345224838248488 0.2182178902359924
+    0.408248290463863 0.2672612419124244 0.8728715609439696
+  ]
+  @test oa2r([1, 2, 3], [-1, 0.5, 2]) ≈ R
+  @test oa2r((1, 2, 3), (-1, 0.5, 2)) isa SMatrix{3,3,Float64}
+  @test isrot(oa2r([1, 2, 3], [-1, 0.5, 2]); check = true)
+  @test oa2tr([1, 2, 3], [-1, 0.5, 2]) ≈ r2t(R)
+  @test_throws DomainError oa2r([1, 2, 3], [2, 4, 6])
+  @test_throws DomainError oa2r([0, 0, 0], [0, 0, 1])
+end

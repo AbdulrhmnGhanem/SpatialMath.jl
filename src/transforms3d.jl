@@ -256,6 +256,29 @@ Homogeneous transform from ZYZ Euler angles, see [`eul2r`](@ref).
 eul2tr(φ::Number, θ::Number, ψ::Number; unit::Symbol = :rad) = r2t(eul2r(φ, θ, ψ; unit))
 eul2tr(eul; unit::Symbol = :rad) = r2t(eul2r(eul; unit))
 
+export oa2r, oa2tr
+
+"""
+    oa2r(o, a)
+
+Rotation matrix from the orientation vector `o` and approach vector `a`, which become the
+y- and z-axes of the rotated frame. Only the direction of `a` is kept exactly: `o` is
+adjusted within the plane of both vectors to be orthogonal to it.
+"""
+function oa2r(o, a)
+  av = _svec(Val(3), a)
+  n = cross(_svec(Val(3), o), av)
+  iszero(n) && throw(DomainError((o, a), "vectors must be nonzero and not parallel"))
+  return hcat(unitvec(n), unitvec(cross(av, n)), unitvec(av))
+end
+
+"""
+    oa2tr(o, a)
+
+Homogeneous transform from orientation and approach vectors, see [`oa2r`](@ref).
+"""
+oa2tr(o, a) = r2t(oa2r(o, a))
+
 include("transforms3d_lie.jl")
 
 end # module
