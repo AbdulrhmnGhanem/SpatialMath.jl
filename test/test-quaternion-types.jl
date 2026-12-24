@@ -288,3 +288,16 @@ end
     @test vec3(log(exp(q))) ≈ vec3(q) rtol = 1e-75
   end
 end
+
+@testset "show quaternions" begin
+  q, u = Quaternion(1, 2, 3, 4), UnitQuaternion(1, 0, 0, 0)
+  @test string(q) == repr(q) == "Quaternion(1.0, 2.0, 3.0, 4.0)"
+  @test repr(u) == "UnitQuaternion(1.0, 0.0, 0.0, 0.0)"
+  @test eval(Meta.parse(repr(q))) == q
+  @test repr(MIME("text/plain"), q) ==
+        "Quaternion{Float64}:  1.0000 <  2.0000,  3.0000,  4.0000 >"
+  @test repr(MIME("text/plain"), u) ==
+        "UnitQuaternion{Float64}:  1.0000 <<  0.0000,  0.0000,  0.0000 >>"
+  @test repr(MIME("text/plain"), Quaternion(1 // 2, 0, 0, 0)) ==
+        "Quaternion(1//2, 0//1, 0//1, 0//1)"
+end

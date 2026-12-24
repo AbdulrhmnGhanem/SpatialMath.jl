@@ -275,3 +275,18 @@ zero, so `exp(log(q))` is `-q` in that case only.
 """
 Base.log(q::Quaternion) = Quaternion(log(norm(q)), _logvec(q))
 Base.log(q::UnitQuaternion) = Pure(Quaternion, _logvec(q))
+
+# Valid Julia code. Unit quaternions change by rounding when it is evaluated.
+function Base.show(io::IO, q::AbstractQuaternion)
+  print(io, nameof(typeof(q)), "(")
+  join(io, (repr(x; context = io) for x in vec(q)), ", ")
+  return print(io, ")")
+end
+
+_delim(::Quaternion) = ("<", ">")
+_delim(::UnitQuaternion) = ("<<", ">>")
+
+function Base.show(io::IO, ::MIME"text/plain", q::AbstractQuaternion{T}) where {T}
+  (get(io, :compact, false) || !(T <: AbstractFloat)) && return show(io, q)
+  return print(io, typeof(q), ": ", Quaternions.q2str(vec(q); delim = _delim(q)))
+end
