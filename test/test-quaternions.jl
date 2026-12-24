@@ -126,3 +126,47 @@ end
   @test q2r(_QTEST_A) * [0.3, -0.2, 0.5] ≈ qvmul(_QTEST_A, [0.3, -0.2, 0.5])
   @test_throws ArgumentError q2r(_QTEST_A; order = :aaa)
 end
+
+@testset "r2q" begin
+  @test r2q(I(3)) == qeye()
+  for (i, rot) in enumerate((_qtest_rx, _qtest_ry, _qtest_rz))
+    e = SVector(ntuple(k -> Float64(k == i + 1), 4))
+    @test r2q(rot(π / 2)) ≈ (qeye() + e) / √2
+    @test r2q(rot(-π / 2)) ≈ (qeye() - e) / √2
+    @test r2q(rot(π)) ≈ e
+    @test r2q(rot(-π)) ≈ e
+  end
+  @test r2q([0 -1 0; -1 0 0; 0 0 -1]) ≈ SA[0, 1, -1, 0] / √2
+  R = [
+    0.879923176281257 -0.3275796727282262 0.3441318960200754
+    0.3720255519422596 0.9255641594466819 -0.07019954023933843
+    -0.29552020666133955 0.18979606097868743 0.9362933635841992
+  ]
+  @test r2q(R) ≈
+        SA[0.9671841473204752, 0.06720426558332449, 0.165338757994931, 0.18083557991740754]
+  @test r2q(_qtest_rx(0.1); order = :sxyz) ≈ SA[cos(0.05), sin(0.05), 0, 0]
+  @test r2q(_qtest_rx(0.1); order = :xyzs) ≈ SA[sin(0.05), 0, 0, cos(0.05)]
+  @test_throws ArgumentError r2q(R; order = :aaa)
+  @test_throws DimensionMismatch r2q(zeros(2, 2))
+  @test_throws DomainError r2q(2 * R; check = true)
+  @test r2q(R; check = true) == r2q(R)
+
+  q1 = r2q(_qtest_rx(π + 0.01))
+  q2 = r2q(_qtest_rx(π + 0.01); shortest = true)
+  @test q1[1] < 0 < q2[1]
+  @test qisequal(q1, q2; unitq = true)
+  q3 = r2q(_qtest_rx(π + 0.01); shortest = true, order = :xyzs)
+  @test q3 == q2[SA[2, 3, 4, 1]]
+
+  # Every branch, all around the axis, including 180° and its neighbourhood.
+  axes = [
+    normalize(SA[x, y, z]) for x in -1:1, y in -1:1, z in -1:1 if (x, y, z) != (0, 0, 0)
+  ]
+  push!(axes, normalize(SA[1.0, 1e-8, -1e-9]), normalize(SA[0.3, -0.5, 0.7]))
+  angles = [0, 1e-9, 1e-4, 1, 2π / 3, 2, 3, π - 1e-4, π - 1e-9, π, π + 1e-9, 4, 2π - 1e-9]
+  @test all(Iterators.product(axes, angles)) do (n, θ)
+    q = SA[cos(θ / 2), (sin(θ / 2) * n)...]
+    p = r2q(q2r(q))
+    return min(norm(p - q), norm(p + q)) < 1e-14 && r2q(q2r(q); shortest = true)[1] >= 0
+  end
+end

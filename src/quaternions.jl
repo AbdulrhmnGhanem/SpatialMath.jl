@@ -255,4 +255,51 @@ function q2r(q; order::Symbol = :sxyz)
   ]
 end
 
+export r2q
+
+"""
+    r2q(R; check = false, tol = 20, order = :sxyz, shortest = false)
+
+Unit quaternion of the rotation matrix `R`, with its elements in the given `order`: `:sxyz`
+or `:xyzs`.
+
+The element of largest magnitude is positive, so the scalar part can be negative for
+rotations of more than 120°. Set `shortest` to make the scalar part non-negative.
+With `check`, throw a `DomainError` if `R` is not a rotation matrix.
+"""
+function r2q(
+  R::AbstractMatrix;
+  check::Bool = false,
+  tol::Real = 20,
+  order::Symbol = :sxyz,
+  shortest::Bool = false,
+)
+  _checkorder(order)
+  A = _smat(Val(3), R)
+  check && !isR(A; tol) && throw(DomainError(R, "not a valid rotation matrix"))
+  q = _shepperd(A)
+  shortest && (q = qpositive(q))
+  return order === :sxyz ? q : q[SA[2, 3, 4, 1]]
+end
+
+# Shepperd's method: solve for the largest element first. It is at least 1/2, so the square
+# root and the divisions are well conditioned for every rotation.
+function _shepperd(R)
+  a, b, c = R[1, 1], R[2, 2], R[3, 3]
+  t = a + b + c
+  if t >= max(a, b, c)
+    w = 2 * sqrt(1 + t)
+    return SA[w/4, (R[3, 2]-R[2, 3])/w, (R[1, 3]-R[3, 1])/w, (R[2, 1]-R[1, 2])/w]
+  elseif a >= max(b, c)
+    w = 2 * sqrt(1 + a - b - c)
+    return SA[(R[3, 2]-R[2, 3])/w, w/4, (R[2, 1]+R[1, 2])/w, (R[1, 3]+R[3, 1])/w]
+  elseif b >= c
+    w = 2 * sqrt(1 - a + b - c)
+    return SA[(R[1, 3]-R[3, 1])/w, (R[2, 1]+R[1, 2])/w, w/4, (R[3, 2]+R[2, 3])/w]
+  else
+    w = 2 * sqrt(1 - a - b + c)
+    return SA[(R[2, 1]-R[1, 2])/w, (R[1, 3]+R[3, 1])/w, (R[3, 2]+R[2, 3])/w, w/4]
+  end
+end
+
 end # module
