@@ -73,4 +73,46 @@ using SpatialMath.Geometry2D
     end
     @test Base.intersect([1, 2], [2, 3]) == [2]
   end
+
+  @testset "distance" begin
+    l = join_points((0, 0), (2, 0))
+    @test Geometry2D.distance(l, (5, 3)) ≈ 3
+    @test Geometry2D.distance(l, (10, -6, 2)) ≈ 3
+    @test Geometry2D.distance(general_line(1, 0), (1, 0)) ≈ √2 / 2
+    @test Geometry2D.distance(l, join_points((0, 1), (2, 1))) ≈ 1
+    @test Geometry2D.distance(l, join_points((2, 1), (0, 1))) ≈ 1
+    @test Geometry2D.distance(l, Line2(0, -5, 10)) ≈ 2
+    @test Geometry2D.distance(l, general_line(1, 7)) == 0
+  end
+
+  @testset "normalize and signed distance" begin
+    p1, p2 = (1, 2), (4, 6)
+    l = join_points(p1, p2)
+    n = Geometry2D.LinearAlgebra.normalize(l)
+    @test n isa Line2{Float64}
+    @test n ≈ [-0.8, 0.6, -0.4]
+    @test hypot(n.a, n.b) ≈ 1
+    @test contains(n, p1) && contains(n, p2)
+
+    left, right = (-3, 5), (5, -1)
+    @test signed_distance(l, left) ≈ 5
+    @test signed_distance(l, right) ≈ -5
+    @test signed_distance(l, (-6, 10, 2)) ≈ 5
+    @test signed_distance(l, (6, -10, -2)) ≈ 5
+    @test signed_distance(join_points(p2, p1), left) ≈ -5
+    @test signed_distance(l, p1) ≈ 0 atol = 1e-15
+    for p in (left, right)
+      @test sum(n .* (p..., 1)) ≈ signed_distance(l, p)
+      @test Geometry2D.distance(l, p) ≈ 5
+    end
+  end
+
+  @testset "line at infinity" begin
+    l = Line2(0, 0, 1)
+    @test_throws DomainError Geometry2D.LinearAlgebra.normalize(l)
+    @test_throws DomainError signed_distance(l, (1, 2))
+    @test_throws DomainError Geometry2D.distance(l, (1, 2))
+    @test_throws DomainError Geometry2D.distance(l, general_line(1, 2))
+    @test_throws DomainError signed_distance(join_points((1, 2), (1, 2)), (3, 4))
+  end
 end

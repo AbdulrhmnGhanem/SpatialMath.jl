@@ -5,13 +5,15 @@ Points are vectors or tuples; a set of points is a 2×N matrix with one point pe
 """
 module Geometry2D
 
-using LinearAlgebra: cross, dot, norm
+using LinearAlgebra: LinearAlgebra, cross, dot, norm
 using StaticArrays: SVector
 
 import Base: contains
 
 export Line2,
   contains,
+  distance,
+  signed_distance,
   general,
   general_line,
   join_points,
@@ -114,6 +116,49 @@ end
 # `Base.intersect` computes a set, so the predicate of the same name stays unexported.
 "Alias of [`intersects`](@ref), not to be confused with `Base.intersect`."
 const intersect = intersects
+
+"Length of the normal, which must not be zero: the line at infinity has no direction."
+function _finite_normal(l::Line2)
+  n = _normal(l)
+  iszero(n) && throw(DomainError(l, "a line with a = b = 0 is at infinity"))
+  return n
+end
+
+"""
+    normalize(l::Line2)
+
+The same line scaled so that its normal `(a, b)` has unit length. Then `dot(l, [x, y, 1])`
+is the signed distance from a point to the line, see [`signed_distance`](@ref). Throws a
+`DomainError` for the line at infinity, `a = b = 0`.
+"""
+LinearAlgebra.normalize(l::Line2) = Line2(_vec(l) / _finite_normal(l))
+
+"""
+    signed_distance(l::Line2, p)
+
+Distance from a line to the point `p`, positive on the side its normal `(a, b)` points to.
+For `join_points(p1, p2)` that is the left of the direction from `p1` to `p2`. Throws a
+`DomainError` for the line at infinity.
+"""
+function signed_distance(l::Line2, p)
+  q = _hom(p)
+  return dot(_vec(l), q) / (_finite_normal(l) * q[3])
+end
+
+"""
+    distance(l::Line2, p)
+    distance(l1::Line2, l2::Line2; tol = 20)
+
+Shortest distance between a line and a point, or between two lines (zero unless they are
+parallel within `tol`).
+"""
+distance(l::Line2, p) = abs(signed_distance(l, p))
+function distance(l1::Line2, l2::Line2; tol::Real = 20)
+  n1, n2 = _finite_normal(l1), _finite_normal(l2)
+  s = l1.a * l2.a + l1.b * l2.b < 0 ? -1 : 1
+  d = abs(l1.c / n1 - s * l2.c / n2)
+  return intersects(l1, l2; tol) ? zero(d) : d
+end
 
 struct Polygon2{T}
   vertices::Matrix{T}
