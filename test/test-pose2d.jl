@@ -166,3 +166,17 @@ end
   @test angdist(SO2(π - 0.1), SO2(-π + 0.2)) ≈ 0.3
   @test angdist(SE2(1, 2, 0.3), SE2(5, 6, 0.3)) ≈ 0 atol = 1e-15
 end
+
+const GOLD_AD = [
+  0.7648421872844885 -0.644217687237691 -2
+  0.644217687237691 0.7648421872844885 -1.5
+  0 0 1
+]
+@testset "Ad and jacob" begin
+  X, S = SE2(1.5, -2, 0.7), SA[1, 2, 0.5]
+  @test Ad(X) ≈ GOLD_AD
+  @test exp(SE2, Ad(X) * S) ≈ X * exp(SE2, S) / X
+  @test Ad(X * X) ≈ Ad(X) * Ad(X)
+  @test Ad(SO2(0.3)) == [1;;]
+  @test jacob(X) ≈ [rot2(0.7) [0, 0]; 0 0 1]
+end

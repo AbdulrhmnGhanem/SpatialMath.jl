@@ -2,7 +2,8 @@
 
 export xyt
 
-using .Transforms2D: _fromrad, rot2, tr2xyt, transl2, trexp2, trinterp2, trlog2, trot2
+using .Transforms2D: _fromrad, rot2, tr2adjoint2, tr2jac2, tr2xyt, transl2, trexp2,
+  trinterp2, trlog2, trot2
 
 @doc """
     SO2(θ; unit = :rad)
@@ -145,3 +146,19 @@ ignored.
 """
 angdist(X::SO2, Y::SO2) = abs(angle(X \ Y))
 angdist(X::SE2, Y::SE2) = abs(angle(X \ Y))
+
+"""
+    Ad(X)
+
+Adjoint matrix, which moves a twist `[vx, vy, ω]` to another frame: 3×3 for `SE2`, and the
+1×1 identity for `SO2`.
+"""
+Ad(X::Union{SO2,SE2}) = tr2adjoint2(X.A)
+
+"""
+    jacob(X::SE2)
+
+3×3 Jacobian that maps a spatial velocity `[vx, vy, ω]` from frame {B} to frame {A}, where
+`X` is the pose of {B} relative to {A}.
+"""
+jacob(X::SE2) = tr2jac2(X.A)
