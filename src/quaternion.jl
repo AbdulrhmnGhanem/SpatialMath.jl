@@ -143,3 +143,55 @@ Base.:-(q::UnitQuaternion) = UnitQuaternion(-vec(q), unchecked)
 Base.:*(q::AbstractQuaternion, a::Real) = Quaternion(vec(q) * a, unchecked)
 Base.:*(a::Real, q::AbstractQuaternion) = Quaternion(a * vec(q), unchecked)
 Base.:/(q::AbstractQuaternion, a::Real) = Quaternion(vec(q) / a, unchecked)
+
+"""
+    q1 * q2
+
+Hamilton product. The product of two unit quaternions is a unit quaternion, the rotation by
+`q2` followed by that of `q1`; any other product is a `Quaternion`.
+
+The result isn't normalised or changed in sign. Rounding errors grow slowly with the number
+of factors, and [`normalize`](@ref) removes them.
+"""
+Base.:*(p::AbstractQuaternion, q::AbstractQuaternion) =
+  Quaternion(Quaternions.qqmul(vec(p), vec(q)), unchecked)
+Base.:*(p::UnitQuaternion, q::UnitQuaternion) =
+  UnitQuaternion(Quaternions.qqmul(vec(p), vec(q)), unchecked)
+
+"""
+    conj(q)
+
+Conjugate of a quaternion, which is also the inverse of a unit quaternion.
+"""
+Base.conj(q::Q) where {Q<:AbstractQuaternion} = Q(q.s, -q.v, unchecked)
+
+"""
+    inv(q)
+
+Inverse of a quaternion. Throws a `DomainError` if `q` is zero.
+"""
+Base.inv(q::Quaternion) = Quaternion(Quaternions.qinv(vec(q)), unchecked)
+Base.inv(q::UnitQuaternion) = conj(q)
+
+"""
+    q1 / q2
+
+Product of `q1` and the inverse of `q2`.
+"""
+Base.:/(p::AbstractQuaternion, q::AbstractQuaternion) = p * inv(q)
+
+"""
+    q1 \\ q2
+
+Product of the inverse of `q1` and `q2`.
+"""
+Base.:\(p::AbstractQuaternion, q::AbstractQuaternion) = inv(p) * q
+
+"""
+    q^n
+
+Integer power of a quaternion. A negative power is a power of the inverse.
+"""
+Base.:^(q::Quaternion, n::Integer) = Quaternion(Quaternions.qpow(vec(q), n), unchecked)
+Base.:^(q::UnitQuaternion, n::Integer) =
+  UnitQuaternion(Quaternions.qpow(vec(q), n), unchecked)

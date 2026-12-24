@@ -127,3 +127,77 @@ end
   @test u + p === p + u === Quaternion(2, 2, 3, 4)
   @test 2 * u === u * 2 === u / 0.5 === Quaternion(2, 0, 0, 0)
 end
+
+const HALFPI = (Rx = [1, 1, 0, 0], Ry = [1, 0, 1, 0], Rz = [1, 0, 0, 1])
+
+@testset "quaternion products" begin
+  q1, q2, q3 = Quaternion(1, 2, 3, 4), Quaternion(4, 3, 2, 1), Quaternion(-1, 2, -3, 4)
+  e = one(Quaternion)
+  @test q1 * e == e * q1 == q1
+  @test q1 * q2 == Quaternion(-12, 6, 24, 12)
+  @test q1 * q1 == Quaternion(-28, 4, 6, 8)
+  @test matrix(q1) * vec(q2) == vec(q1 * q2)
+  @test (q1 * q2) * q3 == q1 * (q2 * q3)
+  @test q1 .* [q1, q2, q3] == [q1 * q1, q1 * q2, q1 * q3]
+  @test prod([q1, q2, q3]) == q1 * q2 * q3
+  @test prod(Quaternion{Float64}[]) == e
+  @test conj(q1) == Quaternion(1, -2, -3, -4)
+  @test conj(q1 * q2) == conj(q2) * conj(q1)
+end
+
+@testset "quaternion quotients" begin
+  q1, q2 = Quaternion(1, 2, 3, 4), Quaternion(4, 3, 2, 1)
+  e = one(Quaternion)
+  @test q1 * inv(q1) ≈ inv(q1) * q1 ≈ e
+  @test q1 / q1 ≈ q1 \ q1 ≈ e
+  @test q1 / e == q1
+  @test (q1 / q2) * q2 ≈ q1
+  @test q2 * (q2 \ q1) ≈ q1
+  @test_throws DomainError inv(zero(Quaternion))
+end
+
+@testset "quaternion powers" begin
+  q = Quaternion(1, 2, 3, 4)
+  @test q^0 == one(Quaternion)
+  @test q^1 == q
+  @test q^2 == q * q
+  @test q^3 == Quaternion(-86, -52, -78, -104)
+  @test q^-1 == inv(q)
+  @test q^-2 * q^2 ≈ one(Quaternion)
+end
+
+@testset "unit quaternion products" begin
+  rx, ry, rz = UnitQuaternion.(values(HALFPI))
+  e = one(UnitQuaternion)
+  @test rx * e == e * rx == rx
+  @test ry * rx ≈ UnitQuaternion(1, 1, 1, -1)
+  @test ry / ry ≈ e
+  @test (ry / rx) * rx ≈ ry
+  @test rx * (rx \ ry) ≈ ry
+  q = rx * ry * rz
+  @test q^0 == e
+  @test q^2 ≈ q * q
+  @test q^-1 ≈ inv(q)
+  @test q^-3 * q^3 ≈ e
+  @test prod([rx, ry, rz]) == q
+  @test prod(UnitQuaternion{Float64}[]) == e
+  # the sign is kept, unlike in the constructor
+  m = -UnitQuaternion(1, -1, -1, -1)
+  @test vec(conj(m)) == [-0.5, -0.5, -0.5, -0.5]
+  @test vec(m * conj(m)) == [1, 0, 0, 0]
+  @test vec(rx * m) == -vec(rx * -m)
+  @test matrix(rx) * vec(ry) ≈ vec(rx * ry)
+end
+
+@testset "types of quaternion products" begin
+  q, u = Quaternion(2, 0, 0, 0), one(UnitQuaternion)
+  for x in (u * u, u / u, u \ u, u^2, u^-2, conj(u), inv(u), prod([u, u]))
+    @test x isa UnitQuaternion{Float64}
+  end
+  for x in (q * q, q * u, u * q, q / u, u / q, u \ q, q^2, conj(q), inv(q))
+    @test x isa Quaternion{Float64}
+  end
+  @test UnitQuaternion{Float32}(u) * u isa UnitQuaternion{Float64}
+  @test_throws MethodError q * [1, 2, 3]
+  @test_throws MethodError q * one(SE3)
+end
