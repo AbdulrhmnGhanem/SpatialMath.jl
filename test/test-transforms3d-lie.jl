@@ -338,4 +338,88 @@ end
   @test_throws DimensionMismatch trinv(I(3))
 end
 
+@testset "trinterp" begin
+  R0, R1 = Rx(-0.3), Rx(0.3)
+  pairs = [
+    (R0, R1), (hom(R0), hom(R1)), (hom(I(3), -[1, 2, 3]), hom(I(3), [1, 2, 3])),
+    (hom(R0, -[1, 2, 3]), hom(R1, [1, 2, 3])),
+  ]
+  for (A, B) in pairs
+    @test trinterp(A, B, 0) ≈ A atol = 1e-15
+    @test trinterp(A, B, 1) ≈ B atol = 1e-15
+    @test trinterp(A, B, 0.5) ≈ I atol = 1e-15
+  end
+  for f in (identity, hom)
+    @test trinterp(nothing, f(R1), 0) == I
+    @test trinterp(nothing, f(R1), 1) ≈ f(R1) atol = 1e-15
+    @test trinterp(nothing, f(R1), 0.5) ≈ f(Rx(0.15)) atol = 1e-15
+  end
+
+  # Python reference
+  T0 = hom(rpy((0.1, 0.2, 0.3), :zyx), [1, 2, 3])
+  T1 = hom(rpy((-1.1, 0.7, 2.5), :zyx), [-4, 5, 0.5])
+  @test trinterp(T0, T1, 0.3) ≈ [
+    0.5598371958655776 -0.7876370290935403 -0.25731347521276177 -0.5
+    0.8282164571388823 0.5224314307278073 0.2027878209163813 2.9
+    -0.025294549801984145 -0.326639419832325 0.944810496957944 2.25
+    0.0 0.0 0.0 1.0
+  ] atol = 1e-14
+  @test trinterp(nothing, T1, 0.3) ≈ [
+    0.6972534805321536 -0.5775118154745879 -0.4246383012318169 -1.2
+    0.698823401495139 0.6795609890908407 0.2232548221845207 1.5
+    0.15963532631770905 -0.4524123838856799 0.8774050361710461 0.15
+    0.0 0.0 0.0 1.0
+  ] atol = 1e-14
+
+  # long way around, with the same quaternion signs as the Python reference
+  A = angvec2r(0.4, [-1, 0.2, 0.1])
+  B = angvec2r(2.6, [-1, -0.3, 0.2])
+  @test trinterp(A, B, 0.3) ≈ [
+    0.9770076836288039 -0.07466581298349308 -0.19970228466843648
+    0.20920893972041538 0.5162238358433182 0.830508621778408
+    0.041080477983329394 -0.8531928080327008 0.5199754096588955
+  ] atol = 1e-14
+  @test trinterp(A, B, 0.3; shortest = false) ≈ [
+    0.8912832771228252 0.3216727105031323 0.31959472342134404
+    -0.014610944927525155 0.7248187804174147 -0.6887846222459795
+    -0.4532114740488398 0.609232634444167 0.6507188001884516
+  ] atol = 1e-14
+  @test trinterp(nothing, B, 0.3; shortest = false) ≈ [
+    0.9366306497804203 0.3143332912800594 0.15465318582219062
+    -0.021859367189691586 0.49304519824336257 -0.8697290385834142
+    -0.34963580188243587 0.8112342537653405 0.46867237123583183
+  ] atol = 1e-14
+  for shortest in (true, false)
+    @test trinterp(A, B, 0; shortest) ≈ A atol = 1e-14
+    @test trinterp(A, B, 1; shortest) ≈ B atol = 1e-14
+    @test trinterp(B, B, 0.3; shortest) ≈ B atol = 1e-14
+  end
+  # exactly π apart
+  T0, T1 = hom(I(3), [1, 2, 3]), hom(Rx(π), [-1, -2, -3])
+  for (s, T) in ((0, T0), (0.5, hom(Rx(π / 2))), (1, T1))
+    @test trinterp(T0, T1, s) ≈ T atol = 1e-15
+  end
+  T1 = hom(Rx(π), [2, 4, 6])
+  for (s, T) in ((0, I(4)), (0.5, hom(Rx(π / 2), [1, 2, 3])), (1, T1))
+    @test trinterp(I(4), T1, s) ≈ T atol = 1e-15
+    @test trinterp(nothing, T1, s) ≈ T atol = 1e-15
+  end
+  @test_throws DomainError trinterp(T0, T1, -1)
+  @test_throws DomainError trinterp(T0, T1, 1.7)
+  # the way chosen does not depend on the sign of the angle or on rounding, unless two
+  # components of the axis tie for the largest
+  for u in AXES[[1:7; 10]], a in (π, -π)
+    v = u[argmax(abs.(u))] > 0 ? u : -u
+    @test trinterp(A, A * angvec2r(a, u), 0.5) ≈ A * angvec2r(π / 2, v) atol = 1e-14
+  end
+  # half a turn, and rotations a hair apart
+  @test trinterp(nothing, Rx(π), 0.5) ≈ Rx(π / 2) atol = 1e-15
+  @test trinterp(I(3), Rx(1e-10), 0.5)[3, 2] ≈ 5e-11 rtol = 1e-15
+
+  @test_throws DomainError trinterp(R0, R1, -0.1)
+  @test_throws DomainError trinterp(R0, R1, 1.1)
+  @test_throws DimensionMismatch trinterp(R0, hom(R1), 0.5)
+  @test_throws DimensionMismatch trinterp(nothing, I(2), 0.5)
+end
+
 end # module

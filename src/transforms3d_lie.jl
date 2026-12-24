@@ -342,3 +342,69 @@ function trinv(T::AbstractMatrix)
   R, t = _split4(T)
   return rt2tr(transpose(R), -(transpose(R) * t))
 end
+
+export trinterp
+
+"""
+    trinterp(start, stop, s; shortest = true)
+
+Interpolate between two rotation matrices or two homogeneous transforms, from `start` at
+`s = 0` to `stop` at `s = 1`. If `start` is `nothing` it is the identity.
+
+Rotation turns at a constant rate about a fixed axis, translation is linear. `shortest`
+takes the shorter way around. Otherwise the way is that of a slerp between the unit
+quaternions whose largest component is positive, which may be the longer one.
+
+If the rotations are exactly π apart both ways are equally short. The one taken is then a
+positive rotation about the axis, in the frame of `start`, whose largest component is
+positive, as given by [`trlog`](@ref).
+"""
+function trinterp(
+  start::AbstractMatrix,
+  stop::AbstractMatrix,
+  s::Real;
+  shortest::Bool = true,
+)
+  size(start) == size(stop) ||
+    throw(DimensionMismatch("sizes differ: $(size(start)) and $(size(stop))"))
+  0 ≤ s ≤ 1 || throw(DomainError(s, "s must be in the interval [0, 1]"))
+  if size(stop) == (3, 3)
+    return _interpso3(_smat(Val(3), start), _smat(Val(3), stop), s, shortest)
+  elseif size(stop) == (4, 4)
+    R0, t0 = _split4(start)
+    R1, t1 = _split4(stop)
+    return rt2tr(_interpso3(R0, R1, s, shortest), t0 * (1 - s) + t1 * s)
+  end
+  _throwsize(stop)
+end
+
+function trinterp(
+  ::Nothing,
+  stop::AbstractMatrix{T},
+  s::Real;
+  shortest::Bool = true,
+) where {T}
+  size(stop) == (3, 3) && return trinterp(one(SMatrix{3,3,T}), stop, s; shortest)
+  size(stop) == (4, 4) && return trinterp(one(SMatrix{4,4,T}), stop, s; shortest)
+  _throwsize(stop)
+end
+
+function _interpso3(R0::SMatrix{3,3}, R1::SMatrix{3,3}, s, shortest)
+  w = _logso3(transpose(R0) * R1)
+  if !shortest && dot(_canonquat(R0), _canonquat(R1)) < 0
+    θ = norm(w)
+    # the way around is undefined if the two rotations are the same
+    if θ > 20 * _lie_eps(typeof(θ))
+      w = w * (1 - 2 * oftype(θ, π) / θ)
+    end
+  end
+  return R0 * _expso3(w * s)
+end
+
+"Unit quaternion (scalar first) of a rotation matrix, with positive largest component."
+function _canonquat(R::SMatrix{3,3})
+  w = _logso3(R)
+  h = dot(w, w) / 4
+  q = vcat(SVector(cos(sqrt(h))), w * (first(_expcoeffs(h)) / 2))
+  return q[argmax(abs.(q))] < 0 ? -q : q
+end
