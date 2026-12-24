@@ -222,3 +222,22 @@ function LinearAlgebra.normalize(X::AbstractDualQuaternion)
   u = r / a
   return UnitDualQuaternion(u, (d - qinner(u, d) * u) / a, unchecked)
 end
+
+"""
+    inv(dq)
+
+Inverse of a dual quaternion. Throws a `DomainError` if the real part is zero.
+"""
+function Base.inv(X::DualQuaternion)
+  r, d = _parts(X)
+  ri = qinv(r)
+  return DualQuaternion(ri, -qqmul(qqmul(ri, d), ri), unchecked)
+end
+Base.inv(X::UnitDualQuaternion) = conj(X)
+
+Base.:/(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) = X * inv(Y)
+Base.:\(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) = inv(X) * Y
+
+function Base.:^(X::AbstractDualQuaternion, n::Integer)
+  return n < 0 ? Base.power_by_squaring(inv(X), -n) : Base.power_by_squaring(X, n)
+end

@@ -126,3 +126,16 @@ end
   @test DualQuaternion([a, 0, 0, 0, b, 0, 0, 0]) * U ≈ DQ1
   @test_throws DomainError normalize(DualQuaternion([0, 0, 0, 0, 1, 0, 0, 0]))
 end
+
+@testset "inverse, division and powers" begin
+  E = one(DQ1)
+  @test DQ1 * inv(DQ1) ≈ E ≈ inv(DQ1) * DQ1
+  @test (DQ1 / DQ2) * DQ2 ≈ DQ1 ≈ DQ2 * (DQ2 \ DQ1)
+  @test DQ1^3 == DQ1 * DQ1 * DQ1
+  @test DQ1^0 == E && DQ1^1 == DQ1
+  @test DQ1^-2 ≈ inv(DQ1) * inv(DQ1)
+  @test_throws DomainError inv(DualQuaternion([0, 0, 0, 0, 1, 0, 0, 0]))
+  U = normalize(DQ1)
+  @test inv(U) isa UnitDualQuaternion && U^-1 isa UnitDualQuaternion
+  @test U * inv(U) ≈ E
+end
