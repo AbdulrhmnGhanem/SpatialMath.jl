@@ -1,9 +1,14 @@
 module Vector
 
 export unitvec,
+  unitvec_norm,
   isunitvec,
   normsq,
   iszerovec,
+  isnearzero,
+  removesmall,
+  project,
+  orthogonalize,
   isunittwist,
   isunittwist2,
   unittwist,
@@ -12,109 +17,174 @@ export unitvec,
   unittwist2_norm
 
 using LinearAlgebra: LinearAlgebra, norm, dot
+using StaticArrays: SVector
 
-function unitvec(v)
-  norm_v = norm(v)
-  if norm_v == 0
-    throw(DomainError("Zero vector has no direction"))
+using ..TransformsND: _svec
+
+"""
+    unitvec(v; tol = 20)
+
+Unit vector parallel to `v`. Throws a `DomainError` if the length of `v` is not more than
+`tol * eps(Float64)`.
+"""
+unitvec(v; tol = 20) = first(unitvec_norm(v; tol))
+
+"""
+    unitvec_norm(v; tol = 20) -> (u, n)
+
+Unit vector `u` parallel to `v` and the length `n` of `v`, such that `v = u * n`.
+"""
+function unitvec_norm(v; tol = 20)
+  n = norm(v)
+  # `=== true` skips the check for symbolic lengths, whose comparison isn't a Bool.
+  if (n <= tol * eps(Float64)) === true
+    throw(DomainError(v, "Zero vector has no direction"))
   end
-  return v / norm_v
+  return v / n, n
+end
+unitvec_norm(v::Tuple; tol = 20) = unitvec_norm(SVector(promote(v...)); tol)
+
+"""
+    isunitvec(v; tol = 20)
+
+Test whether `v` has unit length. The tolerance `tol` is in units of `eps(Float64)`; pass
+`atol` and `rtol` to set the absolute and relative tolerances directly instead.
+"""
+isunitvec(v; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64)) =
+  isapprox(norm(v), 1; atol, rtol)
+
+"""
+    normsq(v)
+
+Squared length of `v`.
+"""
+normsq(v) = dot(v, v)
+
+"""
+    iszerovec(v; tol = 20)
+
+Test whether `v` has zero length. Tolerances are as for [`isunitvec`](@ref).
+"""
+iszerovec(v; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64)) =
+  isapprox(norm(v), 0; atol, rtol)
+
+"""
+    isnearzero(x; tol = 20)
+
+Test whether the number `x` is zero to within `tol * eps(Float64)`.
+"""
+isnearzero(x::Number; tol = 20) = abs(x) < tol * eps(Float64)
+
+"""
+    removesmall(v; tol = 20)
+
+Replace the elements of `v` smaller in magnitude than `tol * eps(Float64)` by zero.
+"""
+removesmall(v; tol = 20) = map(x -> ifelse(isnearzero(x; tol), zero(x), x), v)
+removesmall(v::Tuple; tol = 20) = removesmall(SVector(promote(v...)); tol)
+
+"""
+    project(v1, v2)
+
+Projection of `v1` onto the direction of `v2`, which need not be a unit vector. The result is
+zero if `v2` is zero.
+"""
+function project(v1, v2)
+  # Scaling first avoids overflow and underflow of the squared length.
+  scale = maximum(abs, v2)
+  degenerate = iszero(scale) === true
+  u = v2 / (degenerate ? one(scale) : scale)
+  d = dot(u, u)
+  return (dot(v1, u) / (degenerate ? one(d) : d)) * u
+end
+project(v1::Tuple, v2::Tuple) = project(SVector(promote(v1...)), SVector(promote(v2...)))
+
+"""
+    orthogonalize(v1, v2; normalize = true)
+
+Component of `v1` orthogonal to `v2`, scaled to unit length unless `normalize` is false.
+Throws a `DomainError` if it has no direction because `v1` is parallel to `v2`.
+"""
+function orthogonalize(v1, v2; normalize::Bool = true)
+  v = v1 - project(v1, v2)
+  normalize || return v
+  n = norm(v)
+  # The rounding error of the subtraction is relative to the length of v1.
+  if (n <= 20 * eps(Float64) * norm(v1)) === true
+    throw(DomainError(v1, "Vector is zero or parallel to the reference vector"))
+  end
+  return v / n
+end
+orthogonalize(v1::Tuple, v2::Tuple; normalize::Bool = true) =
+  orthogonalize(SVector(promote(v1...)), SVector(promote(v2...)); normalize)
+
+"""
+    isunittwist(S; tol = 20)
+
+Test whether the 6-vector `S = [v; ω]` is a unit twist: ‖ω‖ = 1, or ω = 0 and ‖v‖ = 1.
+"""
+function isunittwist(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  length(S) == 6 || throw(DomainError(S, "Twist vector must have 6 elements"))
+  return _isunittwist(_split3(S)...; atol, rtol)
 end
 
-unitvec(v::Tuple) = unitvec(collect(v))
+"""
+    isunittwist2(S; tol = 20)
 
-function isunitvec(v; atol = eps(Float64), rtol = eps(Float64))
-  if !isapprox(norm(v), 1; atol, rtol)
-    return false
-  end
-  return true
+Test whether the 3-vector `S = [v; ω]` is a unit twist: |ω| = 1, or ω = 0 and ‖v‖ = 1.
+"""
+function isunittwist2(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  length(S) == 3 || throw(DomainError(S, "Twist vector must have 3 elements"))
+  return _isunittwist(_split2(S)...; atol, rtol)
 end
 
-function normsq(v)
-  return dot(v, v)
+_isunittwist(v, w; atol, rtol) =
+  isunitvec(w; atol, rtol) || (iszerovec(w; atol, rtol) && isunitvec(v; atol, rtol))
+
+"""
+    unittwist(S; tol = 20)
+
+Scale the 6-vector `S = [v; ω]` to a unit twist. Returns `nothing` if `S` is zero.
+"""
+unittwist(S; kwargs...) = first(unittwist_norm(S; kwargs...))
+
+"""
+    unittwist2(S; tol = 20)
+
+Scale the 3-vector `S = [v; ω]` to a unit twist. Returns `nothing` if `S` is zero.
+"""
+unittwist2(S; kwargs...) = first(unittwist2_norm(S; kwargs...))
+
+"""
+    unittwist_norm(S; tol = 20) -> (U, θ)
+
+Unit twist `U` and magnitude `θ` such that `S = U * θ`, for a 6-vector `S = [v; ω]`.
+Returns `(nothing, nothing)` if `S` is zero.
+"""
+function unittwist_norm(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  s = _svec(Val(6), S)
+  return _unittwist_norm(s, _split3(s)...; atol, rtol)
 end
 
-iszerovec(v; atol = eps(Float64), rtol = eps(Float64)) = isapprox(norm(v), 0; atol, rtol)
+"""
+    unittwist2_norm(S; tol = 20) -> (U, θ)
 
-function isunittwist(v; atol = eps(Float64), rtol = eps(Float64))
-  if length(v) != 6
-    throw(DomainError("Twist vector must have 6 elements"))
-  end
-  return isunitvec(v[4:6]; atol, rtol) ||
-         (iszerovec(v[4:6]; atol, rtol) && isunitvec(v[1:3]; atol, rtol))
+Unit twist `U` and magnitude `θ` such that `S = U * θ`, for a 3-vector `S = [v; ω]`.
+Returns `(nothing, nothing)` if `S` is zero.
+"""
+function unittwist2_norm(S; tol = 20, atol = tol * eps(Float64), rtol = tol * eps(Float64))
+  s = _svec(Val(3), S)
+  return _unittwist_norm(s, _split2(s)...; atol, rtol)
 end
 
-function isunittwist2(v; atol = eps(Float64), rtol = eps(Float64))
-  if length(v) != 3
-    throw(DomainError("Twist vector must have 3 elements"))
-  end
-  return isunitvec(v[3]; atol, rtol) ||
-         (iszerovec(v[3]; atol, rtol) && isunitvec(v[1:2]; atol, rtol))
+function _unittwist_norm(S, v, w; atol, rtol)
+  iszerovec(S; atol, rtol) && return (nothing, nothing)
+  θ = iszerovec(w; atol, rtol) ? norm(v) : norm(w)
+  return (S / θ, θ)
 end
 
-function unittwist(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return nothing
-  end
-  v = S[1:3]
-  w = S[4:6]
+# Translational and rotational parts of a 3D or 2D twist
+_split3(S) = SVector(promote(S[1], S[2], S[3])), SVector(promote(S[4], S[5], S[6]))
+_split2(S) = SVector(promote(S[1], S[2])), S[3]
 
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
-
-  return S / th
-end
-
-function unittwist2(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return nothing
-  end
-  v = S[1:3]
-  w = S[3]
-
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
-
-  return S / th
-end
-
-
-function unittwist_norm(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return (nothing, nothing)
-  end
-
-  v = S[1:3]
-  w = S[4:6]
-
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
-  return (S / th, th)
-end
-
-
-function unittwist2_norm(S; atol = eps(Float64), rtol = eps(Float64))
-  if iszerovec(S; atol, rtol)
-    return (nothing, nothing)
-  end
-
-  v = S[1:3]
-  w = S[3]
-
-  if iszerovec(w; atol, rtol)
-    th = norm(v)
-  else
-    th = norm(w)
-  end
-  return (S / th, th)
-end
 end # module
