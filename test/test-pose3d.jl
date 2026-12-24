@@ -324,3 +324,24 @@ end
   @test isR(matrix(normalize(SO3(D))))
   @test isR(rotation(normalize(D / T)))
 end
+
+@testset "differential motion" begin
+  d = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06]
+  # golden values from spatialmath-python
+  @test matrix(from_delta(SE3, d)) ≈ [
+    0.9969687111913651 -0.05969587131474962 0.049897814114458525 0.01
+    0.06171331878381054 0.997295342162246 -0.039918251291566814 0.02
+    -0.047379902808215836 0.04287660725222732 0.9979562822891704 0.03
+    0 0 0 1
+  ]
+  T = SE3(1, 2, 3) * from_rpy(SE3, RPY1...)
+  X = increment(T, d / 10)
+  @test delta(T, X) ≈
+        [0.001, 0.002, 0.003, 0.004014905999251668, 0.004987833066112379, 0.006009707052324275]
+  @test X ≈ T * exp(SE3, d / 10) atol = 1e-4
+  @test isR(rotation(X))
+  @test delta(X) == delta(one(SE3), X)
+  @test delta(T, T) ≈ zeros(6) atol = 1e-15
+  @test increment(T, zeros(6)) ≈ T
+  @test_throws DimensionMismatch from_delta(SE3, [1, 2, 3])
+end

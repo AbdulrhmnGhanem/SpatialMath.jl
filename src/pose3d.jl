@@ -431,3 +431,33 @@ or pose `X` is orthogonal again. The direction of its z-axis is kept. For a norm
 product or quotient, use `normalize(X * Y)` or `normalize(X / Y)`.
 """
 LinearAlgebra.normalize(X::P) where {P<:Union{SO3,SE3}} = P(trnorm(X.A), unchecked)
+
+using .Transforms3D: delta2tr, tr2delta
+
+export increment
+
+"""
+    from_delta(SE3, d)
+
+Pose for the differential motion `d = [v; ω]`, which should be small. The result is
+normalised. Inverse of [`delta`](@ref) to first order.
+"""
+from_delta(::Type{P}, d) where {P<:SE3} = _fromhom(P, trnorm(delta2tr(d)))
+
+"""
+    delta(X, Y)
+    delta(X)
+
+Differential motion `[v; ω]` from the pose `X` to `Y`, in the frame of `X`, or from the
+identity to `X`. It is an approximation that is valid when the two are close together.
+"""
+delta(X::SE3) = tr2delta(X.A)
+delta(X::SE3, Y::SE3) = tr2delta(X.A, Y.A)
+
+"""
+    increment(X, d)
+
+Pose `X` moved by the small differential motion `d = [v; ω]`, which is in the frame of `X`.
+The result is normalised, and `X` isn't changed.
+"""
+increment(X::SE3, d) = normalize(X * from_delta(SE3, d))
