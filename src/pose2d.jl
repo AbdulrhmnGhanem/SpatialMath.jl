@@ -1,6 +1,6 @@
 # 2D poses: SO2 and SE2. Composition, inverses and points are in pose_common.jl.
 
-export xyt
+export xyt, lift3
 
 using .Transforms2D: _fromrad, rot2, tr2adjoint2, tr2jac2, tr2xyt, transl2, trexp2,
   trinterp2, trlog2, trnorm2, trot2
@@ -170,3 +170,25 @@ Pose with its rotation made exactly orthogonal again, to remove the rounding err
 build up over many products.
 """
 LinearAlgebra.normalize(X::P) where {P<:Union{SO2,SE2}} = P(trnorm2(X.A), unchecked)
+
+"""
+    lift3(X::SE2; z = 0)
+    SE3(X::SE2; z = 0)
+
+Pose in 3D that moves in the xy-plane as `X` does, at height `z`.
+"""
+function lift3(X::SE2; z::Real = 0)
+  A = X.A
+  T = promote_type(eltype(A), typeof(z))
+  o, l = zero(T), one(T)
+  return SE3(
+    SA[
+      A[1, 1] A[1, 2] o A[1, 3]
+      A[2, 1] A[2, 2] o A[2, 3]
+      o o l z
+      o o o l
+    ],
+    unchecked,
+  )
+end
+(::Type{P})(X::SE2; z::Real = 0) where {P<:SE3} = P(lift3(X; z).A, unchecked)

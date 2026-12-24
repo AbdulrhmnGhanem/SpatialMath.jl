@@ -195,3 +195,19 @@ const GOLD_NORM = [
   @test R ≈ SO2(0.3)
   @test normalize(SE2(1, 2, 0.3)) ≈ SE2(1, 2, 0.3)
 end
+
+const GOLD_SE3 = [
+  0.7648421872844885 -0.644217687237691 0 1.5
+  0.644217687237691 0.7648421872844885 0 -2
+  0 0 1 5
+  0 0 0 1
+]
+@testset "SE2 to SE3" begin
+  X = SE2(1.5, -2, 0.7)
+  @test matrix(SE3(X; z = 5)) ≈ GOLD_SE3
+  @test lift3(X) == SE3(X) == SE3(X; z = 0)
+  @test SE3(X * X) ≈ SE3(X) * SE3(X)
+  @test SE3{Float32}(X) isa SE3{Float32}
+  @test SE3(X; z = big"1.0") isa SE3{BigFloat}
+  @test SE3(X; z = 5) * [1, 2, 0] ≈ [X * [1, 2]; 5]
+end
