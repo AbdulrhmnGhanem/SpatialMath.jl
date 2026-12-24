@@ -124,3 +124,15 @@ end
   @test_throws InexactError bresenham((0.5, 0), (1, 1))
   @test_throws DimensionMismatch bresenham((0, 0, 0), (1, 1, 1))
 end
+
+@testset "mpq_point" begin
+  square = [-1 1 1 -1; -1 -1 1 1]
+  @test mpq_point(square, 0, 0) == 4
+  @test mpq_point(square, 1, 0) == 0
+  @test mpq_point(square, 0, 1) == 0
+
+  data = [1.0 2 4 -1; 0 3 5 2]
+  orders = ((0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (2, 2))
+  @test [mpq_point(data, p, q) for (p, q) in orders] == [4, 6, 10, 24, 94, 440]
+  @test_throws DimensionMismatch mpq_point(data', 1, 1)
+end

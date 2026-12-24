@@ -8,7 +8,7 @@ using StaticArrays: SMatrix, SVector, StaticVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
-export numjac, numhess, array2str, str2array, bresenham
+export numjac, numhess, array2str, str2array, bresenham, mpq_point
 
 """
     numjac(f, x; dx = nothing, SO = 0, SE = 0)
@@ -176,6 +176,16 @@ function _bresenham(u0, v0, u1, v1)
   u = collect(u0:(du < 0 ? -1 : 1):u1)
   du == 0 && return u, [v0]
   return u, [div(v0 * du + (k - u0) * dv, du, RoundNearest) for k in u]
+end
+
+"""
+    mpq_point(data, p, q)
+
+Moment of order `(p, q)`, `Σ xᵖ yᵠ`, of the points in the columns of the 2×N matrix `data`.
+"""
+function mpq_point(data::AbstractMatrix, p::Integer, q::Integer)
+  size(data, 1) == 2 || throw(DimensionMismatch("expected 2 rows, got $(size(data, 1))"))
+  return sum(data[1, i]^p * data[2, i]^q for i in axes(data, 2))
 end
 
 end # module
