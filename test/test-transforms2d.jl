@@ -253,8 +253,7 @@ end
   T = xyt2tr([1, 2, 0.2])
   ref = homtrans(T, p)[:, randperm(rng, 30)]
   @test ICP2d(ref, p; T) ≈ T
-  # From a poor initial pose that is far from the origin the steps must be composed on
-  # the left; upstream's order fails here.
+  # from an inexact initial pose
   T0 = xyt2tr([1.02, 1.98, 0.22])
   @test ICP2d(ref, p; T = T0, max_iter = 100, min_delta_err = 0) ≈ T
   @test ICP2d(ref, p; T = T0, max_iter = 0) ≈ T0
@@ -268,11 +267,12 @@ end
 
 @testset "ICP2d with a large initial rotation" begin
   # Points far apart, so the first correspondences are already right and one step is enough
-  # whatever the initial rotation, provided that it is composed on the correct side.
+  # provided that it is composed on the left. Upstream composes on the right and diverges.
   p = [0.0 10 0 -7 12; 0 0 15 -9 20]
   T = xyt2tr([3, -2, 2.0])
   T0 = xyt2tr([3.5, -2.5, 1.9])
   @test ICP2d(homtrans(T, p), p; T = T0, max_iter = 1) ≈ T
+  @test ICP2d(homtrans(T, p), p; T = T0, max_iter = 100, min_delta_err = 0) ≈ T
 end
 
 @testset "trchain2" begin

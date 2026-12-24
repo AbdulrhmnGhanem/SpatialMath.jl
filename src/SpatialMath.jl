@@ -19,6 +19,7 @@ using .TransformsND
 # Object layer: value types, exported from SpatialMath itself.
 include("types.jl")
 include("pose_common.jl")
+include("geometry_poses.jl")
 include("pose2d.jl")
 include("pose3d.jl")
 include("quaternion.jl")
