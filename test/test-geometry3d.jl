@@ -279,3 +279,30 @@ end
     @test normalize(l)' * normalize(C * [point(L, λ); 1]) ≈ 0 atol = 1e-12
   end
 end
+
+@testset "Transformed line" begin
+  R = SpatialMath.Transforms3D.rpy2r(0.3, -0.8, 2.1)
+  X = SE3(SpatialMath.rt2tr(R, [1.5, -2, 0.7]))
+  for L in (line([1, 2, 3], [0.5, -1, 2]), line([0, 0, 0], [0, 0, 3]))
+    for λ in (-3, 0, 1.7)
+      @test contains(X * L, X * point(L, λ))
+      @test contains(SO3(R) * L, R * point(L, λ))
+    end
+    @test (X * L).w ≈ R * L.w
+    @test dot((X * L).v, (X * L).w) ≈ 0 atol = 1e-13
+    @test inv(X) * (X * L) ≈ L
+    @test (X * X) * L ≈ X * (X * L)
+    @test one(SE3) * L == L
+  end
+  a, b = line([1, 2, 3], [0.5, -1, 2]), line([-2, 0.5, 1], [1, 3, -0.7])
+  @test distance(X * a, X * b) ≈ distance(a, b)
+  @test side(X * a, X * b) ≈ side(a, b)
+
+  # Upstream test_rmul, with its last expected value of the wrong sign corrected: the
+  # direction [0, 0, -1] turned by π/2 about x is [0, 1, 0].
+  L = from_points(Line3, [1, 2, 0], [1, 2, 10])
+  shift(t) = SE3(SpatialMath.rt2tr([1 0 0; 0 1 0; 0 0 1], t))
+  @test contains(shift([2, 0, 0]) * L, [3, 2, 0])
+  @test contains(shift([0, 2, 0]) * L, [1, 4, 0])
+  @test uw(SO3([1 0 0; 0 0 -1; 0 1 0]) * L) ≈ [0, 1, 0]
+end

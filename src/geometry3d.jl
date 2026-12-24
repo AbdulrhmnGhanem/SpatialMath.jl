@@ -304,3 +304,19 @@ end
 
 Base.:*(L::Line3, A::AbstractVecOrMat{<:Real}) = TransformsND.skew(L) * A
 Base.:*(A::AbstractMatrix{<:Real}, L::Line3) = A * TransformsND.skew(L)
+
+"""
+    X * L
+
+Line `L` moved by the pose `X`, an `SO3` or `SE3`: it contains `X * p` for every point `p` of
+`L`.
+
+With `v = w × p` the moment becomes `R * v + (R * w) × t`. The adjoint `Ad(X)` applies to the
+opposite sign of the moment, as in a twist, so it does not transform a `Line3`.
+"""
+Base.:*(X::SO3, L::Line3) = Line3(X.A * L.v, X.A * L.w, unchecked)
+function Base.:*(X::SE3, L::Line3)
+  R, t = tr2rt(X.A)
+  w = R * L.w
+  return Line3(R * L.v + cross(w, t), w, unchecked)
+end
