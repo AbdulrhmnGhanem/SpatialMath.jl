@@ -241,3 +241,22 @@ Base.:\(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) = inv(X) * Y
 function Base.:^(X::AbstractDualQuaternion, n::Integer)
   return n < 0 ? Base.power_by_squaring(inv(X), -n) : Base.power_by_squaring(X, n)
 end
+
+"Unit dual quaternion parts for a rotation `r`, then a translation `t`."
+_rt2parts(r, t) = (r, qqmul(SA[zero(t[1]), t[1], t[2], t[3]], r) / 2)
+
+UnitDualQuaternion(X::SE3) =
+  UnitDualQuaternion(_rt2parts(r2q(rotation(X)), translation(X))..., unchecked)
+
+rotation(X::UnitDualQuaternion) = q2r(_q4(X.real))
+function translation(X::UnitDualQuaternion)
+  r, d = _parts(X)
+  return 2 * qqmul(d, qconj(r))[SA[2, 3, 4]]
+end
+
+"""
+    SE3(dq::UnitDualQuaternion)
+
+Pose represented by a unit dual quaternion.
+"""
+SE3(X::UnitDualQuaternion) = SE3(rt2tr(rotation(X), translation(X)), unchecked)

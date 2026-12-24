@@ -139,3 +139,49 @@ end
   @test inv(U) isa UnitDualQuaternion && U^-1 isa UnitDualQuaternion
   @test U * inv(U) ≈ E
 end
+
+@testset "conversion to and from SE3" begin
+  dq = UnitDualQuaternion(TREF)
+  # spatialmath-python
+  @test vec(dq) ≈ [
+    0.8429515906436867, 0.12739967246452027, 0.07810940335919833, -0.5168180147731708,
+    0.6334177825682976, -0.2125063244901249, 1.2924601067270525, 1.176082415180609,
+  ]
+  @test SE3(dq) ≈ TREF
+  @test rotation(dq) ≈ rotation(TREF) && translation(dq) ≈ [1, 2, 3]
+  @test SE3(one(UnitDualQuaternion)) == one(SE3)
+  rng = Xoshiro(1)
+  for θ in (0, 1e-9, π / 4, 2.5, π - 1e-9, π, -π, -2.5)
+    T = pose(θ, randn(rng, 3), randn(rng, 3))
+    dq = UnitDualQuaternion(T)
+    @test SE3(dq) ≈ T
+    @test collect(norm(dq)) ≈ [1, 0] atol = 1e-14
+  end
+end
+
+@testset "a negative scalar part" begin
+  # upstream used to get the translation wrong for these
+  T = pose(-3, [-1, -2, 0.1], [1, 2, 3])
+  dq = UnitDualQuaternion(T)
+  dq.real.s < 0 || (dq = -dq)
+  @test dq.real.s < 0
+  @test SE3(dq) ≈ T
+end
+
+@testset "double cover" begin
+  dq = UnitDualQuaternion(TREF)
+  @test SE3(-dq) == SE3(dq)
+  @test -dq != dq && !(-dq ≈ dq)
+end
+
+@testset "products match the composition of poses" begin
+  rng = Xoshiro(2)
+  for _ in 1:20
+    A, B = randpose(rng), randpose(rng)
+    a, b = UnitDualQuaternion(A), UnitDualQuaternion(B)
+    @test SE3(a * b) ≈ A * B
+    @test SE3(-a * b) ≈ A * B
+    @test SE3(inv(a)) ≈ inv(A)
+    @test SE3(a / b) ≈ A / B && SE3(a \ b) ≈ A \ B
+  end
+end
