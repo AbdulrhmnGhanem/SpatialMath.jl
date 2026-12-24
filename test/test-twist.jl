@@ -325,3 +325,12 @@ end
   @test cross(M.w, pole(unit_revolute(Twist3, a, q))) ≈ M.v
   @test_throws DomainError line(unit_prismatic(Twist3, a))
 end
+
+@testset "from_rpy" begin
+  S = from_rpy(Twist3, 0.1, 0.2, 0.3)
+  @test S isa Twist3{Float64}
+  @test exp(S) ≈ from_rpy(SE3, 0.1, 0.2, 0.3)
+  D = from_rpy(Twist3, 10, 20, 30; unit = :deg, order = :xyz)
+  @test exp(D) ≈ from_rpy(SE3, 10, 20, 30; unit = :deg, order = :xyz)
+  @test from_rpy(Twist3, 0, 0, 0.3) ≈ Rz(Twist3, 0.3)
+end

@@ -393,3 +393,11 @@ function line(S::Twist3)
   # a line has the moment ω × p, which is orthogonal to ω by construction here
   return Line3(pitch(S) * ω - v, ω, unchecked)
 end
+
+"""
+    from_rpy(Twist3, r, p, y; unit = :rad, order = :zyx)
+
+Twist of the rotation given by roll, pitch and yaw angles, as for `from_rpy(SE3, ...)`.
+"""
+from_rpy(::Type{P}, angles...; kwargs...) where {P<:Twist3} =
+  P(from_rpy(SE3, angles...; kwargs...))
