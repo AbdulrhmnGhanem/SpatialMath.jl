@@ -192,3 +192,50 @@ function lift3(X::SE2; z::Real = 0)
   )
 end
 (::Type{P})(X::SE2; z::Real = 0) where {P<:SE3} = P(lift3(X; z).A, unchecked)
+
+"Uniform random number between the two limits in `range`."
+_uniform2(rng, ::Type{T}, (lo, hi)) where {T} = T(lo) + (T(hi) - T(lo)) * rand(rng, T)
+
+function _rand2(rng, ::Type{SO2{T}}; arange = (-π, π), unit::Symbol = :rad) where {T}
+  return SO2{T}(rot2(_uniform2(rng, T, arange); unit), unchecked)
+end
+function _rand2(
+  rng,
+  ::Type{SE2{T}};
+  xrange = (-1, 1),
+  yrange = (-1, 1),
+  arange = (-π, π),
+  unit::Symbol = :rad,
+) where {T}
+  x, y = _uniform2(rng, T, xrange), _uniform2(rng, T, yrange)
+  return SE2{T}(x, y, _uniform2(rng, T, arange); unit)
+end
+
+for P in (:SO2, :SE2)
+  @eval begin
+    Random.rand(rng::AbstractRNG, ::Random.SamplerType{$P{T}}) where {T<:AbstractFloat} =
+      _rand2(rng, $P{T})
+    # Without an element type, sample (and fill arrays with) Float64.
+    Random.Sampler(::Type{G}, ::Type{$P}, n::Random.Repetition) where {G<:AbstractRNG} =
+      Random.Sampler(G, $P{Float64}, n)
+    Random.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
+
+    Random.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) =
+      _rand2(rng, $P{Float64}; kwargs...)
+    Random.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
+      _rand2(rng, $P{T}; kwargs...)
+    Random.rand(::Type{X}; kwargs...) where {X<:$P} =
+      rand(Random.default_rng(), X; kwargs...)
+  end
+end
+
+@doc """
+    rand([rng], SO2; arange = (-π, π), unit = :rad)
+    rand([rng], SE2; xrange = (-1, 1), yrange = (-1, 1), arange = (-π, π), unit = :rad)
+
+Random orientation or pose. The angle is uniform over `arange`, given in radians or, with
+`unit = :deg`, in degrees; the position is uniform over `xrange` and `yrange`.
+
+`rand(SE2, dims...)` makes an array using the default ranges. For other ranges use a
+comprehension, such as `[rand(SE2; xrange = (0, 5)) for _ in 1:10]`.
+""" rand(::AbstractRNG, ::Type{SE2})

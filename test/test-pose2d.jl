@@ -211,3 +211,32 @@ const GOLD_SE3 = [
   @test SE3(X; z = big"1.0") isa SE3{BigFloat}
   @test SE3(X; z = 5) * [1, 2, 0] ≈ [X * [1, 2]; 5]
 end
+
+@testset "rand" begin
+  rng = Xoshiro(1)
+  @test rand(rng, SO2) isa SO2{Float64}
+  @test rand(rng, SE2) isa SE2{Float64}
+  @test rand(SE2) isa SE2{Float64}
+  @test rand(rng, SE2{Float32}) isa SE2{Float32}
+  @test rand(SO2{BigFloat}) isa SO2{BigFloat}
+  @test rand(rng, SE2, 3) isa Vector{SE2{Float64}}
+  @test rand(SO2, 2, 3) isa Matrix{SO2{Float64}}
+  @test rand(rng, SE2{Float32}, 3) isa Vector{SE2{Float32}}
+  @test rand(Xoshiro(2), SE2) == rand(Xoshiro(2), SE2)
+  @test only(rand(Xoshiro(2), SE2, 1)) == rand(Xoshiro(2), SE2)
+
+  # Each range must reach its own coordinate: upstream mixes them up.
+  Xs = [
+    rand(rng, SE2; xrange = (10, 11), yrange = (20, 22), arange = (30, 60), unit = :deg)
+    for _ in 1:500
+  ]
+  for (i, (lo, hi)) in enumerate(((10, 11), (20, 22), (30, 60)))
+    v = [xyt(X; unit = :deg)[i] for X in Xs]
+    @test all(x -> lo - 1e-9 ≤ x ≤ hi + 1e-9, v)
+    @test minimum(v) < lo + 0.05 * (hi - lo) && maximum(v) > hi - 0.05 * (hi - lo)
+  end
+  θ = angle.(rand(rng, SO2, 500))
+  @test minimum(θ) < -3 && maximum(θ) > 3
+  @test all(X -> SpatialMath.isvalid_pose(SE2, matrix(X)), Xs)
+  @test all(X -> 0 ≤ angle(X) ≤ 1, [rand(SO2; arange = (0, 1)) for _ in 1:50])
+end
