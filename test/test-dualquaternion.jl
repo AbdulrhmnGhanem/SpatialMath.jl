@@ -82,3 +82,15 @@ end
   @test -U isa UnitDualQuaternion
   @test U + U isa DualQuaternion && 2U isa DualQuaternion
 end
+
+@testset "product and matrix form" begin
+  U = one(UnitDualQuaternion)
+  @test vec(DQ1 * DQ2) == [-12, 6, 24, 12, -80, 42, 86, 52] # spatialmath-python
+  @test matrix(DQ1) isa SMatrix{8,8,Float64}
+  @test matrix(DQ1) * vec(DQ2) == vec(DQ1 * DQ2)
+  @test matrix(DQ1)[1:4, 5:8] == zeros(4, 4)
+  @test U * U === U
+  # only the product of two unit dual quaternions is one
+  @test U * DQ1 isa DualQuaternion && U * DQ1 == DQ1 == DQ1 * U
+  @test (DQ1 * DQ2) * DQ1 == DQ1 * (DQ2 * DQ1)
+end

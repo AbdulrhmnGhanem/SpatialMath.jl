@@ -145,3 +145,27 @@ Base.:-(X::UnitDualQuaternion) = UnitDualQuaternion(.-_parts(X)..., unchecked)
 Base.:*(X::AbstractDualQuaternion, a::Real) = DualQuaternion(_parts(X) .* a..., unchecked)
 Base.:*(a::Real, X::AbstractDualQuaternion) = X * a
 Base.:/(X::AbstractDualQuaternion, a::Real) = DualQuaternion(_parts(X) ./ a..., unchecked)
+
+function _dqmul((r1, d1), (r2, d2))
+  return qqmul(r1, r2), qqmul(r1, d2) + qqmul(d1, r2)
+end
+
+"""
+    X * Y
+
+Product of dual quaternions. For two unit dual quaternions it is the composition of poses.
+"""
+Base.:*(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) =
+  DualQuaternion(_dqmul(_parts(X), _parts(Y))..., unchecked)
+Base.:*(X::UnitDualQuaternion, Y::UnitDualQuaternion) =
+  UnitDualQuaternion(_dqmul(_parts(X), _parts(Y))..., unchecked)
+
+"""
+    matrix(dq)
+
+8×8 matrix such that `matrix(X) * vec(Y) == vec(X * Y)`.
+"""
+function matrix(X::AbstractDualQuaternion)
+  R, D = map(qmatrix, _parts(X))
+  return vcat(hcat(R, zero(R)), hcat(D, R))
+end
