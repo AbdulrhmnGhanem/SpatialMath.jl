@@ -11,7 +11,7 @@ using Printf: Printf
 using Random: Random, AbstractRNG
 using StaticArrays: SA, SVector
 
-using ..TransformsND: _smat, _svec, isR
+using ..TransformsND: _length, _smat, _svec, isR
 
 export qeye, qpure, qpositive, qnorm, qunit, qisunit, qisequal
 
@@ -328,8 +328,10 @@ function qslerp(q0, q1, s::Real; shortest::Bool = false, tol::Real = 20)
   # u is the unit quaternion orthogonal to a on the great circle through a and b. Unlike the
   # sin((1-s)θ)/sin(θ) weights, this form does not blow up as θ approaches π.
   d = b - c * a
-  sinθ = norm(d)
-  sinθ > _atol(T, tol) || return a
+  sinθ = _length(d)
+  # The same rotation. The first-order term keeps the derivatives, unless b is -a and the
+  # way is undefined.
+  sinθ > _atol(T, tol) || return c > 0 ? a + s * d : a
   u = d / sinθ
   # Near θ = π the rounding error of c leaves part of a in u, so remove it once more.
   u -= dot(a, u) * a

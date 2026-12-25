@@ -105,3 +105,12 @@ end
     @test ForwardDiff.derivative(ψ -> tr2eul(eul2r(0, θ, ψ)), 0.3) ≈ [0, 0, 1]
   end
 end
+
+@testset "derivatives of slerp between equal rotations" begin
+  @test ForwardDiff.derivative(θ -> vec(interp(Rx(UnitQuaternion, θ), 0.25)), 0.0) ≈
+        [0, 0.125, 0, 0]
+  for R in HARD
+    q(x) = UnitQuaternion(SO3(_near(R, x)))
+    @test ad_error(x -> interp(q(x[1:3]), q(x[4:6]), 0.25), zeros(6)) < 1e-9
+  end
+end
