@@ -401,7 +401,7 @@ from_oa(::Type{Q}, o, a) where {Q<:UnitQuaternion} = Q(_fromR(Transforms3D.oa2r(
     from_angvec(UnitQuaternion, θ, v; unit = :rad)
 
 Unit quaternion of a rotation by `θ` about the direction of `v`. The scalar part is
-`cos(θ/2)`. `v` can only be zero if `θ` is.
+`cos(θ/2)`. `v` can only be zero if `θ` is, up to rounding.
 """
 function from_angvec(
   ::Type{Q},
@@ -411,7 +411,8 @@ function from_angvec(
 ) where {Q<:UnitQuaternion}
   s, c = Transforms3D._sincos(θ / 2, unit)
   w = Quaternions._svec(Val(3), v)
-  u = iszero(θ) && iszero(w) ? w / one(s) : Vectors.unitvec(w)
+  noaxis = iszero(w) && Vectors.isnearzero(Transforms3D._lie_torad(θ, unit))
+  u = noaxis ? w / one(s) : Vectors.unitvec(w)
   return Q(UnitQuaternion(vcat(SA[c], s * u), unchecked))
 end
 
