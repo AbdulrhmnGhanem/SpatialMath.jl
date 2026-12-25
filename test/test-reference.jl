@@ -3,7 +3,7 @@
 using LinearAlgebra
 using SpatialMath.TransformsND, SpatialMath.Transforms3D, SpatialMath.Transforms2D
 using SpatialMath.Quaternions, SpatialMath.Geometry2D, SpatialMath.Numeric
-import SpatialMath.Vector as Vec
+import SpatialMath.Vectors as Vec
 
 @testset "reference: SE(3)" begin
   w, wd = [0.3, -0.7, 1.1], [0.5, 0.2, -0.4]
