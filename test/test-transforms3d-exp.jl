@@ -4,6 +4,8 @@ using SpatialMath.TransformsND
 using LinearAlgebra
 using StaticArrays
 
+include("allocations.jl")
+
 @testset "exponential coordinates" begin
   R = rpy2r(0.2, 0.3, 0.4)
   T = rt2tr(R, [1, 2, 3])
@@ -39,6 +41,6 @@ end
   expo(T) = x2tr(tr2x(T; representation = :exp); representation = :exp)
   for f in (camera, expo)
     @inferred f(T)
-    @test (@allocated f(T)) == 0
+    @test allocs(f, T) == 0
   end
 end

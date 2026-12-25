@@ -2,6 +2,8 @@ using SpatialMath
 using LinearAlgebra
 using StaticArrays
 
+include("allocations.jl")
+
 const POSES = (
   SO2([0 -1; 1 0]),
   SE2([0 -1 3; 1 0 4; 0 0 1]),
@@ -26,7 +28,7 @@ const POSES = (
   @test hash(X * inv(X)) == hash(one(X))
   @test det(X) ≈ 1
   @test (@inferred X * X) isa P
-  @test (@allocated inv(X)) == 0
+  @test allocs(inv, X) == 0
   @test [X, X] .* X == [X * X, X * X]
   @test eval(Meta.parse(repr(X))) == X
   @test startswith(repr(MIME("text/plain"), X), string(P))

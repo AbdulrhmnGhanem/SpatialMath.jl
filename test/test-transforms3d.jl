@@ -3,6 +3,8 @@ using SpatialMath.TransformsND
 using LinearAlgebra
 using StaticArrays
 
+include("allocations.jl")
+
 @testset "elementary rotations" begin
   cases = (
     (rotx, [1 0 0; 0 0 -1; 0 1 0], [1 0 0; 0 -1 0; 0 0 -1]),
@@ -338,8 +340,7 @@ end
     (checks, (R, T)),
   )
     @inferred f(args...)
-    f(args...)
-    @test (@allocated f(args...)) == 0
+    @test allocs(f, args...) == 0
   end
 end
 

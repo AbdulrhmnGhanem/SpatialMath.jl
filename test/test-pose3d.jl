@@ -3,6 +3,8 @@ using StaticArrays
 using SpatialMath.Transforms3D
 using SpatialMath.TransformsND
 
+include("allocations.jl")
+
 const RPY1, RPY2 = (0.1, 0.2, 0.3), (-0.4, 0.6, 1.1)
 
 @testset "construct from translation and rotation" begin
@@ -187,7 +189,7 @@ end
       Y = from_euler(P, 0.1, θ, 0.3)
       @test from_euler(P, euler(Y)) ≈ Y
     end
-    @test (@allocated rpy(X)) == 0
+    @test allocs(rpy, X) == 0
   end
 end
 
@@ -301,7 +303,7 @@ end
   @test_throws DimensionMismatch exp(SO3, zeros(4, 4))
   @test_throws DomainError exp(SO3, ones(3, 3))
   @test @inferred(log(T)) isa SMatrix{4,4}
-  @test (@allocated log(T)) == 0
+  @test allocs(log, T) == 0
 end
 
 @testset "rotation and translation vectors" begin
@@ -516,7 +518,6 @@ end
   X, Y = SE3(1, 2, 3) * Rx(SE3, 0.3), SE3(3, 2, 1) * Ry(SE3, 0.4)
   f(X, Y) = (interp(X, Y, 0.3), delta(X, Y), angdist(X, Y), normalize(X), Ad(X), yaw_SE2(X))
   g(x) = (from_rpy(SE3, x, x, x), Rx(SE3, x; t = (x, x, x)), from_eulervec(SO3, (x, x, x)))
-  f(X, Y), g(0.1)
-  @test (@allocated f(X, Y)) == 0
-  @test (@allocated g(0.1)) == 0
+  @test allocs(f, X, Y) == 0
+  @test allocs(g, 0.1) == 0
 end

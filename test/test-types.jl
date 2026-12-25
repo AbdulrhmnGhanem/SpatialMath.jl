@@ -1,6 +1,8 @@
 using SpatialMath
 using StaticArrays
 
+include("allocations.jl")
+
 @testset "construction and validation" begin
   R, T = [0 -1 0; 1 0 0; 0 0 1], [0 -1 0 1; 1 0 0 2; 0 0 1 3; 0 0 0 1]
   @test SO3(R) isa SO3{Float64}
@@ -22,8 +24,12 @@ end
   @test_throws DomainError SO3([1 1e-6 0; 0 1 0; 0 0 1])
 end
 
+@testset "allocations are measured" begin
+  @test allocs(() -> zeros(8)) > 0
+  @test allocs(+, 1.0, 2.0) == 0
+end
+
 @testset "validation does not allocate" begin
-  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
   @test allocs(A -> SE2(A), one(SMatrix{3,3,Float64})) == 0
   @test allocs(A -> SE3(A), one(SMatrix{4,4,Float64})) == 0
 end

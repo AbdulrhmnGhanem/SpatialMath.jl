@@ -3,6 +3,8 @@ using LinearAlgebra: cross, dot, norm, normalize
 using StaticArrays: SA, SVector
 using Test
 
+include("allocations.jl")
+
 @testset "Line3 constructor" begin
   @test_throws DomainError Line3([1, 2, 3, 4, 5, 6])
   L = Line3([1, 2, 3, 4, 5, 6]; check = false)
@@ -485,7 +487,6 @@ end
   end
   a, b = line([1, 2, 3], [0.5, -1, 2]), line([-2, 0.5, 1], [1, 3, -0.7])
   X, bounds, π1 = one(SE3), SA[-5.0, 5, -5, 5, -5, 5], Plane3(1, 2, 3, 4)
-  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
   @test allocs(*, X, a) == 0
   @test allocs(distance, a, b) == 0
   @test allocs(commonperp, a, b) == 0

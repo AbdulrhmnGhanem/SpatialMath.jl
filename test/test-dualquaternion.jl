@@ -3,6 +3,8 @@ using LinearAlgebra
 using StaticArrays
 using Random: Xoshiro
 
+include("allocations.jl")
+
 quat(::Type{Q}, s, x, y, z) where {Q} = Q{Float64}(s, SA[x, y, z], SpatialMath.unchecked)
 
 # Rotation by θ around the unit vector along `axis`, then a translation.
@@ -275,7 +277,7 @@ end
   )
   for f in ops
     @inferred f()
-    @test (f(); @allocated f()) == 0
+    @test allocs(f) == 0
   end
   big8 = DualQuaternion(big.(1:8))
   @test inv(big8) isa DualQuaternion{BigFloat}

@@ -3,6 +3,8 @@ using LinearAlgebra
 using Random
 using StaticArrays
 
+include("allocations.jl")
+
 @testset "construct twists" begin
   S = Twist3([1, 2, 3, 4, 5, 6])
   @test S isa Twist3{Float64}
@@ -299,8 +301,6 @@ end
 end
 
 @testset "type stability and allocations" begin
-  # called through a function, so that global variables don't count
-  allocs(f, args...) = (f(args...); @allocated f(args...))
   for S in (Twist2([1, 2, 0.5]), Twist3([1, 2, 3], [0.4, -0.5, 0.6]))
     P, X = typeof(S), @inferred exp(S)
     for f in (vec, matrix, linear, angular, inv, theta, pole, normalize, isrevolute, Ad, ad)

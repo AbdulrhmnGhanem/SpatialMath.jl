@@ -4,6 +4,8 @@ using LinearAlgebra
 using Random
 using StaticArrays
 
+include("allocations.jl")
+
 @testset "rot2 and trot2" begin
   @test rot2(0) == I(2)
   @test rot2(π / 2) ≈ [0 -1; 1 0] ≈ rot2(90; unit = :deg)
@@ -315,8 +317,6 @@ end
     (chain, S),
   )
     @inferred f(x)
-    allocs(f, x) = @allocated f(x)
-    allocs(f, x)
     @test allocs(f, x) == 0
   end
 end

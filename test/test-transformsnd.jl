@@ -2,6 +2,8 @@ using SpatialMath.TransformsND
 using LinearAlgebra
 using StaticArrays
 
+include("allocations.jl")
+
 @testset "compose and split" begin
   R2, R3 = [0 -1; 1 0], [1 0 0; 0 0 -1; 0 1 0]
   @test rt2tr(R2, [3, 4]) == [0 -1 3; 1 0 4; 0 0 1]
@@ -50,7 +52,6 @@ end
 end
 
 @testset "checks of static matrices do not allocate" begin
-  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
   @test allocs(isskewa, skewa(SA[1.0, 2.0, 3.0])) == 0
   @test allocs(isskewa, skewa(SA[1.0, 2.0, 3.0, 4.0, 5.0, 6.0])) == 0
 end

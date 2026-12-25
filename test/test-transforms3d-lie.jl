@@ -6,6 +6,8 @@ using SpatialMath.Transforms3D
 using SpatialMath.TransformsND
 using Test
 
+include("allocations.jl")
+
 # Rotations built here, independently of the functions under test
 Rx(a) = [1 0 0; 0 cos(a) -sin(a); 0 sin(a) cos(a)]
 Ry(a) = [cos(a) 0 sin(a); 0 1 0; -sin(a) 0 cos(a)]
@@ -278,9 +280,7 @@ end
   g(T) = trlog(T)
   @test (@inferred f(T)) isa SVector{6,Float64}
   @test (@inferred g(T)) isa SMatrix{4,4,Float64}
-  allocs(f, x) = @allocated f(x)
   for h in (f, g, trexp ∘ f)
-    allocs(h, T)
     @test allocs(h, T) == 0
   end
 end

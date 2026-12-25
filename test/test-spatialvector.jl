@@ -2,6 +2,8 @@ using SpatialMath
 using LinearAlgebra
 using StaticArrays
 
+include("allocations.jl")
+
 const SPATIAL_VECTORS =
   (SpatialVelocity, SpatialAcceleration, SpatialForce, SpatialMomentum)
 
@@ -47,7 +49,7 @@ end
     @test_throws MethodError x - W(r2)
     @test x != W(r1)
   end
-  @test (@allocated 2x + y) == 0
+  @test allocs((x, y) -> 2x + y, x, y) == 0
 end
 
 @testset "show $V" for V in SPATIAL_VECTORS
@@ -112,7 +114,7 @@ end
     @test T1 * (T1 * x) ≈ (T1 * T1) * x
     @test one(SE3) * x == x
     @test (@inferred T1 * x) isa V{Float64}
-    @test (@allocated T1 * x) == 0
+    @test allocs(*, T1, x) == 0
   end
 end
 
@@ -161,7 +163,7 @@ end
   @test J * SpatialAcceleration(S2) == SpatialForce([-4, -26, 24, 138, -46, -12])
   @test_throws MethodError J * SpatialForce(S2)
   @test_throws MethodError J * J
-  @test (@allocated J * V1) == 0
+  @test allocs(*, J, V1) == 0
 
   m1, m2, r = 1.1, 2.2, (1, 2, 3)
   @test SpatialInertia(m1, r) + SpatialInertia(m2, r) ≈ SpatialInertia(m1 + m2, r)
@@ -199,7 +201,7 @@ end
   @test J ≈ SpatialInertia(2, T1 * [1, 2, 3], conjugation(T1, J1))
   @test inv(T1) * J ≈ I1
   @test T1 * (T1 * I1) ≈ (T1 * T1) * I1
-  @test (@allocated T1 * I1) == 0
+  @test allocs(*, T1, I1) == 0
 
   A = SpatialAcceleration(S2)
   @test J * (T1 * V1) ≈ T1 * (I1 * V1)

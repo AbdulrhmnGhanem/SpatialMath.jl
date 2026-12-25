@@ -5,6 +5,8 @@ using LinearAlgebra
 using Random
 using StaticArrays
 
+include("allocations.jl")
+
 spline_pose(t; rpy = (0, 0, 0)) = SE3(rt2tr(rpy2r(rpy...), t))
 rotation_error(X, Y) = norm(trlog(rotation(X)' * rotation(Y); twist = true, check = false))
 
@@ -273,14 +275,13 @@ end
   b, s = BSplineSE3(TUMBLE), InterpSplineSE3(TIMES, TUMBLE)
   @inferred InterpSplineSE3(TIMES, TUMBLE)
   velocity(s, t) = derivative(s, t; frame = :world)
-  allocations(f::F, args...) where {F} = (f(args...); @allocated f(args...))
   for x in (b, s)
     @test (@inferred x(0.3)) isa SE3{Float64}
     @test (@inferred derivative(x, 0.3)) isa Twist3{Float64}
     @test (@inferred velocity(x, 0.3)) isa Twist3{Float64}
-    @test allocations(x, 0.3) == 0
-    @test allocations(derivative, x, 0.3) == 0
-    @test allocations(velocity, x, 0.3) == 0
+    @test allocs(x, 0.3) == 0
+    @test allocs(derivative, x, 0.3) == 0
+    @test allocs(velocity, x, 0.3) == 0
   end
   # other precisions
   wide = [SE3{BigFloat}(trnorm(big.(matrix(X)))) for X in TUMBLE]

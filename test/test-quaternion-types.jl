@@ -6,6 +6,8 @@ using SpatialMath.Quaternions: qslerp, qconj
 using SpatialMath.Transforms3D: rotx, roty, rotz, rpy2r, eul2r, oa2r
 using SpatialMath.TransformsND: rt2tr, skew
 
+include("allocations.jl")
+
 @testset "construct quaternions" begin
   q = Quaternion(1, 2, 3, 4)
   @test q isa Quaternion{Float64}
@@ -638,10 +640,9 @@ end
     () -> increment(u, w),
     () -> u ≈ -u,
   )
-  alloc(f) = (f(); @allocated f())
   for f in ops
     @test (@inferred f()) isa Any
-    @test alloc(f) == 0
+    @test allocs(f) == 0
   end
 end
 

@@ -5,6 +5,8 @@ using LinearAlgebra
 using Random: Random, Xoshiro
 using StaticArrays
 
+include("allocations.jl")
+
 # Compares up to rounding, also when a value is zero.
 near(A, B) = isapprox(A, B; atol = 1e-12)
 
@@ -262,7 +264,6 @@ end
   @test (@inferred normalize(X)) isa SE2{Float64}
   @test (@inferred lift3(X)) isa SE3{Float64}
   @test (@inferred rand(SE2)) isa SE2{Float64}
-  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
   @test allocs(SE2, v) == 0
   @test allocs(S -> exp(SE2, S), v) == 0
   @test allocs(log, X) == 0
