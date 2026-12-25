@@ -101,7 +101,7 @@ isvalid_pose(::Type{<:Union{SO2,SO3}}, A::AbstractMatrix) =
 function isvalid_pose(::Type{<:Union{SE2,SE3}}, A::AbstractMatrix)
   n = size(A, 1)
   return isR(t2r(A); tol = _validtol(A)) &&
-         all(iszero, A[n, 1:(n-1)]) &&
+         all(j -> iszero(A[n, j]), 1:(n-1)) &&
          isone(A[n, n])
 end
 

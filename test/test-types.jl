@@ -21,3 +21,9 @@ end
   @test SO3(BigFloat[0 -1 0; 1 0 0; 0 0 1]) isa SO3{BigFloat}
   @test_throws DomainError SO3([1 1e-6 0; 0 1 0; 0 0 1])
 end
+
+@testset "validation does not allocate" begin
+  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
+  @test allocs(A -> SE2(A), one(SMatrix{3,3,Float64})) == 0
+  @test allocs(A -> SE3(A), one(SMatrix{4,4,Float64})) == 0
+end
