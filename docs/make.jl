@@ -27,6 +27,7 @@ makedocs(;
   sitename = "SpatialMath.jl",
   format = Documenter.HTML(;
     canonical = "https://AbdulrhmnGhanem.github.io/SpatialMath.jl",
+    size_threshold_ignore = ["95-reference.md"], # all docstrings on one page
   ),
   pages = ["index.md"; numbered_pages],
 )
