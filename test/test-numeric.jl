@@ -1,11 +1,7 @@
 using SpatialMath.Numeric
+using SpatialMath.Transforms3D: rotx, roty, rotz, rpy2r
 using LinearAlgebra: I
 using StaticArrays: SA, SArray, SMatrix, SVector
-
-rotx(θ) = SA[1 0 0; 0 cos(θ) -sin(θ); 0 sin(θ) cos(θ)]
-roty(θ) = SA[cos(θ) 0 sin(θ); 0 1 0; -sin(θ) 0 cos(θ)]
-rotz(θ) = SA[cos(θ) -sin(θ) 0; sin(θ) cos(θ) 0; 0 0 1]
-rpy2r(x) = rotz(x[3]) * roty(x[2]) * rotx(x[1])
 
 @testset "numjac" begin
   f(x) = SA[x[1]*x[2], sin(x[1]), exp(x[2])]
