@@ -114,7 +114,7 @@ end
   return rt2tr(_expso3(w), _leftjac(w) * v)
 end
 
-_isunit(v) = abs(norm(v) - 1) < 20 * _lie_eps(eltype(v))
+_isunit(v) = abs(_length(v) - 1) < 20 * _lie_eps(eltype(v))
 
 """
     trexp(S; check = true)
@@ -138,7 +138,7 @@ With `θ` the result is `exp(S * θ)`, and `S` must be a unit twist (or zero).
 end
 @inline function _trexp(ξ::SVector{6}, θ::Real)
   v, w = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
-  nw = norm(w)
+  nw = _length(w)
   unit = _isunit(w) || (nw < 20 * _lie_eps(typeof(nw)) && _isunit(v))
   unit || iszero(ξ) || throw(DomainError(ξ, "S must be a unit twist if θ is given"))
   return _expse3(ξ * θ)
@@ -305,8 +305,8 @@ function tr2angvec(T::AbstractMatrix; unit::Symbol = :rad, check::Bool = false)
   R = _rotpart(T; check = false, tol = 20)
   check && _checkSO3(R, 20)
   w = _logso3(R)
-  θ = norm(w)
-  v = iszero(θ) ? zero(w) : w / θ
+  θ = _length(w)
+  v = θ > 0 ? w / θ : zero(w)
   return _fromrad(θ, unit), v
 end
 

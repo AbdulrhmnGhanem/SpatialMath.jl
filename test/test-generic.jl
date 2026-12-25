@@ -62,3 +62,33 @@ end
     @test ad_error(x -> Twist2(SE2(x[1], x[2], x[3])), [1, 2, θ]) < 1e-10
   end
 end
+
+@testset "zero lengths of dual numbers" begin
+  # rounding makes the value of R * R' - I exactly zero, but not its derivatives
+  for R in HARD
+    @test ad_error(x -> trlog(_near(R, x); twist = true), zeros(3)) < 1e-9
+  end
+  ε = Dual(0.0, 1.0)
+  @test isskew(SA[0 ε; ε 0])
+  @test iszerovec(SA[ε, 0])
+  # the angle of no rotation has no derivative, but it does have a value
+  for (θ, v) in (tr2angvec(rotx(ε)), angvec(Rx(UnitQuaternion, ε)))
+    @test ForwardDiff.value(θ) == 0
+    @test ForwardDiff.value.(v) == [0, 0, 0]
+  end
+  # a unit translation whose rotation varies
+  @test ForwardDiff.value.(trexp(SA[1, 0, 0, 0, 0, ε], 2.0)) == transl(2, 0, 0)
+  @test isprismatic(Twist3((1, 0, 0, 0, 0, ε)))
+end
+
+@testset "a distance of zero has a value for dual numbers" begin
+  v = ForwardDiff.value
+  θ = Dual(0.3, 1.0)
+  for m in 0:6
+    @test v(angdist(Rx(SO3, θ), Rx(SO3, 0.3); metric = m)) == 0
+  end
+  @test v(angdist(Rx(UnitQuaternion, θ), Rx(UnitQuaternion, 0.3))) == 0
+  @test v(theta(Twist3((1, 0, 0, 0, 0, Dual(0.0, 1.0))))) == 0
+  s = SpatialMath.Geometry2D.LineSegment2((0.0, 0.0), (2.0, 0.0))
+  @test v(SpatialMath.Geometry2D.distance(s, (1.0, Dual(0.0, 1.0)))) == 0
+end

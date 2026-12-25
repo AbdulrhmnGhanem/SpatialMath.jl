@@ -10,7 +10,7 @@ using Printf: Printf
 using StaticArrays: SA, SMatrix, SVector
 
 using ..TransformsND
-using ..TransformsND: _smat, _svec
+using ..TransformsND: _length, _smat, _svec
 using ..Angle
 using ..Vectors: unitvec
 

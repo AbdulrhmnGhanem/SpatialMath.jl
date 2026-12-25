@@ -439,7 +439,7 @@ Smallest rotation angle, in [0, π], between the orientations of two unit quater
 function qangle(q1, q2)
   a, b = _quat(q1), _quat(q2)
   # q and -q are the same rotation
-  lo, hi = minmax(norm(a - b), norm(a + b))
+  lo, hi = minmax(_length(a - b), _length(a + b))
   return 4 * atan(lo, hi)
 end
 

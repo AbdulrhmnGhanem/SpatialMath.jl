@@ -570,8 +570,8 @@ angdist(X::SE3, Y::SE3; metric::Integer = 6) = _angdist(rotation(X), rotation(Y)
 
 function _angdist(A, B, metric)
   metric in 0:6 || throw(ArgumentError("metric must be from 0 to 6, got $metric"))
-  metric == 5 && return norm(A - B)
-  metric == 6 && return norm(trlog(A * B'; twist = true, check = false))
+  metric == 5 && return TransformsND._length(A - B)
+  metric == 6 && return TransformsND._length(trlog(A * B'; twist = true, check = false))
   θ = Quaternions.qangle(r2q(A), r2q(B))
   metric == 0 && return 2 * sin(θ / 4)^2
   return metric == 4 ? θ : θ / 2

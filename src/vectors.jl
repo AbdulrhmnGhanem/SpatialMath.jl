@@ -19,7 +19,7 @@ export unitvec,
 using LinearAlgebra: LinearAlgebra, norm, dot
 using StaticArrays: SVector
 
-using ..TransformsND: _svec
+using ..TransformsND: _svec, _length
 
 """
     unitvec(v; tol = 20)
@@ -66,7 +66,7 @@ normsq(v) = dot(v, v)
 Test whether `v` has zero length. Tolerances are as for [`isunitvec`](@ref).
 """
 iszerovec(v; tol = 20, atol = tol * eps(Float64), rtol = eps(Float64)) =
-  isapprox(norm(v), 0; atol, rtol)
+  isapprox(_length(v), 0; atol, rtol)
 
 """
     isnearzero(x; tol = 20)

@@ -248,8 +248,8 @@ function _logvec(q::AbstractQuaternion)
     r = x / s^2
     return v * ((1 - r / 3 * (1 - 3 * r / 5)) / s)
   end
-  n = norm(v)
-  return iszero(n) ? zero(v / one(n)) : v * (atan(n, s) / n)
+  n = TransformsND._length(v)
+  return n > 0 ? v * (atan(n, s) / n) : zero(v / one(n))
 end
 
 """
@@ -461,9 +461,9 @@ Rotation angle `θ` in [0, π] and unit vector `v` along the axis, which is zero
 function angvec(q::UnitQuaternion; unit::Symbol = :rad)
   p = Quaternions.qpositive(vec(q))
   v = p[SA[2, 3, 4]]
-  n = norm(v)
+  n = TransformsND._length(v)
   θ = Transforms3D._fromrad(2 * atan(n, p[1]), unit)
-  return θ, iszero(n) ? zero(v) : v / n
+  return θ, n > 0 ? v / n : zero(v)
 end
 
 """

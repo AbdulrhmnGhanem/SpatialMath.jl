@@ -29,6 +29,14 @@ _eps(::Type{T}) where {T<:AbstractFloat} = max(Float64(eps(T)), eps(Float64))
 _eps(::Type) = eps(Float64)
 _eps(A::AbstractArray) = _eps(eltype(A))
 
+"""
+Length of a vector or matrix, for comparisons. For dual numbers `norm` gives NaN at zero,
+where only its derivative is undefined, and then every comparison is false.
+"""
+_length(x) = _length(eltype(x), x)
+_length(::Type{<:Union{AbstractFloat,Integer,Rational}}, x) = norm(x)
+_length(::Type, x) = sqrt(sum(abs2, x))
+
 _checkR(R) = isR(R) || throw(DomainError(R, "not a valid rotation matrix"))
 
 """
@@ -113,7 +121,7 @@ The tolerance is in units of the element type's machine epsilon.
 """
 function isR(R::AbstractMatrix; tol::Real = 20)
   size(R, 1) == size(R, 2) || return false
-  return norm(R * R' - I) < tol * _eps(R) && det(R) > 0
+  return _length(R * R' - I) < tol * _eps(R) && det(R) > 0
 end
 
 """
@@ -123,7 +131,7 @@ Test whether `S` is skew-symmetric, i.e. an element of so(n).
 """
 function isskew(S::AbstractMatrix; tol::Real = 20)
   size(S, 1) == size(S, 2) || return false
-  return norm(S + transpose(S)) < tol * _eps(S)
+  return _length(S + transpose(S)) < tol * _eps(S)
 end
 
 """

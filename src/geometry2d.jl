@@ -7,7 +7,7 @@ module Geometry2D
 
 using LinearAlgebra: LinearAlgebra, I, cross, det, dot, norm, tr
 using StaticArrays: SA, SMatrix, SVector
-using ..TransformsND: homtrans
+using ..TransformsND: _length, homtrans
 
 import Base: contains
 
@@ -209,9 +209,9 @@ function distance(s::LineSegment2, p)
   q = _euclid(p)
   d = s.p2 - s.p1
   len² = dot(d, d)
-  iszero(len²) && return norm(q - s.p1)
+  len² > 0 || return _length(q - s.p1)
   t = clamp(dot(q - s.p1, d) / len², 0, 1)
-  return norm(q - (s.p1 + t * d))
+  return _length(q - (s.p1 + t * d))
 end
 
 # Rounding error to allow when testing whether points of this size coincide.
