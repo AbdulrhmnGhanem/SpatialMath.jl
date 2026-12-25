@@ -1,6 +1,5 @@
 module Angle
 
-using Match: @match
 using StaticArrays: StaticVector, SVector
 using Statistics: mean
 
@@ -73,13 +72,11 @@ Wrap angles to the range selected by `mode`:
 | `:mpi22pi2` | [-π/2, π/2]  | [`wrap_mpi2_pi2`](@ref) |
 """
 function angle_wrap(θ; mode = :mpi2pi)
-  @match mode begin
-    :mpi2pi => wrap_mpi_pi(θ)
-    :zero2pi => wrap_0_pi(θ)
-    :zero22pi => wrap_0_2pi(θ)
-    :mpi22pi2 => wrap_mpi2_pi2(θ)
-    _ => throw(ArgumentError("Invalid mode: $mode"))
-  end
+  mode === :mpi2pi && return wrap_mpi_pi(θ)
+  mode === :zero22pi && return wrap_0_2pi(θ)
+  mode === :zero2pi && return wrap_0_pi(θ)
+  mode === :mpi22pi2 && return wrap_mpi2_pi2(θ)
+  throw(ArgumentError("Invalid mode: $mode"))
 end
 
 """
