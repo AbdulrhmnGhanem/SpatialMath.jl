@@ -190,3 +190,12 @@ end
   @test translation(ctraj(X, Y, 7)[2])[1] ≈ 1 // big(16) rtol = 1e-70
   @test ctraj(Rx(SE3, 0.1f0), Rx(SE3, 0.5f0), 4) isa Base.Vector{SE3{Float32}}
 end
+
+@testset "Float32 stays Float32" begin
+  P = Float32[0 1 2 0.5; 0 0.3 1 2]
+  @test ICP2d(P, P) isa SMatrix{3,3,Float32}
+  L = from_points(Line3, Float32[0.1, 0.2, -0.3], Float32[0.6, -0.5, 0.4])
+  hit = SpatialMath.intersect_volume(L, (-1, 1, -1, 1, -1, 1))
+  @test eltype(hit.lam) == Float32
+  @test eltype(hit.p[1]) == Float32
+end

@@ -432,7 +432,8 @@ function ICP2d(
   min_delta_err::Real = 1e-4,
 )
   ref, src = _points(reference), _points(source)
-  X = trnorm2(float.(_smat(Val(3), T)))
+  E = promote_type(eltype(eltype(ref)), eltype(eltype(src)), eltype(T))
+  X = trnorm2(E.(_smat(Val(3), T)))
   err = Inf
   for _ in 1:max_iter
     R, t = tr2rt(X)
