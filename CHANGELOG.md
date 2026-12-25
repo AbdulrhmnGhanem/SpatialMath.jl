@@ -16,9 +16,13 @@ This is the first version: a port of the Spatial Math toolboxes for [Python](htt
 - `Line3` and `Plane3`, and `Line2`, `LineSegment2`, `Polygon2` and `Ellipse` in the submodule `Geometry2D`.
 - Spatial vectors and inertias for rigid-body dynamics.
 - Splines through poses, `BSplineSE3` and `InterpSplineSE3`, and a function to reduce the number of poses in a trajectory.
-- Submodules with functions on plain matrices and vectors, which keep the names of the toolboxes: `TransformsND`, `Transforms2D`, `Transforms3D`, `Quaternions`, `Vector`, `Angle` and `Numeric`.
+- Submodules with functions on plain matrices and vectors, which keep the names of the toolboxes: `TransformsND`, `Transforms2D`, `Transforms3D`, `Quaternions`, `Vectors`, `Angle` and `Numeric`.
 - Points of shapes such as `sphere` and `ellipse` for plotting, and recipes for Plots.jl.
 - Guides for users of the Python and MATLAB toolboxes, with a list of the results that differ.
+
+### Changed
+
+- **Breaking:** the submodule `Vector` is now called `Vectors`, so `using SpatialMath.Vector` becomes `using SpatialMath.Vectors`. The old name hid Julia's own `Vector` type.
 
 ### Fixed
 
