@@ -277,8 +277,7 @@ _floattype(::Type{<:AbstractPose{3,T}}) where {T<:AbstractFloat} = T
 for P in (:SO3, :SE3)
   @eval begin
     Base.rand(rng::AbstractRNG, ::Random.SamplerType{Q}) where {Q<:$P} = rand(rng, Q)
-    Base.rand(::Type{Q}; kwargs...) where {Q<:$P} =
-      rand(Random.default_rng(), Q; kwargs...)
+    Base.rand(::Type{Q}; kwargs...) where {Q<:$P} = rand(Random.default_rng(), Q; kwargs...)
     # makes an array with a concrete element type
     Base.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
   end

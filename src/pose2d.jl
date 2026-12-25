@@ -234,12 +234,10 @@ for P in (:SO2, :SE2)
       Random.Sampler(G, $P{Float64}, n)
     Base.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
 
-    Base.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) =
-      _rand2(rng, $P{Float64}; kwargs...)
+    Base.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) = _rand2(rng, $P{Float64}; kwargs...)
     Base.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
       _rand2(rng, $P{T}; kwargs...)
-    Base.rand(::Type{X}; kwargs...) where {X<:$P} =
-      rand(Random.default_rng(), X; kwargs...)
+    Base.rand(::Type{X}; kwargs...) where {X<:$P} = rand(Random.default_rng(), X; kwargs...)
   end
 end
 

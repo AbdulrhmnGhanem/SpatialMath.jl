@@ -427,8 +427,7 @@ for (P, G) in ((:Twist2, :SE2), (:Twist3, :SE3))
     Base.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) = rand(rng, $P{Float64}; kwargs...)
     Base.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
       $P{T}(rand(rng, $G{T}; kwargs...))
-    Base.rand(::Type{Q}; kwargs...) where {Q<:$P} =
-      rand(Random.default_rng(), Q; kwargs...)
+    Base.rand(::Type{Q}; kwargs...) where {Q<:$P} = rand(Random.default_rng(), Q; kwargs...)
 
     # the element type of arrays such as rand(Twist3, 5)
     Base.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
