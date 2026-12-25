@@ -7,6 +7,7 @@ type: software
 authors:
   - given-names: Abdulrhmn
     family-names: Ghanem
+    email: research@abdulrhmnghanem.tech
 repository-code: "https://github.com/AbdulrhmnGhanem/SpatialMath.jl"
 url: "https://AbdulrhmnGhanem.github.io/SpatialMath.jl"
 abstract: >-
