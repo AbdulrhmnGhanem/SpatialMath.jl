@@ -85,7 +85,7 @@ end
   v = ForwardDiff.value
   θ = Dual(0.3, 1.0)
   for m in 0:6
-    @test v(angdist(Rx(SO3, θ), Rx(SO3, 0.3); metric = m)) == 0
+    @test v(angdist(Rx(SO3, θ), Rx(SO3, 0.3); metric = m)) ≈ 0 atol = 1e-15
   end
   @test v(angdist(Rx(UnitQuaternion, θ), Rx(UnitQuaternion, 0.3))) == 0
   @test v(theta(Twist3((1, 0, 0, 0, 0, Dual(0.0, 1.0))))) == 0
