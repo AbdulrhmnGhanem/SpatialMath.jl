@@ -5,8 +5,8 @@ message: >-
   metadata from this file.
 type: software
 authors:
-  - given-names: AbdulrhmnGhanem
-    email: research@abdulrhmnghanem.tech
+  - given-names: Abdulrhmn
+    family-names: Ghanem
 repository-code: "https://github.com/AbdulrhmnGhanem/SpatialMath.jl"
 url: "https://AbdulrhmnGhanem.github.io/SpatialMath.jl"
 abstract: >-
