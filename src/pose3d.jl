@@ -613,13 +613,16 @@ mean. Load `mean` with `using Statistics`.
 function Statistics.mean(Xs::AbstractArray{<:SO3}; tol::Real = 20)
   isempty(Xs) && throw(ArgumentError("mean of an empty array of rotations"))
   M = first(Xs)
-  previous = oftype(float(real(one(eltype(M)))), Inf)
-  # Convergence is quick. Rounding can stop it just short of the tolerance.
+  T = eltype(M)
+  previous = convert(T, Inf)
+  # Convergence is quick. Rounding can stop it just short of the tolerance. The derivatives
+  # of dual numbers converge later than the values, so use all iterations for them.
   for _ in 1:100
     w = _meaneulervec(M, Xs)
-    step = norm(w)
+    step = TransformsND._length(w)
     M = normalize(M * exp(SO3, w))
-    (step < tol * eps(typeof(step)) || (step < 1e-6 && step ≥ previous)) && break
+    converged = step < tol * eps(T) || (step < 1e-6 && step ≥ previous)
+    T <: AbstractFloat && converged && break
     previous = step
   end
   return M

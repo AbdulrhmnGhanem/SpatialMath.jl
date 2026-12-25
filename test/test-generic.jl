@@ -199,3 +199,10 @@ end
   @test eltype(hit.lam) == Float32
   @test eltype(hit.p[1]) == Float32
 end
+
+@testset "derivatives of the mean rotation" begin
+  M(x) = mean([SO3(trexp(x[1:3])), SO3(trexp(x[4:6])), SO3(trexp(x[7:9]))])
+  @test ad_error(M, [ω3; ω3; ω3]) < 1e-9
+  @test ad_error(M, [ω3; -ω3; 2ω3]) < 1e-9
+  @test ad_error(M, [0, 0, 0, 0, 0, 0.6, 0, 0, -0.6]) < 1e-9
+end
