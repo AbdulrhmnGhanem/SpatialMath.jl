@@ -1,0 +1,64 @@
+# Element types other than Float64: dual numbers, BigFloat and Float32.
+using ForwardDiff: ForwardDiff, Dual
+using LinearAlgebra, StaticArrays
+using SpatialMath.Transforms3D, SpatialMath.Transforms2D, SpatialMath.TransformsND
+using SpatialMath.Vectors, SpatialMath.Angle
+using SpatialMath.Quaternions: r2q, q2r, qslerp
+using Statistics: mean
+
+_numbers(x::Number) = [x]
+_numbers(x::AbstractArray) = reduce(vcat, map(_numbers, collect(vec(x))))
+_numbers(x::Union{Tuple,NamedTuple}) = reduce(vcat, map(_numbers, collect(values(x))))
+_numbers(X::AbstractPose) = collect(vec(matrix(X)))
+_numbers(x) = collect(vec(x))
+
+"""
+Largest difference of the Jacobian of `f` at `x` from finite differences in `BigFloat`,
+in the given columns.
+
+It takes one column at a time, always with the same type of dual number. That way functions
+aren't compiled again for every `f` and length of `x`.
+"""
+function ad_error(@nospecialize(f), x; columns = eachindex(x), h = big"1e-20")
+  X = BigFloat.(x)
+  return maximum(columns) do i
+    y = _numbers(f([Dual(Float64(x[j]), Float64(i == j)) for j in eachindex(x)]))
+    e = [i == j ? h : zero(h) for j in eachindex(x)]
+    d = (_numbers(f(X + e)) - _numbers(f(X - e))) / 2h
+    Float64(maximum(abs, ForwardDiff.partials.(y, 1) - d))
+  end
+end
+
+const ω3, ξ6 = [0.3, -0.5, 0.7], [1.0, -2.0, 0.5, 0.3, -0.5, 0.7]
+const HARD = [(rotx, 0.0), (rotx, 0.8), (roty, 3.0), (rotx, π), (roty, π), (rotz, π)]
+# A rotation or a pose with coordinates x around a base rotation
+_near((rot, θ), x) = rot(eltype(x)(Float64(θ))) * trexp(x[1:3])
+_nearpose((rot, θ), x) =
+  SE3(rt2tr(rot(eltype(x)(Float64(θ))), (1, 2, 3)) * trexp(x[1:6]))
+
+@testset "derivatives of exponentials" begin
+  for w in (ω3, zeros(3), [1e-9, 0, 2e-9], [2.0, 0, 0], [0, Float64(π), 0])
+    @test ad_error(rodrigues, w) < 1e-10
+    @test ad_error(exp2jac, w) < 1e-10
+    @test ad_error(trexp, [1; -2; 0.5; w]) < 1e-10
+    @test ad_error(x -> exp(Twist3(x)), [1; -2; 0.5; w]) < 1e-10
+    @test ad_error(x -> from_eulervec(UnitQuaternion, x), w) < 1e-10
+    @test ad_error(x -> rotvelxform(x; inverse = true, representation = :exp), w) < 1e-10
+    @test ad_error(trexp2, [1, 2, w[2]]) < 1e-10
+  end
+  H = ForwardDiff.jacobian(x -> ForwardDiff.jacobian(rodrigues, x), zeros(3))
+  @test all(isfinite, H)
+end
+
+@testset "derivatives of logarithms" begin
+  for R in HARD
+    @test ad_error(x -> Twist3(_nearpose(R, x)), zeros(6)) < 1e-9
+    @test ad_error(x -> eulervec(UnitQuaternion(_nearpose(R, x))), zeros(6)) < 1e-9
+    @test ad_error(x -> UnitDualQuaternion(_nearpose(R, x)), zeros(6)) < 1e-9
+    @test ad_error(x -> r2q(_near(R, x)), zeros(3)) < 1e-9
+    @test ad_error(x -> interp(_nearpose(R, x), 0.25), zeros(6)) < 1e-9
+  end
+  for θ in (0.0, 1e-3, 3.0)
+    @test ad_error(x -> Twist2(SE2(x[1], x[2], x[3])), [1, 2, θ]) < 1e-10
+  end
+end
