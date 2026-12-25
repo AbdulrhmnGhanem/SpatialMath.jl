@@ -1,4 +1,4 @@
-using SpatialMath.Vector
+using SpatialMath.Vectors
 using Symbolics
 using LinearAlgebra
 using StaticArrays: SA, SVector
