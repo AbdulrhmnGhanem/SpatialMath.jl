@@ -6,6 +6,7 @@ All functions accept any `AbstractMatrix`/vector/tuple and return `StaticArrays`
 module Transforms2D
 
 using LinearAlgebra: norm
+using Printf: Printf
 using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
@@ -191,7 +192,7 @@ function _checkunittwist(S)
   w = S[end]
   atol = 20 * eps(float(eltype(S)))
   isunit(x) = abs(x - 1) < atol
-  isunit(abs(w)) && return nothing
+  (isunit(abs(w)) || iszero(S)) && return nothing
   length(S) == 3 && abs(w) < atol && isunit(hypot(S[1], S[2])) && return nothing
   throw(DomainError(S, "must be a unit twist when θ is given"))
 end
@@ -202,7 +203,8 @@ end
 
 Exponential of an element of so(2) or se(2). `S` is a 2×2 skew-symmetric matrix, a scalar
 or a 1-vector for so(2), or a 3×3 augmented skew-symmetric matrix or a twist `[vx, vy, ω]`
-for se(2). With `θ`, `S` must be a unit twist and the result is the motion by `θ` along it.
+for se(2). With `θ`, `S` must be a unit twist (or zero) and the result is the motion by `θ`
+along it.
 `check` tests that a matrix `S` of plain (not dual or symbolic) numbers has the right
 structure.
 """
@@ -343,34 +345,35 @@ trinterp2(::Nothing, stop::AbstractMatrix, s::Real; shortest::Bool = true) =
   trinterp2(stop, s)
 
 """
-    tr2str2(T; label = "", digits = 3, unit = :deg)
+    tr2str2(T; label = "", fmt = "%.3g", unit = :deg)
 
 Compact single-line string for an SO(2) or SE(2) matrix, such as `"t = 1, 2; 17.2°"`.
-Numbers are rounded to `digits` significant digits.
+`fmt` is the `Printf` format of each number.
 """
 function tr2str2(
   T::AbstractMatrix;
   label::AbstractString = "",
-  digits::Integer = 3,
+  fmt::AbstractString = "%.3g",
   unit::Symbol = :deg,
 )
   ishom2(T) || isrot2(T) || _badsize(T)
-  fmt(x) = _num2str(x, digits)
+  f = Printf.Format(fmt)
+  str(x) = _num2str(f, x)
   prefix = isempty(label) ? "" : "$label: "
-  pos = ishom2(T) ? "t = $(join(map(fmt, tr2pos2(T)), ", ")); " : ""
-  θ = fmt(_fromrad(_angle(T), unit))
+  pos = ishom2(T) ? "t = $(join(map(str, tr2pos2(T)), ", ")); " : ""
+  θ = str(_fromrad(_angle(T), unit))
   return string(prefix, pos, θ, unit === :deg ? "°" : " rad")
 end
 
-_num2str(x::Real, digits) = string(x)
-function _num2str(x::Union{AbstractFloat,Integer,Rational}, digits)
-  y = Float64(x)
-  abs(y) ≤ 20 * eps(Float64) && return "0"
-  return replace(string(round(y; sigdigits = digits)), r"\.0(?=$|e)" => "")
+# Dual and symbolic numbers are printed in full.
+_num2str(f, x::Real) = string(x)
+function _num2str(f, x::Union{AbstractFloat,Integer,Rational})
+  y = float(x)
+  return Printf.format(f, abs(y) ≤ 20 * eps(Float64) ? zero(y) : y)
 end
 
 """
-    trprint2([io = stdout], T; label = "", digits = 3, unit = :deg)
+    trprint2([io = stdout], T; label = "", fmt = "%.3g", unit = :deg)
 
 Print the string made by [`tr2str2`](@ref) and a newline.
 """

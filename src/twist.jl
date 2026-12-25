@@ -1,6 +1,4 @@
 # Twists: elements of se(2) and se(3), stored as [v; ω].
-#
-# In this module the name `Vector` refers to the submodule, so arrays use `Base.Vector`.
 
 using .Transforms2D: _torad, tr2adjoint2, trexp2, trlog2
 using .Transforms3D: tr2adjoint, trexp, trlog
@@ -103,6 +101,7 @@ for P in (:Twist2, :Twist3)
     Base.one(::Type{P}) where {P<:$P} = zero(P)
 
     Base.:(==)(S::$P, U::$P) = S.S == U.S
+    Base.isequal(S::$P, U::$P) = isequal(S.S, U.S)
     Base.isapprox(S::$P, U::$P; kwargs...) = isapprox(S.S, U.S; kwargs...)
     Base.hash(S::$P, h::UInt) = hash(S.S, hash($(QuoteNode(P)), h))
 
@@ -122,6 +121,7 @@ also their multiplicative identity.
 """
 Base.zero(S::AbstractTwist) = zero(typeof(S))
 Base.one(S::AbstractTwist) = zero(typeof(S))
+Base.copy(S::AbstractTwist) = S # immutable; needed by power_by_squaring
 
 """
     inv(S)
@@ -142,6 +142,17 @@ function Base.show(io::IO, ::MIME"text/plain", S::AbstractTwist)
   ω = angular(S)
   return ω isa Real ? print(io, " ω = ", ω) : print(io, " ω = [", join(ω, ", "), "]")
 end
+
+"""
+    strline(S::AbstractTwist; kwargs...)
+    printline([io = stdout], S::AbstractTwist; kwargs...)
+
+Compact single-line string for the pose `exp(S)` of a twist, and print it. The options are
+those for the pose.
+"""
+strline(S::AbstractTwist; kwargs...) = strline(exp(S); kwargs...)
+printline(io::IO, S::AbstractTwist; kwargs...) = println(io, strline(S; kwargs...))
+printline(S::AbstractTwist; kwargs...) = printline(stdout, S; kwargs...)
 
 export unit_revolute, unit_prismatic
 
@@ -336,6 +347,7 @@ end
 
 SE2(S::Twist2) = exp(S)
 SE3(S::Twist3) = exp(S)
+SE2{T}(S::Twist2) where {T<:Real} = SE2{T}(exp(S))
 Twist2(X::SE2) = Twist2(trlog2(X.A; twist = true, check = false), unchecked)
 Twist3(X::SE3) = Twist3(trlog(X.A; twist = true, check = false), unchecked)
 
@@ -343,15 +355,19 @@ Twist3(X::SE3) = Twist3(trlog(X.A; twist = true, check = false), unchecked)
     S * U
     S * X
     X * S
+    S^n
 
 Composition of twists and poses, each twist standing for the motion `exp(S)`. Two twists
 give a twist, whose rotation angle is at most π; `prod` composes a vector of them. A twist and a
-pose give a pose.
+pose give a pose. `S^n` is the product of `n` factors `S`, or `inv(S)` if `n` is negative.
 
 With a number, `S * a` and `a * S` scale the twist.
 """
 Base.:*(S::Twist2, U::Twist2) = Twist2(exp(S) * exp(U))
 Base.:*(S::Twist3, U::Twist3) = Twist3(exp(S) * exp(U))
+function Base.:^(S::AbstractTwist, n::Integer)
+  return n < 0 ? Base.power_by_squaring(inv(S), -n) : Base.power_by_squaring(S, n)
+end
 Base.:*(S::Twist2, X::SE2) = exp(S) * X
 Base.:*(S::Twist3, X::SE3) = exp(S) * X
 Base.:*(X::SE2, S::Twist2) = X * exp(S)
@@ -381,6 +397,13 @@ function ad(S::Twist3)
   V, Ω = skew(linear(S)), skew(angular(S))
   return vcat(hcat(Ω, V), hcat(zero(Ω), Ω))
 end
+
+"""
+    ad(X::SE2)
+
+Logarithm of the adjoint matrix of a pose, `ad(Twist2(X))`, so that `exp(ad(X)) ≈ Ad(X)`.
+"""
+ad(X::SE2) = ad(Twist2(X))
 
 """
     line(S::Twist3)

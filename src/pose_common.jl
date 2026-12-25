@@ -18,7 +18,8 @@ for P in (:SO2, :SE2, :SO3, :SE3)
     Base.:*(X::$P, Y::$P) = $P(X.A * Y.A, unchecked)
     Base.:(==)(X::$P, Y::$P) = X.A == Y.A
     Base.isapprox(X::$P, Y::$P; kwargs...) = isapprox(X.A, Y.A; kwargs...)
-    # Adding zero turns -0.0 into 0.0: they are equal, so they must hash alike.
+    Base.isequal(X::$P, Y::$P) = isequal(X.A, Y.A)
+    # Adding zero turns -0.0 into 0.0, so that `==` implies the same hash.
     Base.hash(X::$P, h::UInt) = hash(X.A .+ zero(eltype(X.A)), hash($(QuoteNode(P)), h))
   end
 end

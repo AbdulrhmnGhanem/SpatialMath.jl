@@ -151,3 +151,13 @@ using LinearAlgebra
     @test isempty(Test.detect_ambiguities(Geometry2D))
   end
 end
+
+@testset "Area and centroid far from the origin" begin
+  # The moments about the origin lose all digits of the centroid here.
+  for o in (0.0, 5e5, 1e8)
+    p = Polygon2([0.0 3 0; 0 0 3] .+ [o, -2o])
+    @test area(p) == 4.5
+    @test centroid(p) == [o + 1, 1 - 2o]
+    @test radius(p) ≈ sqrt(5)
+  end
+end

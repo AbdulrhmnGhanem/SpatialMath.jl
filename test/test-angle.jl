@@ -134,7 +134,7 @@ end
     @test @inferred(f(5)) isa Float64
     @test @inferred(f(5.0f0)) isa Float32
     @test @inferred(f(SA[5.0, 6.0])) isa SVector{2,Float64}
-    @test @inferred(f([5.0])) isa Base.Vector{Float64}
+    @test @inferred(f([5.0])) isa Vector{Float64}
     @test abs(sin(2f(big(20.0)))) ≈ abs(sin(big(40.0))) rtol = 1e-70
     # large angles used to overflow the conversion to Int
     @test isfinite(f(1e25))
@@ -172,7 +172,7 @@ end
   @test allocs(s1, s2, modes) == 0
 
   @test vector_diff([1, 2], [3, 5], "rr") == [-2, -3]
-  @test vector_diff([1, 2], [3, 5], "rc") isa Base.Vector{Float64}
+  @test vector_diff([1, 2], [3, 5], "rc") isa Vector{Float64}
   @test_throws ArgumentError vector_diff([1, 2], [3, 5], "rx")
   @test_throws ArgumentError vector_diff([1, 2], [3, 5], (:r, :foo))
   @test_throws DimensionMismatch vector_diff([1, 2], [3, 5], "r")
@@ -204,4 +204,13 @@ end
 @testset "statistics of no angles" begin
   @test isnan(angle_mean(Float64[]))
   @test isnan(angle_std(Float64[]))
+end
+
+@testset "wrap_0_2pi never returns 2π" begin
+  for θ in (-1e-300, -1e-17, -1e-16, -1.0f-9)
+    @test wrap_0_2pi(θ) === zero(θ)
+  end
+  @test wrap_0_2pi(-1e-15) ≈ 2π
+  @test wrap_0_2pi(-1e-15) < 2π
+  @test isnan(wrap_0_2pi(NaN))
 end

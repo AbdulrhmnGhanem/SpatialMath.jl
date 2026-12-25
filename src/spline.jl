@@ -33,10 +33,10 @@ therefore depends on the choice of reference frame, and swings the long way arou
 the orientations of neighbouring control poses are on opposite sides of a half turn.
 """
 struct BSplineSE3{T<:Real} <: SplineSE3{T}
-  control_poses::Base.Vector{SE3{T}}
-  twists::Base.Vector{SVector{6,T}}
+  control_poses::Vector{SE3{T}}
+  twists::Vector{SVector{6,T}}
   degree::Int
-  knots::Base.Vector{T}
+  knots::Vector{T}
 end
 
 function BSplineSE3(
@@ -144,7 +144,7 @@ Slopes at the knots of the cubic spline through the points `p` at times `t`. `bc
 `:periodic`, or the end condition, or a tuple of the start and end conditions. An end
 condition is `:not_a_knot`, `:natural`, `:clamped`, `1 => velocity` or `2 => acceleration`.
 """
-function _cubic_slopes(t::Base.Vector{T}, p::Base.Vector{SVector{3,T}}, bc) where {T}
+function _cubic_slopes(t::Vector{T}, p::Vector{SVector{3,T}}, bc) where {T}
   n = length(t)
   h = diff(t)
   m = diff(p) ./ h
@@ -199,7 +199,7 @@ function _endrow(bc, h1, m1, inner, direction)
   return h2, d, ((h1 + 2 * d) * h2 * m1 + h1^2 * m2) / d
 end
 
-function _periodic_slopes(h::Base.Vector{T}, p, m) where {T}
+function _periodic_slopes(h::Vector{T}, p, m) where {T}
   k = length(h) # number of distinct points: the last one repeats the first
   isapprox(p[1], p[end]; atol = sqrt(eps(T)) * maximum(norm, p)) ||
     throw(ArgumentError("first and last position must be the same for a periodic spline"))
@@ -260,7 +260,7 @@ velocities at both ends are those of a constant-rate rotation over the end segme
 This is the method of SciPy's RotationSpline: a block tridiagonal system that is linear but
 for the bias acceleration, which is found by fixed-point iteration.
 """
-function _angular_velocities(h::Base.Vector{T}, φ::Base.Vector{SVector{3,T}}) where {T}
+function _angular_velocities(h::Vector{T}, φ::Vector{SVector{3,T}}) where {T}
   k = length(h)
   k == 1 && return [φ[1] / h[1], φ[1] / h[1]]
   ω = [[φ[1] / h[1]]; φ ./ h] # knot i + 1 starts from the mean rate of the segment before
@@ -327,10 +327,10 @@ between consecutive poses and very uneven times, a warning is logged and only th
 velocity is continuous.
 """
 struct InterpSplineSE3{T<:Real} <: SplineSE3{T}
-  timepoints::Base.Vector{T}
-  control_poses::Base.Vector{SE3{T}}
-  position::Base.Vector{NTuple{4,SVector{3,T}}}
-  rotvec::Base.Vector{NTuple{4,SVector{3,T}}}
+  timepoints::Vector{T}
+  control_poses::Vector{SE3{T}}
+  position::Vector{NTuple{4,SVector{3,T}}}
+  rotvec::Vector{NTuple{4,SVector{3,T}}}
 end
 
 function InterpSplineSE3(
@@ -399,8 +399,8 @@ Trajectory data to approximate by a spline with fewer control poses, see
 [`stochastic_downsample_interpolation`](@ref).
 """
 struct SplineFit{T<:Real}
-  timepoints::Base.Vector{T}
-  poses::Base.Vector{SE3{T}}
+  timepoints::Vector{T}
+  poses::Vector{SE3{T}}
   function SplineFit(
     timepoints::AbstractVector{<:Real},
     poses::AbstractVector{<:SE3},

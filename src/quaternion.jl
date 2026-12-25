@@ -113,6 +113,7 @@ for Q in (:Quaternion, :UnitQuaternion)
     Base.one(::$Q{T}) where {T} = one($Q{T})
   end
 end
+Base.copy(q::AbstractQuaternion) = q # immutable
 Base.zero(::Type{Quaternion}) = zero(Quaternion{Float64})
 Base.zero(::Type{Quaternion{T}}) where {T<:Real} = Quaternion(zero(SVector{4,T}), unchecked)
 Base.zero(::Quaternion{T}) where {T} = zero(Quaternion{T})
@@ -122,7 +123,7 @@ Base.zero(::Quaternion{T}) where {T} = zero(Quaternion{T})
 for Q in (:Quaternion, :UnitQuaternion)
   @eval begin
     $Q{T}(q::$Q) where {T<:Real} = $Q{T}(q.s, q.v, unchecked)
-    $Q{T}(args...) where {T<:Real} = $Q{T}($Q(args...))
+    $Q{T}(args...; kwargs...) where {T<:Real} = $Q{T}($Q(args...; kwargs...))
     Base.convert(::Type{$Q{T}}, q::$Q) where {T<:Real} = $Q{T}(q)
     Base.convert(::Type{$Q}, q::$Q) = q
     Base.promote_rule(::Type{$Q{T}}, ::Type{$Q{S}}) where {T,S} = $Q{promote_type(T, S)}
@@ -578,13 +579,15 @@ from_two_vectors(::Type{Q}, args...; kwargs...) where {Q<:UnitQuaternion} =
   Q(UnitQuaternion(from_two_vectors(SO3, args...; kwargs...)))
 
 """
-    strline(q::AbstractQuaternion; fmt = "% .4f")
+    strline(q::AbstractQuaternion; label = "", fmt = "% .4f")
 
 Compact string for a quaternion, such as `" 1.0000 <  0.0000,  0.0000,  0.0000 >"`, with
 double brackets for a unit quaternion. `fmt` is the `Printf` format of each element.
 """
-strline(q::AbstractQuaternion; kwargs...) =
-  Quaternions.q2str(vec(q); delim = _delim(q), kwargs...)
+function strline(q::AbstractQuaternion; label::AbstractString = "", kwargs...)
+  s = Quaternions.q2str(vec(q); delim = _delim(q), kwargs...)
+  return isempty(label) ? s : "$label: $s"
+end
 
 """
     printline([io = stdout], q::AbstractQuaternion; kwargs...)
@@ -593,3 +596,12 @@ Print a quaternion on a single line. The options are those of [`strline`](@ref).
 """
 printline(io::IO, q::AbstractQuaternion; kwargs...) = println(io, strline(q; kwargs...))
 printline(q::AbstractQuaternion; kwargs...) = printline(stdout, q; kwargs...)
+
+"""
+    mean(qs::AbstractArray{<:UnitQuaternion}; tol = 20)
+
+Mean rotation of an array of unit quaternions, as for an array of `SO3`. The signs of the
+quaternions don't matter.
+"""
+Statistics.mean(qs::AbstractArray{<:UnitQuaternion}; tol::Real = 20) =
+  UnitQuaternion(Statistics.mean(map(SO3, qs); tol))
