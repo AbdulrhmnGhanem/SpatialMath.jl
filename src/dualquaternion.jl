@@ -101,6 +101,7 @@ Base.broadcastable(X::AbstractDualQuaternion) = Ref(X)
 for D in (:DualQuaternion, :UnitDualQuaternion)
   @eval begin
     $D{T}(X::$D) where {T<:Real} = $D{T}(_parts(X)..., unchecked)
+    $D{T}(args...; kwargs...) where {T<:Real} = $D{T}($D(args...; kwargs...))
     Base.convert(::Type{$D{T}}, X::$D) where {T<:Real} = $D{T}(X)
     Base.promote_rule(::Type{$D{T}}, ::Type{$D{S}}) where {T,S} = $D{promote_type(T, S)}
     Base.copy(X::$D) = X # `X^1` needs it
@@ -120,7 +121,9 @@ Base.promote_rule(::Type{DualQuaternion{T}}, ::Type{UnitDualQuaternion{S}}) wher
 Base.:(==)(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) = vec(X) == vec(Y)
 Base.isapprox(X::AbstractDualQuaternion, Y::AbstractDualQuaternion; kwargs...) =
   isapprox(vec(X), vec(Y); kwargs...)
-# Adding zero turns -0.0 into 0.0: they are equal, so they must have the same hash.
+Base.isequal(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) =
+  isequal(vec(X), vec(Y))
+# Adding zero turns -0.0 into 0.0, so that `==` implies the same hash.
 Base.hash(X::AbstractDualQuaternion, h::UInt) =
   hash(vec(X) .+ zero(eltype(X)), hash(:DualQuaternion, h))
 
