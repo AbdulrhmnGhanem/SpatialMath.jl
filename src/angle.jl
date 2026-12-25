@@ -8,10 +8,8 @@ export wrap_0_2pi,
   wrap_mpi_pi, wrap_0_pi, wrap_mpi2_pi2, angle_wrap, angle_diff, angle_std, angle_mean,
   vector_diff
 
-# π in the precision of `θ`. Anything that isn't a plain float (integers, dual or symbolic
-# numbers) uses Float64 and relies on promotion.
-_pi(::T) where {T<:AbstractFloat} = T(π)
-_pi(::Real) = Float64(π)
+# π in the precision of `θ`, which can be a dual number too.
+_pi(θ::Real) = oftype(float(θ), π)
 
 """
     wrap_0_2pi(θ)

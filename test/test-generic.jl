@@ -152,3 +152,11 @@ end
     @test vexa(matrix(inv(s(0.375))) * Ẋ) ≈ vec(derivative(s, 0.375)) atol = 1e-12
   end
 end
+
+@testset "wrapping dual numbers" begin
+  for wrap in (wrap_mpi_pi, wrap_0_2pi, wrap_0_pi, wrap_mpi2_pi2)
+    @test all(x -> ad_error(x -> wrap(x[1]), [x]) < 1e-12, (0.3, 2.0, 4.0, 7.0, -4.0, -8.0))
+    @test wrap(Dual(4.0f0, 1.0f0)) isa Dual{Nothing,Float32}
+    @test ForwardDiff.value(wrap(Dual(big(4.0), big(1.0)))) == wrap(big(4.0))
+  end
+end
