@@ -1,4 +1,3 @@
-# Go to https://citation-file-format.github.io/cff-initializer-javascript/#/ to finish this
 cff-version: 1.2.0
 title: SpatialMath.jl
 message: >-
@@ -6,5 +5,22 @@ message: >-
   metadata from this file.
 type: software
 authors:
-  - given-names: AbdulrhmnGhanem
+  - given-names: Abdulrhmn
+    family-names: Ghanem
     email: research@abdulrhmnghanem.tech
+repository-code: "https://github.com/AbdulrhmnGhanem/SpatialMath.jl"
+url: "https://AbdulrhmnGhanem.github.io/SpatialMath.jl"
+abstract: >-
+  Position, orientation and pose in two and three dimensions
+  for Julia: rotation matrices, homogeneous transforms,
+  quaternions, twists, lines, planes and splines. A port of
+  the Spatial Math toolboxes for Python and MATLAB by Peter
+  Corke and contributors.
+keywords:
+  - robotics
+  - spatial mathematics
+  - rotation
+  - pose
+  - quaternion
+  - Julia
+license: MIT
