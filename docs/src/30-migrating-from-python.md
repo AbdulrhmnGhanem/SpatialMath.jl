@@ -101,6 +101,7 @@ This page is for users of [spatialmath-python](https://github.com/bdaiinstitute/
 | `S.theta`, `S.pitch`, `S.pole`, `S.line()` | `theta(S)`, `pitch(S)`, `pole(S)`, `line(S)` |
 | `S.isprismatic`, `S.isrevolute`, `S.isunit` | `isprismatic(S)`, `isrevolute(S)`, `isunittwist(S)` |
 | `S.ad()`, `S.Ad()`, `S.skewa()` | `ad(S)`, `Ad(S)`, `matrix(S)` |
+| `S.printline()` | `printline(S)` |
 
 ## Lines and planes
 
