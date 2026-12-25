@@ -85,7 +85,13 @@ end
 
 Line through two points, each given in Euclidean or homogeneous coordinates.
 """
-join_points(p1, p2) = Line2(cross(_hom(p1), _hom(p2)))
+function join_points(p1, p2)
+  q1, q2 = _hom(p1), _hom(p2)
+  l = cross(q1, q2)
+  isone(q1[3]) && isone(q2[3]) || return Line2(l)
+  # x₁y₂ - x₂y₁ cancels if the points are close together but far from the origin.
+  return Line2(l[1], l[2], -(l[1] * q1[1] + l[2] * q1[2]))
+end
 
 """
     general_line(m, c)
