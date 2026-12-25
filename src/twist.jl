@@ -271,7 +271,7 @@ end
     isunittwist(S; tol = 20)
 
 Test whether `S` is a unit twist: `ω` has unit length or, for a pure translation, `v` has.
-`tol` is in units of eps. See [`normalize`](@ref LinearAlgebra.normalize(::AbstractTwist)).
+`tol` is in units of eps. See `normalize`.
 """
 function isunittwist(S::AbstractTwist; tol::Real = 20)
   x = isprismatic(S; tol) ? linear(S) : angular(S)

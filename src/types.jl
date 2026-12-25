@@ -24,6 +24,7 @@ _checkable(::Type{T}) where {T} = T <: Union{AbstractFloat,Integer,Rational}
 
 "Rigid-body orientation or pose in `N` dimensions."
 abstract type AbstractPose{N,T<:Real} end
+"Quaternion of any kind: [`Quaternion`](@ref) or [`UnitQuaternion`](@ref)."
 abstract type AbstractQuaternion{T<:Real} end
 "Twist in `N` dimensions, stored translation first: `[v; ω]`."
 abstract type AbstractTwist{N,T<:Real} end

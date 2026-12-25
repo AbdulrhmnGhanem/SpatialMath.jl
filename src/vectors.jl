@@ -1,3 +1,8 @@
+"""
+Functions on vectors: length, direction and projection, and unit twists.
+
+Vectors are any `AbstractVector`; most functions also take tuples.
+"""
 module Vectors
 
 export unitvec,

@@ -47,6 +47,7 @@ Pkg.add(url = "https://github.com/AbdulrhmnGhanem/SpatialMath.jl")
 - **Lie group tools**: exponential and logarithm, adjoints, Jacobians and interpolation.
 - **Geometry**: lines, polygons and ellipses in 2D, lines and planes in 3D.
 - **More types**: spatial vectors for rigid-body dynamics, dual quaternions, and splines through poses.
+- **Plot recipes** for Plots.jl, and the points of common shapes for any plotting package.
 - **A functional layer** for plain matrices and vectors, with the names you know from the toolboxes (`rotx`, `rpy2tr`, `trexp`, `trlog`, ...), in submodules such as `SpatialMath.Transforms3D`.
 - **Fast and generic**: values are stored in [static arrays](https://github.com/JuliaArrays/StaticArrays.jl) and the element type is a parameter, so `BigFloat` and automatic differentiation with dual numbers fit in.
 
@@ -71,6 +72,8 @@ Here `X` and `Y` are poses, `q` is a unit quaternion and `S` is a twist.
 | Adjoint | `X.Ad()` | `Ad(X)` |
 | Several poses | `SE3.Rx([0.1, 0.2])` | `Rx.(SE3, [0.1, 0.2])` |
 | Plain matrices | `from spatialmath.base import rpy2tr` | `using SpatialMath.Transforms3D: rpy2tr` |
+
+`==` is exact in Julia, so compare poses with `≈`. The guide for Python users lists the [other results that differ](docs/src/30-migrating-from-python.md#results-that-differ).
 
 The documentation has longer guides for [Python](docs/src/30-migrating-from-python.md) and [MATLAB](docs/src/40-migrating-from-matlab.md) users, and a page on the [conventions](docs/src/20-conventions.md) for units, angle orders and twists.
 

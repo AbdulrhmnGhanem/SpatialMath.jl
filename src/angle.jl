@@ -1,3 +1,6 @@
+"""
+Functions on angles in radians: wrapping to a range, differences, mean and spread.
+"""
 module Angle
 
 using Match: @match
