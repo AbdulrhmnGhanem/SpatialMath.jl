@@ -477,7 +477,7 @@ eulervec(q::UnitQuaternion) =
   2 * _logvec(UnitQuaternion(Quaternions.qpositive(vec(q)), unchecked))
 
 """
-    angdist(q1, q2; metric = 3)
+    angdist(q1, q2; metric = 4)
 
 Distance between the rotations of two unit quaternions. It is zero for `q` and `-q`. With
 `d = abs(dot(q1, q2))` and the angle `θ` of the rotation between them, `metric` is one of
@@ -486,10 +486,10 @@ Distance between the rotations of two unit quaternions. It is zero for `q` and `
 - `1`, `2` or `3`: `acos(d) = θ/2`, in [0, π/2]
 - `4`: `acos(2d^2 - 1) = θ`, in [0, π]
 
-The default is therefore *half* the angle of the rotation, as in the Python toolbox,
-unlike the default for `SO3` and `SE3`. All metrics are accurate for small angles.
+The default is the angle of the rotation, as for `SO3` and `SE3`. The default of the Python
+toolbox is `metric = 3`, *half* that angle. All metrics are accurate for small angles.
 """
-function angdist(p::UnitQuaternion, q::UnitQuaternion; metric::Integer = 3)
+function angdist(p::UnitQuaternion, q::UnitQuaternion; metric::Integer = 4)
   metric in 0:4 || throw(ArgumentError("metric must be 0 to 4, got $metric"))
   metric == 0 && return Quaternions._chorddist(vec(p), vec(q))
   θ = Quaternions.qangle(vec(p), vec(q))

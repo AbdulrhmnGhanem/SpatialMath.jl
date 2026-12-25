@@ -495,10 +495,10 @@ end
     @test angdist(p, -p; metric) == 0
     @test angdist(p, -q; metric) ≈ angdist(p, q; metric)
   end
-  @test angdist(p, q) == angdist(p, q; metric = 3)
-  @test angdist(p, q; metric = 4) ≈ angvec(p \ q)[1]
+  @test angdist(p, q) == angdist(p, q; metric = 4)
+  @test angdist(p, q) ≈ angvec(p \ q)[1] ≈ angdist(SO3(p), SO3(q))
   @test angdist(a, b; metric = 4) ≈ 1e-10 rtol = 1e-5
-  @test angdist(one(q), Rx(UnitQuaternion, π)) ≈ π / 2
+  @test angdist(one(q), Rx(UnitQuaternion, π)) ≈ π
   @test_throws ArgumentError angdist(p, q; metric = 5)
 end
 
