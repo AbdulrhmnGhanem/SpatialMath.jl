@@ -10,7 +10,7 @@ using Printf: Printf
 using StaticArrays: SA, SMatrix, SVector
 
 using ..TransformsND
-using ..TransformsND: _smat, _svec
+using ..TransformsND: _length, _smat, _svec
 using ..Angle
 using ..Vectors: unitvec
 
@@ -354,10 +354,14 @@ Roll and pitch, plus sine and cosine of roll, from `y = sin(roll) * cos(pitch)`,
 """
 function _rollpitch(y, x, sp, tol)
   cp = hypot(x, y)
-  pitch = atan(sp, cp)
-  roll = cp < tol * eps(typeof(cp)) ? zero(pitch) : atan(y, x)
+  if cp < tol * eps(typeof(cp))
+    # The derivatives of `cp` are undefined here, so leave it out.
+    pitch = atan(sp, zero(cp))
+    return zero(pitch), pitch, zero(pitch), one(pitch)
+  end
+  roll = atan(y, x)
   s, c = sincos(roll)
-  return roll, pitch, s, c
+  return roll, atan(sp, cp), s, c
 end
 
 export r2x, x2r

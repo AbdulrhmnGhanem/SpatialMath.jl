@@ -28,7 +28,8 @@ end
 
 "Sum the Taylor series `name` at `0 ≤ x < _XSMALL` to the precision of `T`."
 @inline function _taylor(name::Val, x::T) where {T<:Real}
-  eps(T) < eps(Float64) && return _taylor_wide(name, x)
+  # eps is zero for symbolic numbers, which have no precision to reach
+  !iszero(eps(T)) && eps(T) < eps(Float64) && return _taylor_wide(name, x)
   return evalpoly(x, map(c -> oftype(x, c), _taylor64(name)))
 end
 
@@ -44,9 +45,12 @@ end
   return evalpoly(x, coeffs)
 end
 
+# Symbolic numbers use the closed forms, as comparing them doesn't give a Bool.
+_useseries(x) = (x < _XSMALL) === true || iszero(x)
+
 "Coefficients `(A, B, C)` of the exponential map at `x = θ²`."
 @inline function _expcoeffs(x::Real)
-  if x < _XSMALL
+  if _useseries(x)
     return _taylor(Val(:A), x), _taylor(Val(:B), x), _taylor(Val(:C), x)
   end
   θ = sqrt(x)
@@ -56,7 +60,7 @@ end
 
 "Coefficient `D` of the inverse of `V` at `x = θ²`."
 @inline function _logcoeff(x::Real)
-  x < _XSMALL && return _taylor(Val(:E), x) / (2 * _taylor(Val(:B), x))
+  _useseries(x) && return _taylor(Val(:E), x) / (2 * _taylor(Val(:B), x))
   h = sqrt(x) / 2
   return (1 - h * cot(h)) / x
 end
@@ -70,6 +74,10 @@ function _lie_torad(θ, unit::Symbol)
   unit === :deg && return deg2rad(float(θ))
   _badunit(unit)
 end
+
+"Convert the integers in `v` to floating point, to the precision of `θ` if that is a float."
+_floatlike(v::SVector, _) = float.(v)
+_floatlike(v::SVector{N,<:Integer}, ::T) where {N,T<:AbstractFloat} = T.(v)
 
 "Convert to an `SVector` of floating-point numbers, checking its length."
 _fsvec(n::Val, v) = float.(_svec(n, v))
@@ -91,6 +99,17 @@ export rodrigues
 end
 
 """
+Rotation matrix `exp([u]× θ)` for a unit vector `u`. A symbolic `θ` gives terms in `sin(θ)`
+and `cos(θ)` only.
+"""
+@inline function _expso3(u::SVector{3}, θ)
+  _issymbolic(θ) || return _expso3(u * θ)
+  S = skew(u)
+  return I + sin(θ) * S + (1 - cos(θ)) * (S * S)
+end
+_issymbolic(θ) = !((θ < 0) isa Bool)
+
+"""
     rodrigues(w)
     rodrigues(w, θ)
 
@@ -98,7 +117,7 @@ Rotation matrix `exp(skew(w))` or `exp(skew(w) * θ)` by Rodrigues' formula. In 
 form `w` is normally a unit vector: the rotation axis.
 """
 rodrigues(w) = _expso3(_fsvec(Val(3), w))
-rodrigues(w, θ::Real) = _expso3(_fsvec(Val(3), w) * θ)
+rodrigues(w, θ::Real) = _expso3(_floatlike(_svec(Val(3), w), θ) * θ)
 
 export trexp
 
@@ -114,7 +133,15 @@ end
   return rt2tr(_expso3(w), _leftjac(w) * v)
 end
 
-_isunit(v) = abs(norm(v) - 1) < 20 * _lie_eps(eltype(v))
+"Homogeneous transform `exp([ξ] θ)` for a unit twist `ξ`."
+@inline function _expse3(ξ::SVector{6}, θ)
+  _issymbolic(θ) || return _expse3(ξ * θ)
+  v, w = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
+  S = skew(w)
+  return rt2tr(_expso3(w, θ), θ * v + (1 - cos(θ)) * (S * v) + (θ - sin(θ)) * (S * (S * v)))
+end
+
+_isunit(v) = abs(_length(v) - 1) < 20 * _lie_eps(eltype(v))
 
 """
     trexp(S; check = true)
@@ -128,26 +155,26 @@ With `θ` the result is `exp(S * θ)`, and `S` must be a unit twist (or zero).
 `check` tests that a matrix `S` belongs to the algebra. Inverse of [`trlog`](@ref).
 """
 @inline trexp(S, θ::Union{Nothing,Real} = nothing; check::Bool = true) =
-  _trexp(_algvec(S, check), θ)
+  _trexp(_floatlike(_algvec(S, check), θ), θ)
 
 @inline _trexp(w::SVector{3}, ::Nothing) = _expso3(w)
 @inline _trexp(ξ::SVector{6}, ::Nothing) = _expse3(ξ)
 @inline function _trexp(w::SVector{3}, θ::Real)
   _isunit(w) || iszero(w) || throw(DomainError(w, "S must be a unit vector if θ is given"))
-  return _expso3(w * θ)
+  return _expso3(w, θ)
 end
 @inline function _trexp(ξ::SVector{6}, θ::Real)
   v, w = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
-  nw = norm(w)
+  nw = _length(w)
   unit = _isunit(w) || (nw < 20 * _lie_eps(typeof(nw)) && _isunit(v))
   unit || iszero(ξ) || throw(DomainError(ξ, "S must be a unit twist if θ is given"))
-  return _expse3(ξ * θ)
+  return _expse3(ξ, θ)
 end
 
 "Vector form of an element of so(3) or se(3) given as a vector or a matrix."
 @inline function _algvec(S, ::Bool)
-  length(S) == 3 && return _fsvec(Val(3), S)
-  length(S) == 6 && return _fsvec(Val(6), S)
+  length(S) == 3 && return _svec(Val(3), S)
+  length(S) == 6 && return _svec(Val(6), S)
   throw(DimensionMismatch("expected a 3- or 6-vector, got length $(length(S))"))
 end
 @inline function _algvec(S::AbstractMatrix, check::Bool)
@@ -261,13 +288,13 @@ A zero axis is allowed only if `θ` is zero.
 """
 function angvec2r(θ::Real, v; unit::Symbol = :rad)
   ϕ = _lie_torad(θ, unit)
-  axis = _fsvec(Val(3), v)
+  axis = _floatlike(_svec(Val(3), v), ϕ)
   n = norm(axis)
   if n < 20 * _lie_eps(typeof(n))
     abs(ϕ) < 20 * _lie_eps(typeof(ϕ)) || throw(DomainError(v, "rotation axis is zero"))
     return one(SMatrix{3,3,promote_type(typeof(ϕ), typeof(n))})
   end
-  return _expso3(axis / n * ϕ)
+  return _expso3(axis / n, ϕ)
 end
 
 """
@@ -305,8 +332,8 @@ function tr2angvec(T::AbstractMatrix; unit::Symbol = :rad, check::Bool = false)
   R = _rotpart(T; check = false, tol = 20)
   check && _checkSO3(R, 20)
   w = _logso3(R)
-  θ = norm(w)
-  v = iszero(θ) ? zero(w) : w / θ
+  θ = _length(w)
+  v = θ > 0 ? w / θ : zero(w)
   return _fromrad(θ, unit), v
 end
 
@@ -579,7 +606,7 @@ export rotvelxform_inv_dot
 
 "Derivative of the coefficient `D` with respect to `x = θ²`."
 @inline function _dlogcoeff(x::Real)
-  if x < _XSMALL
+  if _useseries(x)
     B, dB = _taylor(Val(:B), x), _taylor(Val(:dB), x)
     E, dE = _taylor(Val(:E), x), _taylor(Val(:dE), x)
     return (dE * B - E * dB) / (2 * B^2)

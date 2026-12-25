@@ -522,10 +522,11 @@ their parameters, such that `p[i] = point(L, lam[i])`. Both ends coincide if the
 touches an edge or corner. The result is `nothing` if the line misses the box.
 """
 function intersect_volume(L::Line3, bounds; tol::Real = 20)
-  b = TransformsND._svec(Val(6), bounds)
+  limits = TransformsND._svec(Val(6), bounds)
+  T = _elt(promote_type(eltype(L), eltype(limits)))
+  b = T.(limits)
   all(i -> isfinite(b[2i-1]) && isfinite(b[2i]) && b[2i-1] <= b[2i], 1:3) ||
     throw(DomainError(bounds, "expected finite limits in increasing order"))
-  T = _elt(promote_type(eltype(L), eltype(b)))
   # Measure from the point closest to the middle of the box, to be accurate near the box
   # even if the line's principal point is far away.
   mid = SVector((b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[5] + b[6]) / 2)

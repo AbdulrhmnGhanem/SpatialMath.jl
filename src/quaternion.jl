@@ -231,7 +231,8 @@ end
 
 # Below this squared angle, Taylor series replace divisions by the angle. This keeps
 # derivatives finite at zero.
-_smallsq(x) = x < sqrt(eps(typeof(float(x))))
+# Symbolic numbers use the closed forms, as comparing them doesn't give a Bool.
+_smallsq(x) = (x < sqrt(eps(typeof(float(x))))) === true || iszero(x)
 
 "`(cos(θ), sin(θ) / θ)` for `x = θ²`."
 function _cossinc(x::Real)
@@ -248,8 +249,8 @@ function _logvec(q::AbstractQuaternion)
     r = x / s^2
     return v * ((1 - r / 3 * (1 - 3 * r / 5)) / s)
   end
-  n = norm(v)
-  return iszero(n) ? zero(v / one(n)) : v * (atan(n, s) / n)
+  n = TransformsND._length(v)
+  return n > 0 ? v * (atan(n, s) / n) : zero(v / one(n))
 end
 
 """
@@ -461,9 +462,9 @@ Rotation angle `θ` in [0, π] and unit vector `v` along the axis, which is zero
 function angvec(q::UnitQuaternion; unit::Symbol = :rad)
   p = Quaternions.qpositive(vec(q))
   v = p[SA[2, 3, 4]]
-  n = norm(v)
+  n = TransformsND._length(v)
   θ = Transforms3D._fromrad(2 * atan(n, p[1]), unit)
-  return θ, iszero(n) ? zero(v) : v / n
+  return θ, n > 0 ? v / n : zero(v)
 end
 
 """
@@ -485,13 +486,13 @@ Distance between the rotations of two unit quaternions. It is zero for `q` and `
 - `1`, `2` or `3`: `acos(d) = θ/2`, in [0, π/2]
 - `4`: `acos(2d^2 - 1) = θ`, in [0, π]
 
-The default is therefore *half* the angle of the rotation, as in the original toolboxes,
+The default is therefore *half* the angle of the rotation, as in the Python toolbox,
 unlike the default for `SO3` and `SE3`. All metrics are accurate for small angles.
 """
 function angdist(p::UnitQuaternion, q::UnitQuaternion; metric::Integer = 3)
   metric in 0:4 || throw(ArgumentError("metric must be 0 to 4, got $metric"))
+  metric == 0 && return Quaternions._chorddist(vec(p), vec(q))
   θ = Quaternions.qangle(vec(p), vec(q))
-  metric == 0 && return 2 * sin(θ / 4)^2
   return metric == 4 ? θ : θ / 2
 end
 

@@ -250,7 +250,8 @@ _twisttol(::AbstractTwist{N,T}, tol) where {N,T} = tol * TransformsND._eps(T)
 Test whether the twist `S` is a pure translation, that is, whether `ω` is zero. This holds
 for the null twist too. `tol` is in units of eps.
 """
-isprismatic(S::AbstractTwist; tol::Real = 20) = norm(angular(S)) <= _twisttol(S, tol)
+isprismatic(S::AbstractTwist; tol::Real = 20) =
+  TransformsND._length(angular(S)) <= _twisttol(S, tol)
 
 """
     isrevolute(S; tol = 20)
@@ -270,7 +271,7 @@ end
     isunittwist(S; tol = 20)
 
 Test whether `S` is a unit twist: `ω` has unit length or, for a pure translation, `v` has.
-`tol` is in units of eps. See [`normalize`](@ref LinearAlgebra.normalize(::AbstractTwist)).
+`tol` is in units of eps. See `normalize`.
 """
 function isunittwist(S::AbstractTwist; tol::Real = 20)
   x = isprismatic(S; tol) ? linear(S) : angular(S)
@@ -300,7 +301,7 @@ export theta, pitch, pole, line
 
 Rotation angle of the twist, the length of `ω`, in radians. Never negative.
 """
-theta(S::AbstractTwist) = norm(angular(S))
+theta(S::AbstractTwist) = TransformsND._length(angular(S))
 
 """
     pitch(S::Twist3)

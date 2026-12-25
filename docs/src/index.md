@@ -8,12 +8,27 @@ CurrentModule = SpatialMath
 
 It is a Julia port of Peter Corke's Spatial Math toolboxes for [Python](https://github.com/bdaiinstitute/spatialmath-python) and [MATLAB](https://github.com/petercorke/spatialmath-matlab).
 
-```julia
-using SpatialMath
+```jldoctest
+julia> using SpatialMath
 
-T = Trans(SE3, 1, 2, 3) * Rx(SE3, 30; unit = :deg)
-T * [0, 0, 1]                             # transform a point
-rpy(T; unit = :deg)                       # roll, pitch and yaw
+julia> T = Trans(SE3, 1, 2, 3) * Rx(SE3, 90; unit = :deg)
+SE3{Float64}:
+ 1.0  0.0   0.0  1.0
+ 0.0  0.0  -1.0  2.0
+ 0.0  1.0   0.0  3.0
+ 0.0  0.0   0.0  1.0
+
+julia> T * [0, 0, 1]                             # transform a point
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+ 1.0
+ 1.0
+ 3.0
+
+julia> rpy(T; unit = :deg)                       # roll, pitch and yaw
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+ 90.0
+  0.0
+  0.0
 ```
 
 - [Getting started](@ref getting_started): installation and a short tour.

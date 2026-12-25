@@ -175,7 +175,7 @@ function from_two_vectors(::Type{P}, v1, v2) where {P<:Union{SO3,SE3}}
     k = argmin(abs.(a))
     v = cross(a, SVector(ntuple(i -> i == k ? one(eltype(a)) : zero(eltype(a)), Val(3))))
   end
-  u = unitvec(v)
+  u = v / norm(v)
   # Rounding in the cross product matters when v is short, so make u orthogonal to a again.
   u = unitvec(u - dot(u, a) * a)
   return _fromrot(P, _acuterotation(-a, b) * (2 * u * u' - I))
@@ -534,7 +534,8 @@ fraction of the path, from 0 to 1, at each point.
 """
 function ctraj(X::SE3, Y::SE3, n::Integer)
   n ≥ 2 || throw(ArgumentError("a trajectory needs at least 2 points, got $n"))
-  return ctraj(X, Y, _trapezoidal.(range(0, 1, n)))
+  T = promote_type(eltype(X), eltype(Y))
+  return ctraj(X, Y, [_trapezoidal(T(i) / (n - 1)) for i in 0:(n-1)])
 end
 ctraj(X::SE3, Y::SE3, s::AbstractVector{<:Real}) = interp.(X, Y, s)
 
@@ -570,10 +571,11 @@ angdist(X::SE3, Y::SE3; metric::Integer = 6) = _angdist(rotation(X), rotation(Y)
 
 function _angdist(A, B, metric)
   metric in 0:6 || throw(ArgumentError("metric must be from 0 to 6, got $metric"))
-  metric == 5 && return norm(A - B)
-  metric == 6 && return norm(trlog(A * B'; twist = true, check = false))
-  θ = Quaternions.qangle(r2q(A), r2q(B))
-  metric == 0 && return 2 * sin(θ / 4)^2
+  metric == 5 && return TransformsND._length(A - B)
+  metric == 6 && return TransformsND._length(trlog(A * B'; twist = true, check = false))
+  p, q = r2q(A), r2q(B)
+  metric == 0 && return Quaternions._chorddist(p, q)
+  θ = Quaternions.qangle(p, q)
   return metric == 4 ? θ : θ / 2
 end
 
@@ -611,13 +613,16 @@ mean. Load `mean` with `using Statistics`.
 function Statistics.mean(Xs::AbstractArray{<:SO3}; tol::Real = 20)
   isempty(Xs) && throw(ArgumentError("mean of an empty array of rotations"))
   M = first(Xs)
-  previous = oftype(float(real(one(eltype(M)))), Inf)
-  # Convergence is quick. Rounding can stop it just short of the tolerance.
+  T = eltype(M)
+  previous = convert(T, Inf)
+  # Convergence is quick. Rounding can stop it just short of the tolerance. The derivatives
+  # of dual numbers converge later than the values, so use all iterations for them.
   for _ in 1:100
     w = _meaneulervec(M, Xs)
-    step = norm(w)
+    step = TransformsND._length(w)
     M = normalize(M * exp(SO3, w))
-    (step < tol * eps(typeof(step)) || (step < 1e-6 && step ≥ previous)) && break
+    converged = step < tol * eps(T) || (step < 1e-6 && step ≥ previous)
+    T <: AbstractFloat && converged && break
     previous = step
   end
   return M

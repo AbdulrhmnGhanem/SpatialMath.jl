@@ -16,9 +16,20 @@ When a matrix holds several points, each column is one point.
 
 Angles are in radians. Functions that take or return angles have a keyword `unit`, which is `:rad` (the default) or `:deg`:
 
-```julia
-Rx(SO3, 30; unit = :deg)
-rpy(R; unit = :deg)
+```jldoctest conventions
+julia> using SpatialMath
+
+julia> R = Rx(SO3, 90; unit = :deg)
+SO3{Float64}:
+ 1.0  0.0   0.0
+ 0.0  0.0  -1.0
+ 0.0  1.0   0.0
+
+julia> rpy(R; unit = :deg)
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+ 90.0
+  0.0
+  0.0
 ```
 
 Rotations are positive counterclockwise when you look along the axis towards the origin (the right-hand rule).
@@ -41,7 +52,29 @@ Euler angles are ZYZ: `from_euler(SO3, ϕ, θ, ψ)` is `Rz(ϕ) * Ry(θ) * Rz(ψ)
 
 ## Quaternions
 
-Quaternions have the scalar part first, `[s, x, y, z]`, and use the Hamilton product. A unit quaternion `q` and its negative `-q` stand for the same rotation.
+Quaternions have the scalar part first, `[s, x, y, z]`, and use the Hamilton product. A unit quaternion `q` and its negative `-q` stand for the same rotation. They are `≈` but not `==`:
+
+```jldoctest conventions
+julia> q = Rx(UnitQuaternion, 0.3);
+
+julia> q ≈ -q, q == -q
+(true, false)
+```
+
+[`angdist`](@ref) with its default metric gives the angle `θ` between two orientations or poses, but `θ / 2` between two unit quaternions, as in the Python toolbox. `metric = 4` gives `θ` for all of them:
+
+```jldoctest conventions
+julia> X, Y = Rx(SO3, 0.5), one(SO3);
+
+julia> round(angdist(X, Y); digits = 6)
+0.5
+
+julia> round(angdist(UnitQuaternion(X), UnitQuaternion(Y)); digits = 6)
+0.25
+
+julia> round(angdist(UnitQuaternion(X), UnitQuaternion(Y); metric = 4); digits = 6)
+0.5
+```
 
 ## Twists
 
@@ -54,18 +87,48 @@ The translational part of a twist comes first, `[v; ω]`:
 
 The same order applies to `skewa`, `vexa`, the adjoint matrices `Ad` and `ad`, and the differential motion of `delta`. Many books and libraries put `ω` first, so check this when you exchange data with other software.
 
+`Ad(T)` maps a twist from frame B to frame A, where `T` is the pose of B relative to A. [`jacob`](@ref) does the same for a velocity whose reference point stays the same, so it only turns the axes.
+
 `delta(T0, T1)` is expressed in the frame of `T0`. It approximates the motion from `T0` to `T1` when the two are close together.
+
+## Lines in 3D
+
+A [`Line3`](@ref) has the direction `w` and the moment `v = w × p`, where `p` is any point on the line. Many texts use `p × w`, which has the opposite sign, and so does the moment in a twist. For this reason `Ad(T)` doesn't move a line. Use `T * L`.
+
+`from_points(Line3, p, q)` has the direction `p - q`, from `q` to `p`.
 
 ## One object, one value
 
 An object such as an `SE3` holds exactly one value and can't be changed. This is the main difference from the original toolboxes, where an object can hold a list. In Julia a sequence is a `Vector{SE3{Float64}}`, and a dot applies a function to each element:
 
-```julia
-Ts = Rx.(SE3, [0.1, 0.2, 0.3])            # vector of three poses
-translation.(Ts)                          # vector of three translations
-T .* Ts                                   # one pose times each of three
-Ts .* Ts                                  # element by element
-Ts .* Ref(p)                              # each pose applied to the point p
+```jldoctest conventions
+julia> Ts = Tx.(SE3, [1, 2, 3]);                 # vector of three poses
+
+julia> translation.(Ts)                          # vector of three translations
+3-element Vector{StaticArraysCore.SVector{3, Float64}}:
+ [1.0, 0.0, 0.0]
+ [2.0, 0.0, 0.0]
+ [3.0, 0.0, 0.0]
+
+julia> T = Ty(SE3, 5); p = [0, 0, 1];
+
+julia> translation.(T .* Ts)                     # one pose times each of three
+3-element Vector{StaticArraysCore.SVector{3, Float64}}:
+ [1.0, 5.0, 0.0]
+ [2.0, 5.0, 0.0]
+ [3.0, 5.0, 0.0]
+
+julia> translation.(Ts .* Ts)                    # element by element
+3-element Vector{StaticArraysCore.SVector{3, Float64}}:
+ [2.0, 0.0, 0.0]
+ [4.0, 0.0, 0.0]
+ [6.0, 0.0, 0.0]
+
+julia> Ts .* Ref(p)                              # each pose applied to the point p
+3-element Vector{StaticArraysCore.SVector{3, Float64}}:
+ [1.0, 0.0, 1.0]
+ [2.0, 0.0, 1.0]
+ [3.0, 0.0, 1.0]
 ```
 
 Broadcasting treats a pose, quaternion or twist as a scalar, so `T` needs no `Ref`. A point is a vector, so it does.

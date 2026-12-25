@@ -165,7 +165,8 @@ end
 
 # Series are used while the first dropped term, below (θ/5)^10, is under one eps. This
 # avoids 0/0 at θ = 0 and keeps derivatives accurate for small angles.
-_issmall(θ::T) where {T} = (θ / 5)^10 < eps(T)
+# Symbolic numbers use the closed forms, as comparing them doesn't give a Bool.
+_issmall(θ::T) where {T} = ((θ / 5)^10 < eps(T)) === true || iszero(θ)
 
 "sin(θ)/θ and (1 - cos(θ))/θ"
 function _expcoeffs(θ)
@@ -431,7 +432,8 @@ function ICP2d(
   min_delta_err::Real = 1e-4,
 )
   ref, src = _points(reference), _points(source)
-  X = trnorm2(float.(_smat(Val(3), T)))
+  E = promote_type(eltype(eltype(ref)), eltype(eltype(src)), eltype(T))
+  X = trnorm2(E.(_smat(Val(3), T)))
   err = Inf
   for _ in 1:max_iter
     R, t = tr2rt(X)

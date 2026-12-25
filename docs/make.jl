@@ -1,5 +1,15 @@
 using SpatialMath
 using Documenter
+using RecipesBase # loads the extension with the plot recipes
+
+const RecipesExt = Base.get_extension(SpatialMath, :SpatialMathRecipesBaseExt)
+
+# For the reference: leaves out the helpers of the package, but keeps the methods that it adds
+# to functions such as `exp`. `Private = false` would leave out both.
+in_reference(x) =
+  !(x isa Union) &&
+  x !== SpatialMath.Unchecked &&
+  !(x isa Union{Function,Type} && startswith(string(nameof(x)), "_"))
 
 DocMeta.setdocmeta!(SpatialMath, :DocTestSetup, :(using SpatialMath); recursive = true)
 
@@ -10,12 +20,14 @@ const numbered_pages = [
 ]
 
 makedocs(;
-  modules = [SpatialMath],
+  modules = [SpatialMath, RecipesExt],
+  checkdocs = :exports,
   authors = "AbdulrhmnGhanem <research@abdulrhmnghanem.tech>",
   repo = "https://github.com/AbdulrhmnGhanem/SpatialMath.jl/blob/{commit}{path}#{line}",
   sitename = "SpatialMath.jl",
   format = Documenter.HTML(;
     canonical = "https://AbdulrhmnGhanem.github.io/SpatialMath.jl",
+    size_threshold_ignore = ["95-reference.md"], # all docstrings on one page
   ),
   pages = ["index.md"; numbered_pages],
 )

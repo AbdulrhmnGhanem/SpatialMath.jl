@@ -11,7 +11,7 @@ using Printf: Printf
 using Random: Random, AbstractRNG
 using StaticArrays: SA, SVector
 
-using ..TransformsND: _smat, _svec, isR
+using ..TransformsND: _length, _smat, _svec, isR
 
 export qeye, qpure, qpositive, qnorm, qunit, qisunit, qisequal
 
@@ -328,8 +328,10 @@ function qslerp(q0, q1, s::Real; shortest::Bool = false, tol::Real = 20)
   # u is the unit quaternion orthogonal to a on the great circle through a and b. Unlike the
   # sin((1-s)θ)/sin(θ) weights, this form does not blow up as θ approaches π.
   d = b - c * a
-  sinθ = norm(d)
-  sinθ > _atol(T, tol) || return a
+  sinθ = _length(d)
+  # The same rotation. The first-order term keeps the derivatives, unless b is -a and the
+  # way is undefined.
+  sinθ > _atol(T, tol) || return c > 0 ? a + s * d : a
   u = d / sinθ
   # Near θ = π the rounding error of c leaves part of a in u, so remove it once more.
   u -= dot(a, u) * a
@@ -439,9 +441,12 @@ Smallest rotation angle, in [0, π], between the orientations of two unit quater
 function qangle(q1, q2)
   a, b = _quat(q1), _quat(q2)
   # q and -q are the same rotation
-  lo, hi = minmax(norm(a - b), norm(a + b))
+  lo, hi = minmax(_length(a - b), _length(a + b))
   return 4 * atan(lo, hi)
 end
+
+# `1 - abs(dot(q1, q2))` for unit quaternions, accurate and smooth for small angles.
+_chorddist(q1, q2) = min(sum(abs2, q1 - q2), sum(abs2, q1 + q2)) / 2
 
 export q2str, qprint
 
