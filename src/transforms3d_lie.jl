@@ -28,7 +28,8 @@ end
 
 "Sum the Taylor series `name` at `0 ≤ x < _XSMALL` to the precision of `T`."
 @inline function _taylor(name::Val, x::T) where {T<:Real}
-  (eps(T) < eps(Float64)) === true && return _taylor_wide(name, x)
+  # eps is zero for symbolic numbers, which have no precision to reach
+  !iszero(eps(T)) && eps(T) < eps(Float64) && return _taylor_wide(name, x)
   return evalpoly(x, map(c -> oftype(x, c), _taylor64(name)))
 end
 
