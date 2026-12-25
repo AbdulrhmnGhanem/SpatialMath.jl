@@ -190,7 +190,7 @@ end
 # Step along `u`, the axis of greatest change, rounding `v` in exact integer arithmetic
 function _bresenham(u0, v0, u1, v1)
   du, dv = u1 - u0, v1 - v0
-  u = collect(u0:(du < 0 ? -1 : 1):u1)
+  u = collect(u0:(du<0 ? -1 : 1):u1)
   du == 0 && return u, [v0]
   return u, [div(v0 * du + (k - u0) * dv, du, RoundNearest) for k in u]
 end

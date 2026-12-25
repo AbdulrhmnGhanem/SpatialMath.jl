@@ -79,8 +79,8 @@ end
     ("exp", normalize([0.1, 0.2, 0.3])),
   )
     H = numhess(g -> rotvelxform(g; representation, inverse = true), Γ)
-    @test sum(rate .* eachslice(H; dims = 1)) ≈
-          rotvelxform_inv_dot(Γ, rate; representation) atol = 1e-4
+    @test sum(rate .* eachslice(H; dims = 1)) ≈ rotvelxform_inv_dot(Γ, rate; representation) atol =
+      1e-4
   end
 end
 

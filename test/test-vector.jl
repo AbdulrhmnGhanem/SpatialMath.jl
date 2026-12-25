@@ -187,8 +187,12 @@ end
 
   allocs(f, S) = @allocated f(S)
   for (f, S) in (
-    (isunittwist, S6), (unittwist, S6), (unittwist_norm, S6),
-    (isunittwist2, S3), (unittwist2, S3), (unittwist2_norm, S3),
+    (isunittwist, S6),
+    (unittwist, S6),
+    (unittwist_norm, S6),
+    (isunittwist2, S3),
+    (unittwist2, S3),
+    (unittwist2_norm, S3),
   )
     allocs(f, S)
     @test allocs(f, S) == 0

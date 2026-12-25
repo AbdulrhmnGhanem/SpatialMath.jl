@@ -52,7 +52,7 @@ function BSplineSE3(
   if isnothing(knots)
     T = _splinetype(control_poses, Bool)
     m = n - degree
-    u = T[clamp(T(i) / m, 0, 1) for i in (-degree):(m+degree)]
+    u = T[clamp(T(i) / m, 0, 1) for i = (-degree):(m+degree)]
   else
     T = _splinetype(control_poses, knots)
     length(knots) == n + degree + 1 ||
@@ -131,7 +131,7 @@ function _bodytwist(ξ::SVector{6}, ξd::SVector{6})
   size = TransformsND._length(ξ)
   ε = eps(T) / (1 + size)
   bound = one(size) # on the size of a term relative to ξd
-  for n in 1:1000
+  for n = 1:1000
     v, w = term[SA[1, 2, 3]], term[SA[4, 5, 6]]
     term = -vcat(cross(φ, v) + cross(ρ, w), cross(φ, w)) / (n + 1)
     total += term
@@ -166,7 +166,7 @@ function _cubic_slopes(t::Vector{T}, p::Vector{SVector{3,T}}, bc) where {T}
   end
   dl, d, du = zeros(T, n - 1), zeros(T, n), zeros(T, n - 1)
   b = zeros(T, n, 3)
-  for i in 2:(n-1)
+  for i = 2:(n-1)
     dl[i-1], d[i], du[i] = h[i], 2 * (h[i-1] + h[i]), h[i-1]
     b[i, :] = 3 * (h[i] * m[i-1] + h[i-1] * m[i])
   end
@@ -176,7 +176,7 @@ function _cubic_slopes(t::Vector{T}, p::Vector{SVector{3,T}}, bc) where {T}
   d[n], dl[n-1], b[n, :] =
     _endrow(last_bc, h[n-1], m[n-1], n > 2 ? (h[n-2], m[n-2]) : nothing, -1)
   x = LinearAlgebra.Tridiagonal(dl, d, du) \ b
-  return [SVector{3,T}(x[i, 1], x[i, 2], x[i, 3]) for i in 1:n]
+  return [SVector{3,T}(x[i, 1], x[i, 2], x[i, 3]) for i = 1:n]
 end
 
 _badbc(bc) = throw(ArgumentError("unknown boundary condition $(repr(bc))"))
@@ -187,7 +187,8 @@ function _endcondition(bc)
   bc === :not_a_knot && return bc
   bc === :natural && return 2 => SA[0, 0, 0]
   bc === :clamped && return 1 => SA[0, 0, 0]
-  bc isa Pair && bc.first in (1, 2) &&
+  bc isa Pair &&
+    bc.first in (1, 2) &&
     return bc.first => TransformsND._svec(Val(3), bc.second)
   return _badbc(bc)
 end
@@ -216,15 +217,15 @@ function _periodic_slopes(h::Vector{T}, p, m) where {T}
   # Cyclic tridiagonal system. Solve for all slopes but the last in terms of the last,
   # x = y - z * last, then find that from the equation left over.
   prev(i) = i == 1 ? k : i - 1
-  diagonal = [2 * (h[prev(i)] + h[i]) for i in 1:k]
-  rhs = [3 * (h[i] * m[prev(i)] + h[prev(i)] * m[i]) for i in 1:k]
+  diagonal = [2 * (h[prev(i)] + h[i]) for i = 1:k]
+  rhs = [3 * (h[i] * m[prev(i)] + h[prev(i)] * m[i]) for i = 1:k]
   B = zeros(T, k - 1, 4)
-  for i in 1:(k-1)
+  for i = 1:(k-1)
     B[i, 1:3] = rhs[i]
   end
   B[1, 4] += h[1]
   B[k-1, 4] += h[prev(k-1)]
-  upper = [h[prev(i)] for i in 1:(k-2)]
+  upper = [h[prev(i)] for i = 1:(k-2)]
   A = LinearAlgebra.Tridiagonal(h[2:(k-1)], diagonal[1:(k-1)], upper)
   X = A \ B
   row(i) = SVector{3,T}(X[i, 1], X[i, 2], X[i, 3])
@@ -232,7 +233,7 @@ function _periodic_slopes(h::Vector{T}, p, m) where {T}
   last_slope =
     (rhs[k] - below * row(k - 1) - above * row(1)) /
     (diagonal[k] - below * X[k-1, 4] - above * X[1, 4])
-  slopes = [row(i) - X[i, 4] * last_slope for i in 1:(k-1)]
+  slopes = [row(i) - X[i, 4] * last_slope for i = 1:(k-1)]
   return [slopes; [last_slope, slopes[1]]]
 end
 
@@ -271,26 +272,26 @@ function _angular_velocities(h::Vector{T}, φ::Vector{SVector{3,T}}) where {T}
   ω = [[φ[1] / h[1]]; φ ./ h] # knot i + 1 starts from the mean rate of the segment before
   J, Jinv = _rate2body.(φ), _body2rate.(φ)
   # Equation i, at knot i + 1: L[i] ω[i] + d[i] ω[i+1] + U[i] ω[i+2] = b[i]
-  L = [2 / h[i] * J[i] for i in 1:(k-1)]
-  U = [2 / h[i+1] * Jinv[i+1] for i in 1:(k-1)]
-  b = [6 * (φ[i] / h[i]^2 + φ[i+1] / h[i+1]^2) for i in 1:(k-1)]
+  L = [2 / h[i] * J[i] for i = 1:(k-1)]
+  U = [2 / h[i+1] * Jinv[i+1] for i = 1:(k-1)]
+  b = [6 * (φ[i] / h[i]^2 + φ[i+1] / h[i+1]^2) for i = 1:(k-1)]
   b[1] -= L[1] * ω[1]
   b[k-1] -= U[k-1] * ω[k+1]
   # Block elimination. The system is diagonally dominant, so it needs no pivoting.
-  D = [4 * (1 / h[i] + 1 / h[i+1]) * one(L[i]) for i in 1:(k-1)]
-  for i in 2:(k-1)
+  D = [4 * (1 / h[i] + 1 / h[i+1]) * one(L[i]) for i = 1:(k-1)]
+  for i = 2:(k-1)
     L[i] = L[i] / D[i-1]
     D[i] -= L[i] * U[i-1]
   end
   tol = eps(T)^(3 // 4)
   y = similar(b)
-  for iteration in 1:_MAXITER
-    for i in 1:(k-1)
+  for iteration = 1:_MAXITER
+    for i = 1:(k-1)
       y[i] = b[i] - _accel_bias(φ[i], Jinv[i] * ω[i+1])
       i > 1 && (y[i] -= L[i] * y[i-1])
     end
     converged = true
-    for i in (k-1):-1:1
+    for i = (k-1):-1:1
       x = D[i] \ (i < k - 1 ? y[i] - U[i] * ω[i+2] : y[i])
       converged &= TransformsND._length(x - ω[i+1]) ≤ tol * (1 + norm(x))
       ω[i+1] = x
@@ -346,9 +347,8 @@ function InterpSplineSE3(
   bc_type = :not_a_knot,
 )
   n = length(timepoints)
-  length(control_poses) == n || throw(
-    DimensionMismatch("got $n timepoints but $(length(control_poses)) control poses"),
-  )
+  length(control_poses) == n ||
+    throw(DimensionMismatch("got $n timepoints but $(length(control_poses)) control poses"))
   n ≥ 2 || throw(ArgumentError("need at least 2 poses to make a trajectory"))
   issorted(timepoints; lt = ≤) ||
     throw(ArgumentError("timepoints must be strictly increasing"))
@@ -362,16 +362,13 @@ function InterpSplineSE3(
 
   p = SVector{3,T}[translation(X) for X in poses]
   v = _cubic_slopes(t, p, bc_type)
-  position = [_hermite(p[i], p[i+1], v[i], v[i+1], h[i]) for i in 1:(n-1)]
+  position = [_hermite(p[i], p[i+1], v[i], v[i+1], h[i]) for i = 1:(n-1)]
 
   R = rotation.(poses)
-  φ = SVector{3,T}[
-    trlog(R[i]' * R[i+1]; twist = true, check = false) for i in 1:(n-1)
-  ]
+  φ = SVector{3,T}[trlog(R[i]' * R[i+1]; twist = true, check = false) for i = 1:(n-1)]
   ω = _angular_velocities(h, φ)
-  rotvec = [
-    _hermite(zero(φ[i]), φ[i], ω[i], _body2rate(φ[i]) * ω[i+1], h[i]) for i in 1:(n-1)
-  ]
+  rotvec =
+    [_hermite(zero(φ[i]), φ[i], ω[i], _body2rate(φ[i]) * ω[i+1], h[i]) for i = 1:(n-1)]
   return InterpSplineSE3{T}(t, poses, position, rotvec)
 end
 
@@ -407,10 +404,7 @@ Trajectory data to approximate by a spline with fewer control poses, see
 struct SplineFit{T<:Real}
   timepoints::Vector{T}
   poses::Vector{SE3{T}}
-  function SplineFit(
-    timepoints::AbstractVector{<:Real},
-    poses::AbstractVector{<:SE3},
-  )
+  function SplineFit(timepoints::AbstractVector{<:Real}, poses::AbstractVector{<:SE3})
     length(timepoints) == length(poses) || throw(
       DimensionMismatch("got $(length(timepoints)) timepoints but $(length(poses)) poses"),
     )

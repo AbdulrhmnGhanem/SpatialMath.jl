@@ -253,8 +253,7 @@ Test whether two segments have a point in common, ends included.
 """
 function intersects(s1::LineSegment2, s2::LineSegment2; tol::Real = 20)
   a, b, c, d = promote(s1.p1, s1.p2, s2.p1, s2.p2)
-  crossing =
-    _side(a, b, c) * _side(a, b, d) < 0 && _side(c, d, a) * _side(c, d, b) < 0
+  crossing = _side(a, b, c) * _side(a, b, d) < 0 && _side(c, d, a) * _side(c, d, b) < 0
   crossing && return true
   # Otherwise they can only touch at an end of one of them.
   gap = min(distance(s1, c), distance(s1, d), distance(s2, a), distance(s2, b))

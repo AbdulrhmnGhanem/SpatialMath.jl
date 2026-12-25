@@ -15,8 +15,10 @@ end
 randpose(rng) = pose(2π * rand(rng) - π, randn(rng, 3), 5 * randn(rng, 3))
 
 # the pose used for the values computed with spatialmath-python: Rx(0.3) * Rz(-1.1)
-const TREF = pose(0, [1, 0, 0], [1, 2, 3]) * pose(0.3, [1, 0, 0], zeros(3)) *
-             pose(-1.1, [0, 0, 1], zeros(3))
+const TREF =
+  pose(0, [1, 0, 0], [1, 2, 3]) *
+  pose(0.3, [1, 0, 0], zeros(3)) *
+  pose(-1.1, [0, 0, 1], zeros(3))
 const DQ1 = DualQuaternion(1.0:8.0)
 const DQ2 = DualQuaternion([4, 3, 2, 1, 5, 6, 7, 8])
 
@@ -69,7 +71,8 @@ end
   U = one(UnitDualQuaternion)
   @test eval(Meta.parse(repr(DQ1))) === DQ1
   @test eval(Meta.parse(repr(U))) === U
-  @test repr(MIME("text/plain"), DQ1) == "DualQuaternion{Float64}:\n" *
+  @test repr(MIME("text/plain"), DQ1) ==
+        "DualQuaternion{Float64}:\n" *
         " 1.0000 <  2.0000,  3.0000,  4.0000 > + ε  5.0000 <  6.0000,  7.0000,  8.0000 >"
 end
 
@@ -144,8 +147,14 @@ end
   dq = UnitDualQuaternion(TREF)
   # spatialmath-python
   @test vec(dq) ≈ [
-    0.8429515906436867, 0.12739967246452027, 0.07810940335919833, -0.5168180147731708,
-    0.6334177825682976, -0.2125063244901249, 1.2924601067270525, 1.176082415180609,
+    0.8429515906436867,
+    0.12739967246452027,
+    0.07810940335919833,
+    -0.5168180147731708,
+    0.6334177825682976,
+    -0.2125063244901249,
+    1.2924601067270525,
+    1.176082415180609,
   ]
   @test SE3(dq) ≈ TREF
   @test rotation(dq) ≈ rotation(TREF) && translation(dq) ≈ [1, 2, 3]
@@ -176,7 +185,7 @@ end
 
 @testset "products match the composition of poses" begin
   rng = Xoshiro(2)
-  for _ in 1:20
+  for _ = 1:20
     A, B = randpose(rng), randpose(rng)
     a, b = UnitDualQuaternion(A), UnitDualQuaternion(B)
     @test SE3(a * b) ≈ A * B
@@ -198,7 +207,7 @@ end
 
 @testset "interpolate along a screw" begin
   rng = Xoshiro(3)
-  for _ in 1:20
+  for _ = 1:20
     A, B = randpose(rng), randpose(rng)
     a, b = UnitDualQuaternion(A), UnitDualQuaternion(B)
     for shortest in (true, false)
@@ -250,9 +259,19 @@ end
   a = UnitDualQuaternion(TREF)
   b, p, v = inv(a), SA[1.0, 2.0, 3.0], vec(DQ1)
   ops = (
-    () -> UnitDualQuaternion(TREF), () -> DualQuaternion(v), () -> a * b, () -> a + b,
-    () -> inv(DQ1), () -> norm(DQ1), () -> normalize(DQ1), () -> matrix(a), () -> SE3(a),
-    () -> a * p, () -> interp(a, b, 0.3), () -> DQ1^3, () -> a == b,
+    () -> UnitDualQuaternion(TREF),
+    () -> DualQuaternion(v),
+    () -> a * b,
+    () -> a + b,
+    () -> inv(DQ1),
+    () -> norm(DQ1),
+    () -> normalize(DQ1),
+    () -> matrix(a),
+    () -> SE3(a),
+    () -> a * p,
+    () -> interp(a, b, 0.3),
+    () -> DQ1^3,
+    () -> a == b,
   )
   for f in ops
     @inferred f()

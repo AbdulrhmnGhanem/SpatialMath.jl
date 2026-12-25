@@ -206,9 +206,7 @@ end
     @test intersects(l, line([0, 0, 0], [0, s, 0]))
     @test !intersects(l, line([0, 0, 1e-7], [0, s, 0]))
   end
-  @test intersects(
-    line([0, 0, 0], [1e8, 0, 0]), line([0, 0, 1e-8], [0, 1e8, 0]); tol = 1e9,
-  )
+  @test intersects(line([0, 0, 0], [1e8, 0, 0]), line([0, 0, 1e-8], [0, 1e8, 0]); tol = 1e9)
   # Directions of unequal length, for which the reciprocal product of upstream is nonzero.
   @test intersects(line([1, 2, 3], [1, 0, 0]), line([1, 2, 3], [0, 5, 1]))
 
@@ -254,8 +252,12 @@ end
   # Reference value from spatialmath-python.
   a, b = line([1, 2, 3], [0.5, -1, 2]), line([-2, 0.5, 1], [1, 3, -0.7])
   @test vec(commonperp(a, b)) ≈ [
-    -1.3240413459703093, -0.1543744095054159, -2.6618557085219647,
-    -0.7141812988278554, 0.3166652928765019, 0.3368779711452148,
+    -1.3240413459703093,
+    -0.1543744095054159,
+    -2.6618557085219647,
+    -0.7141812988278554,
+    0.3166652928765019,
+    0.3368779711452148,
   ]
   @test issameline(commonperp(a, b), commonperp(b, a); tol = 100)
 end

@@ -122,8 +122,7 @@ Base.promote_rule(::Type{DualQuaternion{T}}, ::Type{UnitDualQuaternion{S}}) wher
 Base.:(==)(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) = vec(X) == vec(Y)
 Base.isapprox(X::AbstractDualQuaternion, Y::AbstractDualQuaternion; kwargs...) =
   isapprox(vec(X), vec(Y); kwargs...)
-Base.isequal(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) =
-  isequal(vec(X), vec(Y))
+Base.isequal(X::AbstractDualQuaternion, Y::AbstractDualQuaternion) = isequal(vec(X), vec(Y))
 # Adding zero turns -0.0 into 0.0, so that `==` implies the same hash.
 Base.hash(X::AbstractDualQuaternion, h::UInt) =
   hash(vec(X) .+ zero(eltype(X)), hash(:DualQuaternion, h))
@@ -307,7 +306,7 @@ function _screwpow(X::UnitDualQuaternion, s, shortest)
   # derivatives, unless the rotation is 2π and its axis undefined.
   if n <= 20 * TransformsND._eps(typeof(n))
     if X.real.s > 0
-      r = SA[one(s * n), (s * v)...]
+      r = SA[one(s * n), (s*v)...]
       return UnitDualQuaternion(_rt2parts(r, s * (t + (s - 1) * cross(v, t)))..., unchecked)
     end
     return UnitDualQuaternion(_rt2parts(qeye(typeof(s * n)), s * t)..., unchecked)
@@ -321,5 +320,5 @@ function _screwpow(X::UnitDualQuaternion, s, shortest)
   perp = t - along
   sinr, cosr = sincos((s - 1) * h)
   ts = s * along + sinsh / n * (cosr * perp + sinr * cross(l, perp))
-  return UnitDualQuaternion(_rt2parts(SA[cossh, (sinsh * l)...], ts)..., unchecked)
+  return UnitDualQuaternion(_rt2parts(SA[cossh, (sinsh*l)...], ts)..., unchecked)
 end

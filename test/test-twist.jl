@@ -60,7 +60,7 @@ end
   S = P(1:n)
   @test S * 2 == 2 * S == P(2:2:2n)
   @test S / 2 == P((1:n) / 2)
-  @test inv(S) == -S == P(-1:-1:-n)
+  @test inv(S) == -S == P(-1:-1:(-n))
   @test zero(P) == one(P) == zero(S) == one(S) == P(zeros(n))
   @test zero(P) isa P{Float64} && one(P{Float32}) isa P{Float32}
   @test S != 2 * S
@@ -88,8 +88,12 @@ end
   @test vec(unit_revolute(Twist3, [1, 2, 3], [0, 0, 0])) ≈ [0; 0; 0; u]
   # reference values from spatialmath-python
   @test vec(unit_revolute(Twist3, [1, 2, 3], (4, 5, 6); pitch = 0.5)) ≈ [
-    0.935414346693485, -1.3363062095621219, 1.20267558860591,
-    0.2672612419124244, 0.5345224838248488, 0.8017837257372732,
+    0.935414346693485,
+    -1.3363062095621219,
+    1.20267558860591,
+    0.2672612419124244,
+    0.5345224838248488,
+    0.8017837257372732,
   ]
   @test vec(unit_prismatic(Twist3, [1, 2, 3])) ≈ [u; 0; 0; 0]
   @test vec(unit_revolute(Twist2, [1, 2])) == [2, -1, 1]
@@ -101,7 +105,7 @@ end
 end
 
 @testset "elementary twists" begin
-  e(k, x) = [i == k ? x : 0.0 for i in 1:6]
+  e(k, x) = [i == k ? x : 0.0 for i = 1:6]
   for (k, f) in enumerate((Tx, Ty, Tz, Rx, Ry, Rz))
     @test vec(f(Twist3, 0.3)) == e(k, 0.3)
   end
@@ -237,8 +241,12 @@ end
 @testset "compose twists" begin
   S, U = Twist3([1, 2, 3], [0.4, -0.5, 0.6]), Twist3([0.3, -0.2, 0.1], [-0.7, 0.8, 0.9])
   @test vec(S * U) ≈ [
-    0.749725985778839, -0.15640668728526125, 3.9276253213730103,
-    -0.7734000808245279, -0.05746796356956898, 1.304357340056604,
+    0.749725985778839,
+    -0.15640668728526125,
+    3.9276253213730103,
+    -0.7734000808245279,
+    -0.05746796356956898,
+    1.304357340056604,
   ]
   S2, U2 = Twist2([1, 2, 0.5]), Twist2([-1, 0.5, -1.2])
   @test vec(S2 * U2) ≈ [-1.3565476043009512, 2.4654207392342893, -0.7]
@@ -346,7 +354,7 @@ end
   @test U isa Twist2{Float64} && U == Twist2(rand(Xoshiro(1), SE2))
   @test rand(Twist2{Float32}) isa Twist2{Float32}
   @test rand(Twist2, 3) isa Vector{Twist2{Float64}}
-  for _ in 1:20
+  for _ = 1:20
     X = rand(SE2)
     @test Ad(Twist2(X)) ≈ Ad(X)
     @test exp(Twist2(X)) ≈ X

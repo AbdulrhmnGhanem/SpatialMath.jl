@@ -461,8 +461,7 @@ tr2delta(T0::AbstractMatrix, T1::AbstractMatrix) = tr2delta(trinv(T0) * _smat(Va
 
 export tr2jac, tr2adjoint
 
-_blockdiag(A::SMatrix{3,3}, B::SMatrix{3,3}) =
-  vcat(hcat(A, zero(A)), hcat(zero(B), B))
+_blockdiag(A::SMatrix{3,3}, B::SMatrix{3,3}) = vcat(hcat(A, zero(A)), hcat(zero(B), B))
 
 """
     tr2jac(T; samebody = false)

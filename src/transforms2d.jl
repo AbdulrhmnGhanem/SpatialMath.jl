@@ -11,9 +11,27 @@ using StaticArrays: SA, SMatrix, SVector
 using ..TransformsND
 using ..TransformsND: _smat, _svec
 
-export rot2, trot2, transl2, tr2pos2, pos2tr2, xyt2tr, tr2xyt, ishom2, isrot2, trinv2,
-  trnorm2, trexp2, trlog2, tr2adjoint2, tr2jac2, trinterp2, tr2str2, trprint2, points2tr2,
-  ICP2d, trchain2
+export rot2,
+  trot2,
+  transl2,
+  tr2pos2,
+  pos2tr2,
+  xyt2tr,
+  tr2xyt,
+  ishom2,
+  isrot2,
+  trinv2,
+  trnorm2,
+  trexp2,
+  trlog2,
+  tr2adjoint2,
+  tr2jac2,
+  trinterp2,
+  tr2str2,
+  trprint2,
+  points2tr2,
+  ICP2d,
+  trchain2
 
 # Tolerances are given in units of eps(Float64); widen them for coarser number types.
 _tolscale(::Type) = 1
@@ -23,7 +41,8 @@ _tolscale(::Type{T}) where {T<:AbstractFloat} = max(1, Float64(eps(T) / eps(Floa
 _checkable(::Type{T}) where {T} = T <: Union{AbstractFloat,Integer,Rational}
 
 function _checkunit(unit::Symbol)
-  unit === :rad || unit === :deg ||
+  unit === :rad ||
+    unit === :deg ||
     throw(ArgumentError("unit must be :rad or :deg, got :$unit"))
   return nothing
 end
@@ -115,10 +134,7 @@ Test whether `T` is a 3×3 matrix and, if `check` is set, a valid SE(2) matrix.
 function ishom2(T; check::Bool = false, tol::Real = 20)
   (T isa AbstractMatrix && size(T) == (3, 3)) || return false
   check || return true
-  return isrot2(t2r(T); check, tol) &&
-         iszero(T[3, 1]) &&
-         iszero(T[3, 2]) &&
-         isone(T[3, 3])
+  return isrot2(t2r(T); check, tol) && iszero(T[3, 1]) && iszero(T[3, 2]) && isone(T[3, 3])
 end
 
 """
@@ -435,7 +451,7 @@ function ICP2d(
   E = promote_type(eltype(eltype(ref)), eltype(eltype(src)), eltype(T))
   X = trnorm2(E.(_smat(Val(3), T)))
   err = Inf
-  for _ in 1:max_iter
+  for _ = 1:max_iter
     R, t = tr2rt(X)
     moved = [R * p + t for p in src]
     p, q = _correspondences(ref, moved)

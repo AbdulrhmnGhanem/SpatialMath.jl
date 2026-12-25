@@ -26,8 +26,7 @@ function check_derivative(s, times)
 end
 
 # the control poses used by upstream's tests
-const SPIRAL =
-  [SE3(transl(e, 2cospi(e / 2), 2sinpi(e / 2)) * troty(e * π / 8)) for e in 0:7]
+const SPIRAL = [SE3(transl(e, 2cospi(e / 2), 2sinpi(e / 2)) * troty(e * π / 8)) for e = 0:7]
 
 # poses with rotations about different axes, at uneven times
 const TIMES = [0, 1, 1.5, 3, 4]
@@ -66,8 +65,9 @@ end
   # the fewest control poses: a Bézier curve of the twists
   s = BSplineSE3(TUMBLE[1:4])
   ξ = [trlog(X.A; twist = true) for X in TUMBLE[1:4]]
-  @test s(0.3) ≈ SE3(trexp(0.7^3 * ξ[1] + 3 * 0.7^2 * 0.3 * ξ[2] +
-                           3 * 0.7 * 0.3^2 * ξ[3] + 0.3^3 * ξ[4]))
+  @test s(0.3) ≈ SE3(
+    trexp(0.7^3 * ξ[1] + 3 * 0.7^2 * 0.3 * ξ[2] + 3 * 0.7 * 0.3^2 * ξ[3] + 0.3^3 * ξ[4]),
+  )
   # degree 1 between two poses is a screw motion
   s = BSplineSE3([one(SE3), TUMBLE[2]]; degree = 1)
   @test s(0.5) * s(0.5) ≈ TUMBLE[2]
@@ -173,20 +173,19 @@ end
   @test translation(s(2.3)) ≈ p(2.3)
   @test derivative(s, 2.3).S ≈ [3 * 2.3^2 - 2, -2 * 2.3, 3 * 2.3^2 + 2 * 2.3, 0, 0, 0]
   # so is rotation at a constant rate, through more than one turn
-  s = InterpSplineSE3(0:4, [SE3(trotx(2t)) for t in 0:4])
+  s = InterpSplineSE3(0:4, [SE3(trotx(2t)) for t = 0:4])
   @test rotation(s(3.3)) ≈ rotx(6.6)
   @test derivative(s, 3.3).S ≈ [0, 0, 0, 2, 0, 0]
   # half turns between poses
-  s = InterpSplineSE3(0:3, [SE3(trotz(π * t)) for t in 0:3])
-  @test all(s.(0:3) .≈ [SE3(trotz(π * t)) for t in 0:3])
+  s = InterpSplineSE3(0:3, [SE3(trotz(π * t)) for t = 0:3])
+  @test all(s.(0:3) .≈ [SE3(trotz(π * t)) for t = 0:3])
 
   # boundary conditions, and moving the world frame moves the trajectory
   s = InterpSplineSE3(TIMES, TUMBLE; bc_type = (:clamped, 1 => (1, 2, 3)))
   @test norm(derivative(s, 0).S[1:3]) < 1e-12
   @test derivative(s, 4; frame = :world).S[1:3] ≈ [1, 2, 3]
   X = TUMBLE[3]
-  @test InterpSplineSE3(TIMES, [X * Y for Y in TUMBLE])(2.2) ≈
-        X * InterpSplineSE3(TIMES, TUMBLE)(2.2)
+  @test InterpSplineSE3(TIMES, [X * Y for Y in TUMBLE])(2.2) ≈ X * InterpSplineSE3(TIMES, TUMBLE)(2.2)
 
   # velocity and acceleration are continuous at the inner poses
   s = InterpSplineSE3(TIMES, TUMBLE)
@@ -243,8 +242,7 @@ end
   # upstream only tests data that already has normalised time
   for times in (range(0, 1, 300), range(3, 8, 300)), normalize_time in (true, false)
     fit = SplineFit(times, HELIX)
-    s, kept =
-      stochastic_downsample_interpolation(MersenneTwister(1), fit; normalize_time)
+    s, kept = stochastic_downsample_interpolation(MersenneTwister(1), fit; normalize_time)
     @test length(kept) < 0.8 * 300
     @test issorted(kept) && kept[1] == 1 && kept[end] == 300
     @test s.control_poses == HELIX[kept]
@@ -256,7 +254,10 @@ end
   fit = SplineFit(range(0, 5, 60), helix.(range(0, 5, 60)))
   tolerances = (epsilon_xyz = 2e-3, epsilon_angle = 1e-2)
   s, kept = stochastic_downsample_interpolation(
-    MersenneTwister(2), fit; tolerances..., check_type = :global,
+    MersenneTwister(2),
+    fit;
+    tolerances...,
+    check_type = :global,
   )
   @test length(kept) < 30
   @test maximum(euclidean_errors(fit, s)) ≤ 2e-3

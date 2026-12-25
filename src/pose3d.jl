@@ -237,8 +237,7 @@ rpy(X::Union{SO3,SE3}; unit::Symbol = :rad, order::Symbol = :zyx) = tr2rpy(X.A; 
 ZYZ Euler angles `[φ, θ, ψ]` of a 3D orientation or pose, with `θ ≥ 0`, or `θ ≤ 0` if `flip`
 is set. When `θ` is 0 or π the angles aren't unique, and `φ` is zero.
 """
-euler(X::Union{SO3,SE3}; unit::Symbol = :rad, flip::Bool = false) =
-  tr2eul(X.A; unit, flip)
+euler(X::Union{SO3,SE3}; unit::Symbol = :rad, flip::Bool = false) = tr2eul(X.A; unit, flip)
 
 export yaw_SE2
 
@@ -535,7 +534,7 @@ fraction of the path, from 0 to 1, at each point.
 function ctraj(X::SE3, Y::SE3, n::Integer)
   n ≥ 2 || throw(ArgumentError("a trajectory needs at least 2 points, got $n"))
   T = promote_type(eltype(X), eltype(Y))
-  return ctraj(X, Y, [_trapezoidal(T(i) / (n - 1)) for i in 0:(n-1)])
+  return ctraj(X, Y, [_trapezoidal(T(i) / (n - 1)) for i = 0:(n-1)])
 end
 ctraj(X::SE3, Y::SE3, s::AbstractVector{<:Real}) = interp.(X, Y, s)
 
@@ -617,7 +616,7 @@ function Statistics.mean(Xs::AbstractArray{<:SO3}; tol::Real = 20)
   previous = convert(T, Inf)
   # Convergence is quick. Rounding can stop it just short of the tolerance. The derivatives
   # of dual numbers converge later than the values, so use all iterations for them.
-  for _ in 1:100
+  for _ = 1:100
     w = _meaneulervec(M, Xs)
     step = TransformsND._length(w)
     M = normalize(M * exp(SO3, w))

@@ -7,7 +7,13 @@ using StaticArrays: StaticVector, SVector
 using Statistics: mean
 
 export wrap_0_2pi,
-  wrap_mpi_pi, wrap_0_pi, wrap_mpi2_pi2, angle_wrap, angle_diff, angle_std, angle_mean,
+  wrap_mpi_pi,
+  wrap_0_pi,
+  wrap_mpi2_pi2,
+  angle_wrap,
+  angle_diff,
+  angle_std,
+  angle_mean,
   vector_diff
 
 # π in the precision of `θ`, which can be a dual number too.

@@ -296,9 +296,23 @@ end
   chain(x) = trchain2(:R => x[1], :Tx => x[2], :Ty => x[3])
   mid(T) = trinterp2(T, T, 0.5)
   for (f, x) in (
-    (xyt2tr, S), (tr2xyt, T), (transl2, T), (trinv2, T), (trnorm2, T), (trnorm2, R),
-    (tr2adjoint2, T), (tr2jac2, T), (trexp2, S), (trexp2, skewa(S)), (logT, T), (logT, R),
-    (twistT, T), (twistT, R), (mid, T), (mid, R), (chain, S),
+    (xyt2tr, S),
+    (tr2xyt, T),
+    (transl2, T),
+    (trinv2, T),
+    (trnorm2, T),
+    (trnorm2, R),
+    (tr2adjoint2, T),
+    (tr2jac2, T),
+    (trexp2, S),
+    (trexp2, skewa(S)),
+    (logT, T),
+    (logT, R),
+    (twistT, T),
+    (twistT, R),
+    (mid, T),
+    (mid, R),
+    (chain, S),
   )
     @inferred f(x)
     allocs(f, x) = @allocated f(x)

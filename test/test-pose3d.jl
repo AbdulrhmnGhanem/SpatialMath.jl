@@ -207,13 +207,12 @@ end
   @test matrix(yaw_SE2(T; order = :xyz)) ≈
         pose2(3, 2, 0.9992826431093814, -0.03787082228218125)
   # The projection of a planar motion is the same motion in the plane.
-  for (order, forward, side, R) in
-      ((:zyx, 1, 2, Rz), (:xyz, 3, 2, Rx), (:yxz, 3, 1, Ry))
+  for (order, forward, side, R) in ((:zyx, 1, 2, Rz), (:xyz, 3, 2, Rx), (:yxz, 3, 1, Ry))
     A = R(SE3, 0.7; t = (1, 2, 3))
     @test yaw_SE2(A * A; order) ≈ yaw_SE2(A; order) * yaw_SE2(A; order)
-    axis = [i == forward for i in 1:3]
-    @test translation(yaw_SE2(A * SE3(axis); order)) ≈ (A * axis)[[forward, side]]
-    @test (yaw_SE2(A; order) * [1, 0]) ≈ (A * axis)[[forward, side]]
+    axis = [i == forward for i = 1:3]
+    @test translation(yaw_SE2(A * SE3(axis); order)) ≈ (A*axis)[[forward, side]]
+    @test (yaw_SE2(A; order) * [1, 0]) ≈ (A*axis)[[forward, side]]
   end
   @test_throws ArgumentError yaw_SE2(T; order = :zzz)
 end
@@ -229,13 +228,13 @@ end
     @test rand(rng, P{Float32}, 2) isa Vector{P{Float32}}
     @test isvalid_pose(P, matrix(rand(rng, P)))
     @test rand(SpatialMath.Random.Xoshiro(1), P) == rand(SpatialMath.Random.Xoshiro(1), P)
-    limited = [rotation(rand(rng, P; theta_range = (0.1, 0.7))) for _ in 1:200]
+    limited = [rotation(rand(rng, P; theta_range = (0.1, 0.7))) for _ = 1:200]
     angles = [acos((tr(R) - 1) / 2) for R in limited]
     @test all(θ -> 0.1 - 1e-9 <= θ <= 0.7 + 1e-9, angles)
     @test rand(P; theta_range = (10, 20), unit = :deg) isa P
     @test_throws DomainError rand(P; theta_range = (1, 4))
   end
-  ts = [translation(rand(rng, SE3; xrange = (2, 3), zrange = (-5, -4))) for _ in 1:200]
+  ts = [translation(rand(rng, SE3; xrange = (2, 3), zrange = (-5, -4))) for _ = 1:200]
   @test all(t -> 2 <= t[1] <= 3 && -1 <= t[2] <= 1 && -5 <= t[3] <= -4, ts)
   # the mean of uniformly distributed rotation matrices is zero
   @test norm(sum(matrix, rand(rng, SO3, 20_000)) / 20_000) < 0.03
@@ -353,11 +352,14 @@ end
   U = SE3(-1, 0.5, 2) * from_rpy(SE3, RPY2...)
   R, O = rotation(T), zeros(3, 3)
   # golden values from spatialmath-python
-  @test Ad(T) ≈ [R [
-    -1.2662270944666691 -2.673588467533186 2.0612116949775072
-    3.007549421547659 -0.9231309369619869 -0.3201183377628126
-    -1.582957249542883 1.5066167804857198 -0.473658339817294
-  ]; O R]
+  @test Ad(T) ≈ [
+    R [
+      -1.2662270944666691 -2.673588467533186 2.0612116949775072
+      3.007549421547659 -0.9231309369619869 -0.3201183377628126
+      -1.582957249542883 1.5066167804857198 -0.473658339817294
+    ];
+    O R
+  ]
   @test Ad(T * U) ≈ Ad(T) * Ad(U)
   @test Ad(inv(T)) ≈ inv(Ad(T))
   @test Ad(SO3(T)) == R
@@ -404,22 +406,26 @@ end
 
 # spatialmath-python issue 165
 @testset "interpolation has a constant rate" begin
-  X = SE3([
-    0.2852875203191073 0.9581330588259315 -0.024332536551692617 0.5705748101710814
-    0.9582072394229962 -0.28568756930438033 -0.014882844564011068 0.29623210833184527
-    -0.021211248608609852 -0.019069722856395098 -0.9995931315303468 0.10764106509086407
-    0 0 0 1
-  ])
-  Y = SE3([
-    0.42058255728234184 0.9064420651629983 -0.038380919906699236 0.5150284150005691
-    0.9070822373513454 -0.4209501599465646 -0.0016665901233428627 0.25796537207802533
-    -0.01766712176680449 -0.0341137119645545 -0.9992617912561634 0.1558725490743694
-    0 0 0 1
-  ])
+  X = SE3(
+    [
+      0.2852875203191073 0.9581330588259315 -0.024332536551692617 0.5705748101710814
+      0.9582072394229962 -0.28568756930438033 -0.014882844564011068 0.29623210833184527
+      -0.021211248608609852 -0.019069722856395098 -0.9995931315303468 0.10764106509086407
+      0 0 0 1
+    ],
+  )
+  Y = SE3(
+    [
+      0.42058255728234184 0.9064420651629983 -0.038380919906699236 0.5150284150005691
+      0.9070822373513454 -0.4209501599465646 -0.0016665901233428627 0.25796537207802533
+      -0.01766712176680449 -0.0341137119645545 -0.9992617912561634 0.1558725490743694
+      0 0 0 1
+    ],
+  )
   for shortest in (true, false)
     path = interp.(X, Y, range(0, 1, 15); shortest)
     @test all(Z -> isvalid_pose(SE3, matrix(Z)), path)
-    steps = [norm(eulervec(path[i] \ path[i+1])) for i in 1:14]
+    steps = [norm(eulervec(path[i] \ path[i+1])) for i = 1:14]
     @test all(≈(steps[1]), steps)
   end
 end
@@ -451,7 +457,7 @@ end
     1.547202796339136,
     1.1575976283099367,
   )
-  for metric in 0:6
+  for metric = 0:6
     d = golden[metric+1]
     @test angdist(T, U; metric) ≈ d
     @test angdist(U, T; metric) ≈ d
@@ -492,7 +498,7 @@ end
     @test mean(fill(X, 100)) ≈ X
     @test mean(Rz.(P, range(0.3, 0.7, 51))) ≈ Rz(P, 0.5)
     rng = SpatialMath.Random.Xoshiro(0)
-    noisy = [from_rpy(P, RPY1 .+ 1e-5 .* Tuple(randn(rng, 3))) for _ in 1:100]
+    noisy = [from_rpy(P, RPY1 .+ 1e-5 .* Tuple(randn(rng, 3))) for _ = 1:100]
     @test mean(noisy) ≈ X atol = 1e-5
     @test @inferred(mean([X, X])) isa P{Float64}
     @test mean([P{Float32}(X), P{Float32}(Rx(P, 1))]) isa P{Float32}

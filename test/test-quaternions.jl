@@ -159,13 +159,11 @@ end
   @test q3 == q2[SA[2, 3, 4, 1]]
 
   # Every branch, all around the axis, including 180° and its neighbourhood.
-  axes = [
-    normalize(SA[x, y, z]) for x in -1:1, y in -1:1, z in -1:1 if (x, y, z) != (0, 0, 0)
-  ]
+  axes = [normalize(SA[x, y, z]) for x = -1:1, y = -1:1, z = -1:1 if (x, y, z) != (0, 0, 0)]
   push!(axes, normalize(SA[1.0, 1e-8, -1e-9]), normalize(SA[0.3, -0.5, 0.7]))
   angles = [0, 1e-9, 1e-4, 1, 2π / 3, 2, 3, π - 1e-4, π - 1e-9, π, π + 1e-9, 4, 2π - 1e-9]
   @test all(Iterators.product(axes, angles)) do (n, θ)
-    q = SA[cos(θ / 2), (sin(θ / 2) * n)...]
+    q = SA[cos(θ / 2), (sin(θ/2)*n)...]
     p = r2q(q2r(q))
     return min(norm(p - q), norm(p + q)) < 1e-14 && r2q(q2r(q); shortest = true)[1] >= 0
   end
@@ -206,7 +204,13 @@ end
   end
 
   @testset "near parallel and antipodal, θ = $θ" for θ in (
-    1e-13, 1e-6, 1e-3, 0.5, 1.5, π - 1e-3, π - 1e-6,
+    1e-13,
+    1e-6,
+    1e-3,
+    0.5,
+    1.5,
+    π - 1e-3,
+    π - 1e-6,
   )
     v = normalize(SA[0, 0, 1, 0] - _QTEST_A[3] * _QTEST_A)
     b = cos(θ) * _QTEST_A + sin(θ) * v
@@ -238,7 +242,7 @@ end
   N = 50_000
   ks = 3 / √N # exceeded with probability 3e-8
 
-  @test all(q -> abs(norm(q) - 1) < 1e-14, (qrand(rng) for _ in 1:1000))
+  @test all(q -> abs(norm(q) - 1) < 1e-14, (qrand(rng) for _ = 1:1000))
   @test qisunit(qrand())
   @test qisunit(qrand(; theta_range = (0, 1)))
   @test qrand(Float32) isa SVector{4,Float32}
@@ -246,14 +250,14 @@ end
   @test qrand(SpatialMath.Random.Xoshiro(1)) == qrand(SpatialMath.Random.Xoshiro(1))
 
   @testset "uniform" begin
-    qs = [qrand(rng) for _ in 1:N]
+    qs = [qrand(rng) for _ = 1:N]
     @test sum(qs) / N ≈ zeros(4) atol = 6 * 2 * 0.5 / √N
     @test sum(q * q' for q in qs) / N ≈ I / 4 atol = 0.01
     @test _qtest_ks([2 * acos(min(abs(q[1]), 1)) for q in qs], θ -> (θ - sin(θ)) / π) < ks
   end
 
   @testset "theta_range = ($lo, $hi)" for (lo, hi) in ((0, π), (0, 0.5), (1, 2), (3, π))
-    qs = [qrand(rng; theta_range = (lo, hi)) for _ in 1:N]
+    qs = [qrand(rng; theta_range = (lo, hi)) for _ = 1:N]
     θs = [2 * atan(norm(q[SA[2, 3, 4]]), q[1]) for q in qs]
     @test all(θ -> lo - 1e-12 <= θ <= hi + 1e-12, θs)
     G(θ) = θ - sin(θ)
@@ -265,7 +269,7 @@ end
 
   @testset "tiny range" begin
     lo, hi = 1e-7, 2e-7
-    θs = [2 * norm(qrand(rng; theta_range = (lo, hi))[SA[2, 3, 4]]) for _ in 1:N]
+    θs = [2 * norm(qrand(rng; theta_range = (lo, hi))[SA[2, 3, 4]]) for _ = 1:N]
     @test all(θ -> lo * (1 - 1e-12) <= θ <= hi * (1 + 1e-12), θs)
     @test _qtest_ks(θs, θ -> (θ^3 - lo^3) / (hi^3 - lo^3)) < ks
   end
@@ -298,7 +302,7 @@ end
         [-0.18257418583505536, 0.23734644158557197, 0, -0.07302967433402215]
   # finite rotation about ω in the world frame
   h = 1e-6
-  dq = qunit(SA[1, (h / 2 * SVector{3}(ω))...])
+  dq = qunit(SA[1, (h/2*SVector{3}(ω))...])
   @test (qqmul(dq, _QTEST_A) - _QTEST_A) / h ≈ qdot(_QTEST_A, ω) atol = 1e-6
   @test (qqmul(_QTEST_A, dq) - _QTEST_A) / h ≈ qdotb(_QTEST_A, ω) atol = 1e-6
 end

@@ -250,8 +250,9 @@ Apply homogeneous transform `T` to a Euclidean point, or to each column of a mat
 """
 function homtrans(T::AbstractMatrix, p)
   ph = e2h(p)
-  size(ph, 1) == size(T, 2) ||
-    throw(DimensionMismatch("transform is $(size(T)) but points have $(size(ph, 1) - 1) rows"))
+  size(ph, 1) == size(T, 2) || throw(
+    DimensionMismatch("transform is $(size(T)) but points have $(size(ph, 1) - 1) rows"),
+  )
   return h2e(T * ph)
 end
 

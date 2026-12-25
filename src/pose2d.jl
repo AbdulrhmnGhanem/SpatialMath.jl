@@ -2,8 +2,19 @@
 
 export xyt, lift3, strline, printline
 
-using .Transforms2D: _fromrad, rot2, tr2adjoint2, tr2jac2, tr2str2, tr2xyt, transl2, trexp2,
-  trinterp2, trlog2, trnorm2, trot2
+using .Transforms2D:
+  _fromrad,
+  rot2,
+  tr2adjoint2,
+  tr2jac2,
+  tr2str2,
+  tr2xyt,
+  transl2,
+  trexp2,
+  trinterp2,
+  trlog2,
+  trnorm2,
+  trot2
 
 @doc """
     SO2(θ; unit = :rad)

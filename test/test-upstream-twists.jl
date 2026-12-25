@@ -69,11 +69,8 @@ end
   for (a, R) in (([1, 0, 0], Rx), ([0, 1, 0], Ry), ([0, 0, 1], Rz))
     @test exp(unit_revolute(Twist3, a, [0, 0, 0]), π / 2) ≈ R(SE3, π / 2)
   end
-  for (q, X) in (
-    ([0, 0], SE2(0, 0, π / 2)),
-    ([1, 0], SE2(1, -1, π / 2)),
-    ([1, 2], SE2(3, 1, π / 2)),
-  )
+  for (q, X) in
+      (([0, 0], SE2(0, 0, π / 2)), ([1, 0], SE2(1, -1, π / 2)), ([1, 2], SE2(3, 1, π / 2)))
     @test exp(unit_revolute(Twist2, q), π / 2) ≈ X
   end
   @test pitch(unit_revolute(Twist3, [0, 0, 1], [0, 0, 0]; pitch = 3)) == 3
@@ -111,7 +108,7 @@ end
 @testset "random twists in a box" begin
   rng = MersenneTwister(0)
   box = (xrange = (0, 1), yrange = (-3, -2), zrange = (5, 6))
-  t = [translation(exp(rand(rng, Twist3; box...))) for _ in 1:200]
+  t = [translation(exp(rand(rng, Twist3; box...))) for _ = 1:200]
   @test all(p -> 0 ≤ p[1] ≤ 1 && -3 ≤ p[2] ≤ -2 && 5 ≤ p[3] ≤ 6, t)
 end
 

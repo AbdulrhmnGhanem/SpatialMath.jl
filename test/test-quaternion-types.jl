@@ -488,7 +488,7 @@ end
     1.500779744763781,
   ]
   a, b = Rx(UnitQuaternion, 1.0), Rx(UnitQuaternion, 1.0 + 1e-10)
-  for metric in 0:4
+  for metric = 0:4
     @test angdist(p, q; metric) ≈ gold[metric+1]
     @test angdist(p, q; metric) ≈ angdist(q, p; metric)
     @test angdist(p, p; metric) == 0
@@ -578,7 +578,7 @@ end
 @testset "increment unit quaternions" for normalize in (false, true)
   q = one(UnitQuaternion)
   @test increment(q, [0, 0, 0]; normalize) == q
-  for _ in 1:10
+  for _ = 1:10
     q = increment(q, [0.1, 0, 0]; normalize)
   end
   @test q ≈ Rx(UnitQuaternion, 1)
@@ -599,7 +599,7 @@ end
   @test all(q -> norm(q) ≈ 1 && real(q) >= 0, qs)
   # the mean of uniformly distributed rotation matrices is zero
   @test norm(sum(rotation, qs) / length(qs)) < 0.1
-  for _ in 1:100
+  for _ = 1:100
     @test 0.1 <= angvec(rand(rng, UnitQuaternion; theta_range = (0.1, 0.7)))[1] <= 0.7
   end
   @test 10 <=
@@ -667,7 +667,7 @@ end
   @test angvec(p * q)[2] ≈ angvec(X * Y)[2]
   @test euler(q; flip = true) ≈ euler(Y; flip = true)
   @test UnitQuaternion(interp(X, Y, 0.3)) ≈ interp(p, q, 0.3)
-  for metric in 0:4
+  for metric = 0:4
     @test angdist(p, q; metric) ≈ angdist(X, Y; metric)
   end
   @test UnitQuaternion(rand(Xoshiro(1), SO3)) ≈ rand(Xoshiro(1), UnitQuaternion)

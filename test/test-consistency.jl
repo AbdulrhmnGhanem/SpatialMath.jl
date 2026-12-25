@@ -13,12 +13,13 @@ using Statistics
   @test strline(SO2(X); fmt = "%.1f", unit = :rad) == "0.3 rad"
   @test sprint(io -> printline(io, X; fmt = "%.1f")) == "t = 1.2, 2.0; 17.2°\n"
   @test startswith(strline(SE3(X); fmt = "%.4f"), "t = 1.2346, 2.0000, 0.0000; ")
-  @test startswith(strline(SE3(X)), "t = 1.23, 2, 0; ") && startswith(strline(X), "t = 1.23, 2; ")
+  @test startswith(strline(SE3(X)), "t = 1.23, 2, 0; ") &&
+        startswith(strline(X), "t = 1.23, 2; ")
 end
 
 @testset "isvalid_pose checks the size" begin
   E(n) = Matrix(1.0I, n, n)
-  for (P, n) in ((SO2, 2), (SE2, 3), (SO3, 3), (SE3, 4)), m in 1:5
+  for (P, n) in ((SO2, 2), (SE2, 3), (SO3, 3), (SE3, 4)), m = 1:5
     @test isvalid_pose(P, E(m)) == (m == n)
   end
   @test !isvalid_pose(SE3, ones(4, 3))
@@ -28,23 +29,23 @@ end
 const _RNG = MersenneTwister(42)
 const _X3 = rand(_RNG, SE3)
 const OBJECTS = Pair{Any,Any}[
-  SO2 => matrix(rand(_RNG, SO2)),
-  SE2 => matrix(rand(_RNG, SE2)),
-  SO3 => matrix(rand(_RNG, SO3)),
-  SE3 => matrix(_X3),
-  Quaternion => randn(_RNG, 4),
-  UnitQuaternion => vec(rand(_RNG, UnitQuaternion)),
-  Twist2 => randn(_RNG, 3),
-  Twist3 => randn(_RNG, 6),
-  Line3 => vec(from_points(Line3, randn(_RNG, 3), randn(_RNG, 3))),
-  Plane3 => randn(_RNG, 4),
-  SpatialVelocity => randn(_RNG, 6),
-  SpatialAcceleration => randn(_RNG, 6),
-  SpatialForce => randn(_RNG, 6),
-  SpatialMomentum => randn(_RNG, 6),
-  SpatialInertia => matrix(SpatialInertia(2.0, randn(_RNG, 3), Diagonal([1.0, 2, 3]))),
-  DualQuaternion => randn(_RNG, 8),
-  UnitDualQuaternion => vec(UnitDualQuaternion(_X3)),
+  SO2=>matrix(rand(_RNG, SO2)),
+  SE2=>matrix(rand(_RNG, SE2)),
+  SO3=>matrix(rand(_RNG, SO3)),
+  SE3=>matrix(_X3),
+  Quaternion=>randn(_RNG, 4),
+  UnitQuaternion=>vec(rand(_RNG, UnitQuaternion)),
+  Twist2=>randn(_RNG, 3),
+  Twist3=>randn(_RNG, 6),
+  Line3=>vec(from_points(Line3, randn(_RNG, 3), randn(_RNG, 3))),
+  Plane3=>randn(_RNG, 4),
+  SpatialVelocity=>randn(_RNG, 6),
+  SpatialAcceleration=>randn(_RNG, 6),
+  SpatialForce=>randn(_RNG, 6),
+  SpatialMomentum=>randn(_RNG, 6),
+  SpatialInertia=>matrix(SpatialInertia(2.0, randn(_RNG, 3), Diagonal([1.0, 2, 3]))),
+  DualQuaternion=>randn(_RNG, 8),
+  UnitDualQuaternion=>vec(UnitDualQuaternion(_X3)),
 ]
 
 @testset "equality and hash of $P" for (P, x) in OBJECTS
@@ -186,7 +187,8 @@ end
   @test_throws DomainError interp(X, NaN)
 end
 
-@testset "Ad and ad of $(nameof(typeof(X)))" for X in (rand(_RNG, SE2), rand(_RNG, SO3), _X3)
+@testset "Ad and ad of $(nameof(typeof(X)))" for X in
+                                                 (rand(_RNG, SE2), rand(_RNG, SO3), _X3)
   @test exp(Matrix(ad(X))) ≈ Ad(X)
 end
 
@@ -215,7 +217,7 @@ end
 @testset "routes agree in 3D" begin
   rng = MersenneTwister(1)
   hat, unhat = SpatialMath.TransformsND.skewa, SpatialMath.TransformsND.vexa
-  for scale in (1, 1000), _ in 1:20
+  for scale in (1, 1000), _ = 1:20
     X, Y = Trans(SE3, scale * randn(rng, 3)) * rand(rng, SE3), rand(rng, SE3)
     q, d, S = UnitQuaternion(X), UnitDualQuaternion(X), Twist3(X)
     R, t = rotation(X), translation(X)
@@ -235,7 +237,11 @@ end
     # composition, points
     p = randn(rng, 3)
     @test X * p ≈ d * p ≈ q * p + t
-    @test SE3(d * UnitDualQuaternion(Y)) ≈ S * Y ≈ X * Twist3(Y) ≈ exp(S * Twist3(Y)) ≈ X * Y
+    @test SE3(d * UnitDualQuaternion(Y)) ≈
+          S * Y ≈
+          X * Twist3(Y) ≈
+          exp(S * Twist3(Y)) ≈
+          X * Y
     @test SE3(inv(d)) ≈ exp(inv(S)) ≈ inv(X) && rotation(inv(q)) ≈ R'
     @test (X * Y) * X ≈ X * (Y * X)
     @test SE3(d^-3) ≈ exp(S * -3) ≈ exp(S^-3) ≈ X^-3
@@ -258,7 +264,7 @@ end
 
 @testset "lines, planes and spatial vectors move along" begin
   rng = MersenneTwister(2)
-  for _ in 1:20
+  for _ = 1:20
     X, Y, U = rand(rng, SE3), rand(rng, SE3), Twist3(randn(rng, 6))
     p, r = randn(rng, 3), randn(rng, 3)
     L, π1 = from_points(Line3, p, r), from_point_normal(Plane3, p, r)
@@ -285,14 +291,15 @@ end
 @testset "routes agree in 2D, and with 3D" begin
   rng = MersenneTwister(3)
   hat = SpatialMath.TransformsND.skewa
-  for _ in 1:20
+  for _ = 1:20
     X, Y = rand(rng, SE2), rand(rng, SE2)
     S, u = Twist2(X), randn(rng, 3)
     @test exp(S) ≈ exp(SE2, log(X)) ≈ X && exp(Matrix(log(X))) ≈ matrix(X)
     @test hat(Ad(X) * u) ≈ matrix(X) * hat(u) * matrix(inv(X)) && Ad(S) ≈ Ad(X)
     @test exp(S * Twist2(Y)) ≈ S * Y ≈ X * Twist2(Y) ≈ X * Y
     @test X * pole(S) ≈ pole(S)
-    @test SE3(X) * SE3(Y) ≈ SE3(X * Y) && SE3(interp(X, Y, 0.3)) ≈ interp(SE3(X), SE3(Y), 0.3)
+    @test SE3(X) * SE3(Y) ≈ SE3(X * Y) &&
+          SE3(interp(X, Y, 0.3)) ≈ interp(SE3(X), SE3(Y), 0.3)
     @test angdist(X, Y) ≈ angdist(SE3(X), SE3(Y))
   end
 end
@@ -312,9 +319,9 @@ end
   S = SpatialMath
   submodules = [
     getfield(S, n) for n in names(S; all = true) if isdefined(S, n) &&
-    getfield(S, n) isa Module &&
-    getfield(S, n) !== S &&
-    parentmodule(getfield(S, n)) === S
+      getfield(S, n) isa Module &&
+      getfield(S, n) !== S &&
+      parentmodule(getfield(S, n)) === S
   ]
   @test length(submodules) ≥ 8
   ours = [S; submodules]

@@ -186,11 +186,7 @@ function qvmul(q, v)
   tx = 2 * (y * vz - z * vy)
   ty = 2 * (z * vx - x * vz)
   tz = 2 * (x * vy - y * vx)
-  return SA[
-    vx+s*tx+(y*tz-z*ty),
-    vy+s*ty+(z*tx-x*tz),
-    vz+s*tz+(x*ty-y*tx),
-  ]
+  return SA[vx+s*tx+(y*tz-z*ty), vy+s*ty+(z*tx-x*tz), vz+s*tz+(x*ty-y*tx)]
 end
 
 export q2v, v2q, vvmul
@@ -405,7 +401,7 @@ function _invxmsinx(m::T) where {T<:AbstractFloat}
   θ = cbrt(6 * m) # exact as m → 0, at most 16% low at π
   iszero(θ) && return θ
   # Newton's method converges to machine precision in 4 steps from there
-  for _ in 1:5
+  for _ = 1:5
     θ -= (_xmsinx(θ) - m) / (2 * sin(θ / 2)^2)
   end
   return θ

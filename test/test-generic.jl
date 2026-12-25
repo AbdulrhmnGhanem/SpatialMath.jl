@@ -33,8 +33,7 @@ const ω3, ξ6 = [0.3, -0.5, 0.7], [1.0, -2.0, 0.5, 0.3, -0.5, 0.7]
 const HARD = [(rotx, 0.0), (rotx, 0.8), (roty, 3.0), (rotx, π), (roty, π), (rotz, π)]
 # A rotation or a pose with coordinates x around a base rotation
 _near((rot, θ), x) = rot(eltype(x)(Float64(θ))) * trexp(x[1:3])
-_nearpose((rot, θ), x) =
-  SE3(rt2tr(rot(eltype(x)(Float64(θ))), (1, 2, 3)) * trexp(x[1:6]))
+_nearpose((rot, θ), x) = SE3(rt2tr(rot(eltype(x)(Float64(θ))), (1, 2, 3)) * trexp(x[1:6]))
 
 @testset "derivatives of exponentials" begin
   for w in (ω3, zeros(3), [1e-9, 0, 2e-9], [2.0, 0, 0], [0, Float64(π), 0])
@@ -84,7 +83,7 @@ end
 @testset "a distance of zero has a value for dual numbers" begin
   v = ForwardDiff.value
   θ = Dual(0.3, 1.0)
-  for m in 0:6
+  for m = 0:6
     @test v(angdist(Rx(SO3, θ), Rx(SO3, 0.3); metric = m)) ≈ 0 atol = 1e-15
   end
   @test v(angdist(Rx(UnitQuaternion, θ), Rx(UnitQuaternion, 0.3))) == 0
@@ -137,10 +136,10 @@ end
 end
 
 @testset "derivatives of splines" begin
-  poses(x) = [SE3(trexp(x[(6k-5):(6k)])) for k in 1:5]
+  poses(x) = [SE3(trexp(x[(6k-5):(6k)])) for k = 1:5]
   times = [0, 1, 2.2, 3, 4]
   generic = [0.3ξ6; 0.5ξ6; 0.2; 1; 2; 0.1; 0.9; 0.2; 1; 1; 1; -0.2; 0.4; 0.5; ξ6]
-  turning = reduce(vcat, [[0, 0, 0, 0, 0, 0.3k] for k in 1:5]) # constant rate about z
+  turning = reduce(vcat, [[0, 0, 0, 0, 0, 0.3k] for k = 1:5]) # constant rate about z
   columns = (2, 6, 7, 17, 24, 28)
   for c in (generic, turning, zeros(30))
     @test ad_error(x -> BSplineSE3(poses(x))(0.375), c; columns) < 1e-9
@@ -172,7 +171,7 @@ end
 end
 
 @testset "tolerances of vector tests for Float32" begin
-  for k in 1:20
+  for k = 1:20
     v = Float32[k, 1, 3]
     @test isunitvec(v / norm(v))
     @test isunittwist(unittwist([v; reverse(v)]))

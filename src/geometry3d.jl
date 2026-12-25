@@ -400,8 +400,7 @@ Base.show(io::IO, π::Plane3) = print(io, "Plane3(", join(repr.(vec(π)), ", "),
 
 Shortest distance between a plane and a point.
 """
-distance(π::Plane3, p) =
-  abs(dot(π.n, TransformsND._svec(Val(3), p)) + π.d) / _length(π.n)
+distance(π::Plane3, p) = abs(dot(π.n, TransformsND._svec(Val(3), p)) + π.d) / _length(π.n)
 
 """
     contains(π::Plane3, p; tol = 20)
@@ -465,12 +464,7 @@ Plane containing two different lines that intersect or are parallel. For skew li
 the plane that contains `L1` and is parallel to `L2`. The normal is `w1 × w2`, unless the
 lines are parallel within `tol`.
 """
-function from_lines(
-  ::Type{P},
-  L1::Line3,
-  L2::Line3;
-  tol::Real = 20,
-) where {P<:Plane3}
+function from_lines(::Type{P}, L1::Line3, L2::Line3; tol::Real = 20) where {P<:Plane3}
   isparallel(L1, L2; tol) && return from_line_point(P, L1, pp(L2))
   return P(Plane3(cross(L1.w, L2.w), dot(L1.v, L2.w), unchecked))
 end

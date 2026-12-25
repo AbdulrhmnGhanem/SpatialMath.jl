@@ -294,11 +294,14 @@ function cone(
 end
 
 "Pairs of columns of [`cuboid`](@ref) joined by its 12 edges."
-const CUBOID_EDGES = (
-  ((1, 2), (2, 4), (4, 3), (3, 1)),
-  ((5, 6), (6, 8), (8, 7), (7, 5)),
-  ((1, 5), (2, 6), (4, 8), (3, 7)),
-) |> Iterators.flatten |> Tuple
+const CUBOID_EDGES =
+  (
+    ((1, 2), (2, 4), (4, 3), (3, 1)),
+    ((5, 6), (6, 8), (8, 7), (7, 5)),
+    ((1, 5), (2, 6), (4, 8), (3, 7)),
+  ) |>
+  Iterators.flatten |>
+  Tuple
 
 "Columns of [`cuboid`](@ref) around each of its 6 faces."
 const CUBOID_FACES =
@@ -326,8 +329,9 @@ Origin of the coordinate frame `X`, and a matrix whose columns are the ends of i
 """
 function frame_axes(X::AbstractPose{N}; length = 1) where {N}
   o = _origin(X)
-  l = length isa Real ? SVector(ntuple(_ -> length, Val(N))) :
-      TransformsND._svec(Val(N), length)
+  l =
+    length isa Real ? SVector(ntuple(_ -> length, Val(N))) :
+    TransformsND._svec(Val(N), length)
   return (; origin = o, tips = o .+ rotation(X) .* l')
 end
 

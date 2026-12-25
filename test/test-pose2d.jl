@@ -73,7 +73,7 @@ end
   @test Ty(SE2, 2) == SE2(0, 2)
   @test Trans(SE2, 1, 2) == Trans(SE2, [1, 2]) == Trans(SE2, (1, 2)) == SE2(1, 2)
   @test Trans(SE2, 1, 2) * Rot(SE2, 0.3) ≈ SE2(1, 2, 0.3)
-  @test Tx.(SE2, 1:3) == [SE2(x, 0) for x in 1:3]
+  @test Tx.(SE2, 1:3) == [SE2(x, 0) for x = 1:3]
   @test Rot(SE2{Float32}, 1) isa SE2{Float32}
   @test_throws DimensionMismatch Trans(SE2, [1, 2, 3])
 end
@@ -228,7 +228,7 @@ end
   # Each range must reach its own coordinate: upstream mixes them up.
   Xs = [
     rand(rng, SE2; xrange = (10, 11), yrange = (20, 22), arange = (30, 60), unit = :deg)
-    for _ in 1:500
+    for _ = 1:500
   ]
   for (i, (lo, hi)) in enumerate(((10, 11), (20, 22), (30, 60)))
     v = [xyt(X; unit = :deg)[i] for X in Xs]
@@ -238,7 +238,7 @@ end
   θ = angle.(rand(rng, SO2, 500))
   @test minimum(θ) < -3 && maximum(θ) > 3
   @test all(X -> SpatialMath.isvalid_pose(SE2, matrix(X)), Xs)
-  @test all(X -> 0 ≤ angle(X) ≤ 1, [rand(SO2; arange = (0, 1)) for _ in 1:50])
+  @test all(X -> 0 ≤ angle(X) ≤ 1, [rand(SO2; arange = (0, 1)) for _ = 1:50])
 end
 
 @testset "single-line printing" begin

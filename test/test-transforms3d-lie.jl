@@ -51,13 +51,41 @@ function jvp(f, x, d)
 end
 
 const AXES = [
-  SA[1.0, 0, 0], SA[0, 1.0, 0], SA[0, 0, 1.0], SA[-1.0, 0, 0], SA[0, 0, -1.0],
-  normalize(SA[1.0, 2, 3]), normalize(SA[-3.0, 0.1, 2]), normalize(SA[1.0, -1, 0]),
-  normalize(SA[-1.0, -1, -1]), normalize(SA[1e-5, 1, -1e-3]),
+  SA[1.0, 0, 0],
+  SA[0, 1.0, 0],
+  SA[0, 0, 1.0],
+  SA[-1.0, 0, 0],
+  SA[0, 0, -1.0],
+  normalize(SA[1.0, 2, 3]),
+  normalize(SA[-3.0, 0.1, 2]),
+  normalize(SA[1.0, -1, 0]),
+  normalize(SA[-1.0, -1, -1]),
+  normalize(SA[1e-5, 1, -1e-3]),
 ]
 const ANGLES = [
-  1e-300, 1e-160, 1e-12, 1e-10, 1e-8, 1e-7, 1e-4, 0.01, 0.5, 1, 1.5, π / 2, 1.6, 1.9999, 2,
-  2.0001, 2.5, 3, 3.14, π - 1e-4, π - 1e-7, π - 1e-9, π - 1e-12,
+  1e-300,
+  1e-160,
+  1e-12,
+  1e-10,
+  1e-8,
+  1e-7,
+  1e-4,
+  0.01,
+  0.5,
+  1,
+  1.5,
+  π / 2,
+  1.6,
+  1.9999,
+  2,
+  2.0001,
+  2.5,
+  3,
+  3.14,
+  π - 1e-4,
+  π - 1e-7,
+  π - 1e-9,
+  π - 1e-12,
 ]
 
 @testset "rodrigues" begin
@@ -85,11 +113,11 @@ end
 function bigexp(A)
   X = big.(Matrix(A)) / 2^10
   E = term = one(X)
-  for k in 1:40
+  for k = 1:40
     term = term * X / k
     E = E + term
   end
-  for _ in 1:10
+  for _ = 1:10
     E = E * E
   end
   return E
@@ -148,12 +176,12 @@ end
   @test (@inferred trexp(SVector{6}(tw))) isa SMatrix{4,4,Float64}
 
   # derivative at zero is the generator
-  for k in 1:6
-    d = [Float64(i == k) for i in 1:6]
+  for k = 1:6
+    d = [Float64(i == k) for i = 1:6]
     @test jvp(trexp, zeros(6), d) == (one(SMatrix{4,4}), skewa(d))
   end
-  for ξ in ([1, 2, 3, 1e-9, 0, 2e-9], tw, [1, 2, 3, 2, 1, -1.5]), k in 1:6
-    d, h = [Float64(i == k) for i in 1:6], big"1e-20"
+  for ξ in ([1, 2, 3, 1e-9, 0, 2e-9], tw, [1, 2, 3, 2, 1, -1.5]), k = 1:6
+    d, h = [Float64(i == k) for i = 1:6], big"1e-20"
     fd = (trexp(big.(ξ) + h * d) - trexp(big.(ξ) - h * d)) / 2h
     @test maxerr(last(jvp(trexp, ξ, d)), fd) < 1e-14
   end
@@ -164,7 +192,7 @@ end
   @test trlog(I(3); twist = true) == zeros(3)
   @test trlog(I(4)) == zeros(4, 4)
   for (R, k) in ((Rx, 1), (Ry, 2), (Rz, 3))
-    w = [0.5 * (i == k) for i in 1:3]
+    w = [0.5 * (i == k) for i = 1:3]
     @test trlog(R(0.5)) ≈ skew(w) atol = 1e-15
     @test trlog(R(0.5); twist = true) ≈ w atol = 1e-15
   end
@@ -182,8 +210,12 @@ end
     0.0 0.0 0.0 1.0
   ]
   logT1 = SA[
-    5.78082935823426, 5.081506987338815, 5.715093919051908,
-    -1.2909644306438757, -1.116343170355581, 2.438631550981116,
+    5.78082935823426,
+    5.081506987338815,
+    5.715093919051908,
+    -1.2909644306438757,
+    -1.116343170355581,
+    2.438631550981116,
   ]
   @test trlog(T1; twist = true) ≈ logT1 atol = 1e-13
   @test trlog(T1[1:3, 1:3]; twist = true) ≈ logT1[4:6] atol = 1e-13
@@ -214,7 +246,7 @@ end
   @test trlog(Rx(-π); twist = true) ≈ [π, 0, 0] atol = 1e-15
   # tiny angles survive, which they do not in the Python version
   for θ in (1e-7, 1e-8, 1e-9, 1e-15), (k, R) in enumerate((Rx, Ry, Rz))
-    @test trlog(R(θ); twist = true) ≈ [θ * (i == k) for i in 1:3] rtol = 1e-15
+    @test trlog(R(θ); twist = true) ≈ [θ * (i == k) for i = 1:3] rtol = 1e-15
   end
   @test trlog([-1 0 0; 0 -1 0; 0 0 1]; twist = true) == [0, 0, π]
 
@@ -226,9 +258,17 @@ end
   @test trlog(rodrigues(SA[0.1f0, 0.2f0, 0.3f0])) isa SMatrix{3,3,Float32}
 
   # log ∘ exp has the identity as derivative, including at zero
-  for ξ in (zeros(6), [1, 2, 3, 1e-9, 0, 0], [1, 2, 3, 1e-4, 0, 1e-4],
-      [1, 2, 3, 0.5, 0.6, -0.7], [1, 2, 3, 2, 1, -1.5], [1, 2, 3, 0, 0, π]), k in 1:6
-    d = [Float64(i == k) for i in 1:6]
+  for ξ in (
+      zeros(6),
+      [1, 2, 3, 1e-9, 0, 0],
+      [1, 2, 3, 1e-4, 0, 1e-4],
+      [1, 2, 3, 0.5, 0.6, -0.7],
+      [1, 2, 3, 2, 1, -1.5],
+      [1, 2, 3, 0, 0, π],
+    ),
+    k = 1:6
+
+    d = [Float64(i == k) for i = 1:6]
     @test maxerr(last(jvp(x -> trlog(trexp(x); check = false, twist = true), ξ, d)), d) <
           2e-14
   end
@@ -247,7 +287,7 @@ end
 
 @testset "angvec2r, angvec2tr" begin
   for a in (0, π / 4, -π / 4, π), (k, R) in enumerate((Rx, Ry, Rz))
-    v = [i == k for i in 1:3]
+    v = [i == k for i = 1:3]
     @test angvec2r(a, v) ≈ R(a) atol = 1e-15
     @test angvec2r(a, 5v) ≈ R(a) atol = 1e-15
     @test angvec2tr(a, v) ≈ hom(R(a)) atol = 1e-15
@@ -273,7 +313,7 @@ end
 
 @testset "exp2r, exp2tr" begin
   for a in (0, π / 4, -π / 4), (k, R) in enumerate((Rx, Ry, Rz))
-    w = [a * (i == k) for i in 1:3]
+    w = [a * (i == k) for i = 1:3]
     @test exp2r(w) ≈ R(a) atol = 1e-15
     @test exp2tr(w) ≈ hom(R(a)) atol = 1e-15
   end
@@ -287,7 +327,7 @@ end
     for T in (R(a), hom(R(a), [1, 2, 3]))
       θ, v = tr2angvec(T; check = true)
       @test θ ≈ a rtol = 1e-15
-      @test v ≈ [i == k for i in 1:3] atol = 1e-15
+      @test v ≈ [i == k for i = 1:3] atol = 1e-15
     end
   end
   θ, v = tr2angvec(Ry(π / 2); unit = :deg)
@@ -341,7 +381,9 @@ end
 @testset "trinterp" begin
   R0, R1 = Rx(-0.3), Rx(0.3)
   pairs = [
-    (R0, R1), (hom(R0), hom(R1)), (hom(I(3), -[1, 2, 3]), hom(I(3), [1, 2, 3])),
+    (R0, R1),
+    (hom(R0), hom(R1)),
+    (hom(I(3), -[1, 2, 3]), hom(I(3), [1, 2, 3])),
     (hom(R0, -[1, 2, 3]), hom(R1, [1, 2, 3])),
   ]
   for (A, B) in pairs
@@ -439,8 +481,12 @@ end
   T1 = hom(rpy((-1.1, 0.7, 2.5), :zyx), [-4, 5, 0.5])
   # Python reference
   @test tr2delta(T0, T1) ≈ [
-    -3.3159050580567966, 4.000146006620778, -3.640550174310087,
-    -0.16344103144736097, -0.08235376910020725, 0.21809103129529334,
+    -3.3159050580567966,
+    4.000146006620778,
+    -3.640550174310087,
+    -0.16344103144736097,
+    -0.08235376910020725,
+    0.21809103129529334,
   ] atol = 1e-14
   d = [1, -2, 3, 0.5, 0.2, -0.4]
   @test tr2delta(delta2tr(d)) ≈ d atol = 1e-15
@@ -480,7 +526,7 @@ end
 "World-frame angular velocity Jacobian of the rotation f(Γ), by central differences"
 function numjac(f, Γ; h = 1e-5)
   cols = map(1:3) do k
-    d = [h * (i == k) for i in 1:3]
+    d = [h * (i == k) for i = 1:3]
     vex((f(Γ + d) - f(Γ - d)) / 2h * f(Γ)')
   end
   return reduce(hcat, cols)
@@ -514,8 +560,11 @@ end
 
 const REPS = ("rpy/xyz", "rpy/zyx", "rpy/yxz", "eul", "exp")
 const ROTATIONS = Dict(
-  "rpy/xyz" => g -> rpy(g, :xyz), "rpy/zyx" => g -> rpy(g, :zyx),
-  "rpy/yxz" => g -> rpy(g, :yxz), "eul" => eul, "exp" => exp2r,
+  "rpy/xyz" => g -> rpy(g, :xyz),
+  "rpy/zyx" => g -> rpy(g, :zyx),
+  "rpy/yxz" => g -> rpy(g, :yxz),
+  "eul" => eul,
+  "exp" => exp2r,
 )
 
 @testset "rotvelxform" begin
@@ -570,8 +619,14 @@ const ROTATIONS = Dict(
   end
 
   for (a, b) in (
-    :arm => "rpy/xyz", :vehicle => "rpy/zyx", :camera => "rpy/yxz", "arm" => "rpy/xyz",
-    :rpy_xyz => "rpy/xyz", :rpy_zyx => "rpy/zyx", :rpy_yxz => "rpy/yxz", :eul => "eul",
+    :arm => "rpy/xyz",
+    :vehicle => "rpy/zyx",
+    :camera => "rpy/yxz",
+    "arm" => "rpy/xyz",
+    :rpy_xyz => "rpy/xyz",
+    :rpy_zyx => "rpy/zyx",
+    :rpy_yxz => "rpy/yxz",
+    :eul => "eul",
   )
     @test rotvelxform(Γ; representation = a) == rotvelxform(Γ; representation = b)
   end
@@ -610,8 +665,15 @@ end
   end
   # exponential coordinates: smooth at zero, and across the change of formula at norm 2
   fexp(g) = rotvelxform(g; representation = :exp, inverse = true)
-  for w in ([0, 0, 0], [1e-9, 0, 0], [1e-3, 2e-3, 0], [1.99999, 0, 0], [2.00001, 0, 0],
-    [0, π, 0], [3, 2, -3])
+  for w in (
+    [0, 0, 0],
+    [1e-9, 0, 0],
+    [1e-3, 2e-3, 0],
+    [1.99999, 0, 0],
+    [2.00001, 0, 0],
+    [0, π, 0],
+    [3, 2, -3],
+  )
     A = rotvelxform_inv_dot(w, Γd; representation = :exp)
     h = big"1e-20"
     @test A ≈ (fexp(w + h * Γd) - fexp(w - h * Γd)) / 2h atol = 1e-12

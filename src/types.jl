@@ -8,7 +8,8 @@ export AbstractQuaternion, Quaternion, UnitQuaternion
 export AbstractTwist, Twist2, Twist3
 export matrix, rotation, translation, vec3
 export Rx, Ry, Rz, Tx, Ty, Tz, Rot, Trans
-export from_rpy, from_euler, from_angvec, from_eulervec, from_oa, from_two_vectors, from_delta
+export from_rpy,
+  from_euler, from_angvec, from_eulervec, from_oa, from_two_vectors, from_delta
 export rpy, euler, angvec, eulervec, delta, interp, Ad, ad, jacob, angdist, isvalid_pose
 
 "Tag selecting an inner constructor that skips validation. Internal use only."
@@ -86,7 +87,10 @@ for (P, n) in ((:SO2, 2), (:SE2, 3), (:SO3, 3), (:SE3, 4))
       size(A) == ($n, $n) || throw(
         DimensionMismatch(string($P, " needs a ", $n, "×", $n, " matrix, got ", size(A))),
       )
-      check && _checkable(T) && !isvalid_pose($P, A) && throw(DomainError(A, string("not a valid ", $P, " matrix")))
+      check &&
+        _checkable(T) &&
+        !isvalid_pose($P, A) &&
+        throw(DomainError(A, string("not a valid ", $P, " matrix")))
       return $P{_elt(T)}(SMatrix{$n,$n}(A), unchecked)
     end
   end
@@ -146,9 +150,30 @@ Base.broadcastable(X::Union{AbstractPose,AbstractQuaternion,AbstractTwist}) = Re
 # Generic functions. The first argument of a constructor-like function is the target type:
 # `Rx(SE3, 0.3)`, `from_rpy(SO3, 0.1, 0.2, 0.3; unit = :rad, order = :zyx)`.
 for f in (
-  :Rx, :Ry, :Rz, :Tx, :Ty, :Tz, :Rot, :Trans,
-  :from_rpy, :from_euler, :from_angvec, :from_eulervec, :from_oa, :from_two_vectors,
-  :from_delta, :rpy, :euler, :angvec, :eulervec, :delta, :interp, :Ad, :ad, :jacob,
+  :Rx,
+  :Ry,
+  :Rz,
+  :Tx,
+  :Ty,
+  :Tz,
+  :Rot,
+  :Trans,
+  :from_rpy,
+  :from_euler,
+  :from_angvec,
+  :from_eulervec,
+  :from_oa,
+  :from_two_vectors,
+  :from_delta,
+  :rpy,
+  :euler,
+  :angvec,
+  :eulervec,
+  :delta,
+  :interp,
+  :Ad,
+  :ad,
+  :jacob,
   :angdist,
 )
   @eval function $f end

@@ -40,8 +40,7 @@ Twist in 2D from the 3-vector `[vx, vy, ω]`, from its translational part `v` an
 part `ω`, from an se(2) matrix, or from a pose, of which it is the logarithm. `check` tests
 that the matrix `A` is augmented skew-symmetric; for an SE(2) matrix use `Twist2(SE2(A))`.
 """
-Twist2(v::_VecLike, ω::Real) =
-  Twist2(vcat(TransformsND._svec(Val(2), v), SA[ω]), unchecked)
+Twist2(v::_VecLike, ω::Real) = Twist2(vcat(TransformsND._svec(Val(2), v), SA[ω]), unchecked)
 
 """
     Twist3(S)
@@ -96,8 +95,7 @@ TransformsND.skewa(S::AbstractTwist) = matrix(S)
 for P in (:Twist2, :Twist3)
   @eval begin
     Base.zero(::Type{$P}) = zero($P{Float64})
-    Base.zero(::Type{$P{T}}) where {T<:Real} =
-      $P{T}(zero(fieldtype($P{T}, :S)), unchecked)
+    Base.zero(::Type{$P{T}}) where {T<:Real} = $P{T}(zero(fieldtype($P{T}, :S)), unchecked)
     Base.one(::Type{P}) where {P<:$P} = zero(P)
 
     Base.:(==)(S::$P, U::$P) = S.S == U.S
@@ -341,7 +339,9 @@ distance has no angular unit, `unit = :deg` is then an error.
 Base.exp(S::Twist2) = SE2(trexp2(S.S), unchecked)
 Base.exp(S::Twist3) = SE3(trexp(S.S), unchecked)
 function Base.exp(S::AbstractTwist, θ::Real; unit::Symbol = :rad)
-  unit === :deg && _checkable(eltype(S)) && isprismatic(S) &&
+  unit === :deg &&
+    _checkable(eltype(S)) &&
+    isprismatic(S) &&
     throw(ArgumentError("unit = :deg makes no sense for a translation"))
   return exp(S * _torad(θ, unit))
 end
@@ -424,8 +424,7 @@ from_rpy(::Type{P}, angles...; kwargs...) where {P<:Twist3} =
 
 for (P, G) in ((:Twist2, :SE2), (:Twist3, :SE3))
   @eval begin
-    Random.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) =
-      rand(rng, $P{Float64}; kwargs...)
+    Random.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) = rand(rng, $P{Float64}; kwargs...)
     Random.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
       $P{T}(rand(rng, $G{T}; kwargs...))
     Random.rand(::Type{Q}; kwargs...) where {Q<:$P} =
@@ -444,4 +443,5 @@ end
 
 Twist of a random pose, with the same keywords as `rand(SE2)` and `rand(SE3)`.
 `rand(Twist3, dims...)` makes an array.
-""" rand(::AbstractRNG, ::Type{Twist3})
+"""
+rand(::AbstractRNG, ::Type{Twist3})

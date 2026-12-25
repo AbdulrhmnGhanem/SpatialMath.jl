@@ -42,12 +42,20 @@ end
 
 @testset "predicates of rotations and transforms" begin
   # shape: 2×2, 3×3 rotation, 3×3 and 4×4 transform; the same with a validity check; isR
-  tests(A) = map(Bool, (
-    isrot2(A), isrot(A), ishom2(A), ishom(A),
-    isrot2(A; check = true), isrot(A; check = true),
-    ishom2(A; check = true), ishom(A; check = true),
-    isR(A),
-  ))
+  tests(A) = map(
+    Bool,
+    (
+      isrot2(A),
+      isrot(A),
+      ishom2(A),
+      ishom(A),
+      isrot2(A; check = true),
+      isrot(A; check = true),
+      ishom2(A; check = true),
+      ishom(A; check = true),
+      isR(A),
+    ),
+  )
   @test tests([1 0 0; 0 1 0; 0 0 1]) == (0, 1, 1, 0, 0, 1, 1, 0, 1)
   @test tests([1 2 0; 0 1 0; 0 0 1]) == (0, 1, 1, 0, 0, 0, 0, 0, 0)
   @test tests([1 0 0 3; 0 1 0 4; 0 0 1 5; 0 0 0 1]) == (0, 0, 0, 1, 0, 0, 0, 1, 0)
