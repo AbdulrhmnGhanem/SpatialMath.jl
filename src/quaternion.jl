@@ -543,7 +543,7 @@ Random unit quaternion, uniformly distributed over all rotations, with a non-neg
 part. `theta_range = (min, max)` limits the rotation angle to a range within [0, π]; it
 can't be combined with `dims`.
 """
-function Random.rand(
+function Base.rand(
   rng::AbstractRNG,
   ::Type{UnitQuaternion{T}};
   theta_range = nothing,
@@ -552,16 +552,16 @@ function Random.rand(
   q = Quaternions.qrand(rng, T; theta_range, unit)
   return UnitQuaternion(Quaternions.qpositive(q), unchecked)
 end
-Random.rand(rng::AbstractRNG, ::Type{UnitQuaternion}; kwargs...) =
+Base.rand(rng::AbstractRNG, ::Type{UnitQuaternion}; kwargs...) =
   rand(rng, UnitQuaternion{Float64}; kwargs...)
-Random.rand(Q::Type{<:UnitQuaternion}; kwargs...) = rand(Random.default_rng(), Q; kwargs...)
+Base.rand(Q::Type{<:UnitQuaternion}; kwargs...) = rand(Random.default_rng(), Q; kwargs...)
 
 # Arrays of random values
-Random.rand(
+Base.rand(
   rng::AbstractRNG,
   ::Random.SamplerType{UnitQuaternion{T}},
 ) where {T<:AbstractFloat} = rand(rng, UnitQuaternion{T})
-Random.rand(rng::AbstractRNG, ::Type{UnitQuaternion}, dims::Dims) =
+Base.rand(rng::AbstractRNG, ::Type{UnitQuaternion}, dims::Dims) =
   rand(rng, UnitQuaternion{Float64}, dims)
 
 """

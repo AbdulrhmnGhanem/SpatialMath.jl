@@ -424,15 +424,15 @@ from_rpy(::Type{P}, angles...; kwargs...) where {P<:Twist3} =
 
 for (P, G) in ((:Twist2, :SE2), (:Twist3, :SE3))
   @eval begin
-    Random.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) = rand(rng, $P{Float64}; kwargs...)
-    Random.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
+    Base.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) = rand(rng, $P{Float64}; kwargs...)
+    Base.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
       $P{T}(rand(rng, $G{T}; kwargs...))
-    Random.rand(::Type{Q}; kwargs...) where {Q<:$P} =
+    Base.rand(::Type{Q}; kwargs...) where {Q<:$P} =
       rand(Random.default_rng(), Q; kwargs...)
 
     # the element type of arrays such as rand(Twist3, 5)
-    Random.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
-    Random.rand(rng::AbstractRNG, ::Random.SamplerType{$P{T}}) where {T<:AbstractFloat} =
+    Base.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
+    Base.rand(rng::AbstractRNG, ::Random.SamplerType{$P{T}}) where {T<:AbstractFloat} =
       rand(rng, $P{T})
   end
 end

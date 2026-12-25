@@ -227,18 +227,18 @@ end
 
 for P in (:SO2, :SE2)
   @eval begin
-    Random.rand(rng::AbstractRNG, ::Random.SamplerType{$P{T}}) where {T<:AbstractFloat} =
+    Base.rand(rng::AbstractRNG, ::Random.SamplerType{$P{T}}) where {T<:AbstractFloat} =
       _rand2(rng, $P{T})
     # Without an element type, sample (and fill arrays with) Float64.
     Random.Sampler(::Type{G}, ::Type{$P}, n::Random.Repetition) where {G<:AbstractRNG} =
       Random.Sampler(G, $P{Float64}, n)
-    Random.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
+    Base.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
 
-    Random.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) =
+    Base.rand(rng::AbstractRNG, ::Type{$P}; kwargs...) =
       _rand2(rng, $P{Float64}; kwargs...)
-    Random.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
+    Base.rand(rng::AbstractRNG, ::Type{$P{T}}; kwargs...) where {T<:AbstractFloat} =
       _rand2(rng, $P{T}; kwargs...)
-    Random.rand(::Type{X}; kwargs...) where {X<:$P} =
+    Base.rand(::Type{X}; kwargs...) where {X<:$P} =
       rand(Random.default_rng(), X; kwargs...)
   end
 end

@@ -276,11 +276,11 @@ _floattype(::Type{<:AbstractPose{3,T}}) where {T<:AbstractFloat} = T
 
 for P in (:SO3, :SE3)
   @eval begin
-    Random.rand(rng::AbstractRNG, ::Random.SamplerType{Q}) where {Q<:$P} = rand(rng, Q)
-    Random.rand(::Type{Q}; kwargs...) where {Q<:$P} =
+    Base.rand(rng::AbstractRNG, ::Random.SamplerType{Q}) where {Q<:$P} = rand(rng, Q)
+    Base.rand(::Type{Q}; kwargs...) where {Q<:$P} =
       rand(Random.default_rng(), Q; kwargs...)
     # makes an array with a concrete element type
-    Random.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
+    Base.rand(rng::AbstractRNG, ::Type{$P}, dims::Dims) = rand(rng, $P{Float64}, dims)
   end
 end
 
@@ -291,7 +291,7 @@ Random orientation, uniformly distributed over all rotations. With
 `theta_range = (min, max)` it is uniform over the rotations with an angle in that range,
 which must be within [0, π].
 """
-function Random.rand(
+function Base.rand(
   rng::AbstractRNG,
   ::Type{P};
   theta_range = nothing,
@@ -307,7 +307,7 @@ end
 Random pose. The translation is uniformly distributed over the box with the given ranges,
 and the rotation is as for `rand(SO3)`.
 """
-function Random.rand(
+function Base.rand(
   rng::AbstractRNG,
   ::Type{P};
   xrange = (-1, 1),
