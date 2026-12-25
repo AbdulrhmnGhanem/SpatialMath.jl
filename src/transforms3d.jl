@@ -301,12 +301,15 @@ function tr2eul(
   δ = tol * eps(float(eltype(R)))
   if abs(x) < δ && abs(y) < δ
     φ = zero(atan(y, x))
+    # The sign of x is only noise, but decides between θ = π and -π.
+    sθ = flip ? -abs(x) : abs(x)
   else
     φ = flip ? atan(-y, -x) : atan(y, x)
+    sθ = cos(φ) * x + sin(φ) * y
   end
   # Given φ, the other two angles are well conditioned everywhere.
   s, c = sincos(φ)
-  θ = atan(c * x + s * y, R[3, 3])
+  θ = atan(sθ, R[3, 3])
   ψ = atan(c * R[2, 1] - s * R[1, 1], c * R[2, 2] - s * R[1, 2])
   return _fromrad(SA[φ, θ, ψ], unit)
 end

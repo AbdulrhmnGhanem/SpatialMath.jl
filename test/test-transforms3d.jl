@@ -342,3 +342,13 @@ end
     @test (@allocated f(args...)) == 0
   end
 end
+
+@testset "tr2eul sign of θ at the singularity" begin
+  for R in (rotx(π), roty(π), roty(-π), rotx(π) * rotz(0.3), eul2r(π, π, 0), eul2r(0.2, 0, 0.1))
+    e, f = tr2eul(R), tr2eul(R; flip = true)
+    @test e[2] ≥ 0
+    @test f[2] ≤ 0
+    @test eul2r(e) ≈ R
+    @test eul2r(f) ≈ R
+  end
+end
