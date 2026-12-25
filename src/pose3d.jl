@@ -1,6 +1,6 @@
 # 3D orientation and pose, `SO3` and `SE3`: part of module SpatialMath.
 
-using .Transforms3D: rotx, roty, rotz, transl
+using .Transforms3D: transl
 
 # Build an object of type P, which may or may not specify the element type, from a valid
 # rotation matrix. For SE3 the translation is zero.
@@ -72,9 +72,9 @@ for (f, rot, axis) in ((:Rx, :rotx, "x"), (:Ry, :roty, "y"), (:Rz, :rotz, "z"))
 
     Rotation by `θ` about the $($axis)-axis. For a pose, `t` is the translation.
     """ $f(::Type{P}, θ::Real; unit::Symbol = :rad) where {P<:SO3} =
-      _fromrot(P, $rot(θ; unit))
+      _fromrot(P, Transforms3D.$rot(θ; unit))
     $f(::Type{P}, θ::Real; unit::Symbol = :rad, t = SA[0, 0, 0]) where {P<:SE3} =
-      _fromhom(P, rt2tr($rot(θ; unit), t))
+      _fromhom(P, rt2tr(Transforms3D.$rot(θ; unit), t))
   end
 end
 

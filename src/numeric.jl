@@ -5,7 +5,7 @@ module Numeric
 
 using LinearAlgebra: det
 using Printf: Printf
-using StaticArrays: SArray, SMatrix, StaticArray, StaticVector, SVector, setindex
+using StaticArrays: SArray, StaticArray, StaticVector, SVector, setindex
 
 using ..TransformsND: _smat, t2r, tr2rt, vex
 
