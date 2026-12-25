@@ -312,18 +312,18 @@ end
 end
 
 @testset "axis line" begin
-  L = line(Twist3([1, 2, 3], [0.4, -0.5, 0.6]))
+  L = SpatialMath.line(Twist3([1, 2, 3], [0.4, -0.5, 0.6]))
   @test L isa Line3
   # reference values from spatialmath-python
   @test L.v ≈ [-0.37662337662337675, -2.779220779220779, -2.064935064935065]
   @test L.w == [0.4, -0.5, 0.6]
   a, q = [1, 2, 3], [4, 5, 6]
-  M = line(unit_revolute(Twist3, a, q; pitch = 0.5) * 2)
+  M = SpatialMath.line(unit_revolute(Twist3, a, q; pitch = 0.5) * 2)
   # both points lie on the line, whose moment is ω × p
   @test cross(M.w, q) ≈ M.v
   @test cross(M.w, q + a) ≈ M.v
   @test cross(M.w, pole(unit_revolute(Twist3, a, q))) ≈ M.v
-  @test_throws DomainError line(unit_prismatic(Twist3, a))
+  @test_throws DomainError SpatialMath.line(unit_prismatic(Twist3, a))
 end
 
 @testset "from_rpy" begin
