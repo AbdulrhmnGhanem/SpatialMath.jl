@@ -206,3 +206,9 @@ end
   @test ad_error(M, [ω3; -ω3; 2ω3]) < 1e-9
   @test ad_error(M, [0, 0, 0, 0, 0, 0.6, 0, 0, -0.6]) < 1e-9
 end
+
+@testset "nearly opposite vectors in BigFloat" begin
+  b = big.([-1.0, 1e-20, 0.0])
+  R = rotation(from_two_vectors(SO3, big.([1, 0, 0]), b))
+  @test norm(R * [1, 0, 0] - b / norm(b)) < 1e-70
+end

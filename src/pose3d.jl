@@ -175,7 +175,7 @@ function from_two_vectors(::Type{P}, v1, v2) where {P<:Union{SO3,SE3}}
     k = argmin(abs.(a))
     v = cross(a, SVector(ntuple(i -> i == k ? one(eltype(a)) : zero(eltype(a)), Val(3))))
   end
-  u = unitvec(v)
+  u = v / norm(v)
   # Rounding in the cross product matters when v is short, so make u orthogonal to a again.
   u = unitvec(u - dot(u, a) * a)
   return _fromrot(P, _acuterotation(-a, b) * (2 * u * u' - I))
