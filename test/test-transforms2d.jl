@@ -306,3 +306,11 @@ end
     @test allocs(f, x) == 0
   end
 end
+
+@testset "trexp2 of a zero twist with θ" begin
+  # as trexp
+  @test trexp2([0, 0, 0], 0.5) == I(3)
+  @test trexp2(zeros(3, 3), 0.5) == I(3)
+  @test trexp2(0, 0.5) == I(2)
+  @test_throws DomainError trexp2([0, 0, 2], 0.5)
+end

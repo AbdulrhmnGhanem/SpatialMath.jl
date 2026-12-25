@@ -331,6 +331,9 @@ function qslerp(q0, q1, s::Real; shortest::Bool = false, tol::Real = 20)
   sinθ = norm(d)
   sinθ > _atol(T, tol) || return a
   u = d / sinθ
+  # Near θ = π the rounding error of c leaves part of a in u, so remove it once more.
+  u -= dot(a, u) * a
+  u /= norm(u)
   sinsθ, cossθ = sincos(s * atan(sinθ, c))
   return cossθ * a + sinsθ * u
 end

@@ -192,7 +192,7 @@ function _checkunittwist(S)
   w = S[end]
   atol = 20 * eps(float(eltype(S)))
   isunit(x) = abs(x - 1) < atol
-  isunit(abs(w)) && return nothing
+  (isunit(abs(w)) || iszero(S)) && return nothing
   length(S) == 3 && abs(w) < atol && isunit(hypot(S[1], S[2])) && return nothing
   throw(DomainError(S, "must be a unit twist when θ is given"))
 end
@@ -203,7 +203,8 @@ end
 
 Exponential of an element of so(2) or se(2). `S` is a 2×2 skew-symmetric matrix, a scalar
 or a 1-vector for so(2), or a 3×3 augmented skew-symmetric matrix or a twist `[vx, vy, ω]`
-for se(2). With `θ`, `S` must be a unit twist and the result is the motion by `θ` along it.
+for se(2). With `θ`, `S` must be a unit twist (or zero) and the result is the motion by `θ`
+along it.
 `check` tests that a matrix `S` of plain (not dual or symbolic) numbers has the right
 structure.
 """
