@@ -127,12 +127,17 @@ Body twist of `exp(ξ)` when `ξ` changes at the rate `ξd`: the right Jacobian 
 function _bodytwist(ξ::SVector{6}, ξd::SVector{6})
   ρ, φ = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
   term = total = ξd
-  ε = eps(eltype(total)) / (1 + norm(ξ))
+  T = eltype(total)
+  size = TransformsND._length(ξ)
+  ε = eps(T) / (1 + size)
+  bound = one(size) # on the size of a term relative to ξd
   for n in 1:1000
     v, w = term[SA[1, 2, 3]], term[SA[4, 5, 6]]
     term = -vcat(cross(φ, v) + cross(ρ, w), cross(φ, w)) / (n + 1)
     total += term
-    norm(term) ≤ ε * norm(total) && break
+    bound *= 2 * size / (n + 1)
+    # A term can be zero while its derivatives, for dual numbers, are not.
+    (T <: AbstractFloat ? norm(term) ≤ ε * norm(total) : bound ≤ ε) && break
   end
   return total
 end
@@ -279,7 +284,7 @@ function _angular_velocities(h::Vector{T}, φ::Vector{SVector{3,T}}) where {T}
   end
   tol = eps(T)^(3 // 4)
   y = similar(b)
-  for _ in 1:_MAXITER
+  for iteration in 1:_MAXITER
     for i in 1:(k-1)
       y[i] = b[i] - _accel_bias(φ[i], Jinv[i] * ω[i+1])
       i > 1 && (y[i] -= L[i] * y[i-1])
@@ -287,10 +292,11 @@ function _angular_velocities(h::Vector{T}, φ::Vector{SVector{3,T}}) where {T}
     converged = true
     for i in (k-1):-1:1
       x = D[i] \ (i < k - 1 ? y[i] - U[i] * ω[i+2] : y[i])
-      converged &= norm(x - ω[i+1]) ≤ tol * (1 + norm(x))
+      converged &= TransformsND._length(x - ω[i+1]) ≤ tol * (1 + norm(x))
       ω[i+1] = x
     end
-    converged && return ω
+    # The derivatives of dual numbers converge later than the values, so use all iterations.
+    converged && (T <: AbstractFloat || iteration == _MAXITER) && return ω
   end
   @warn "the angular velocities of the spline did not converge, so its angular \
          acceleration is not continuous; use more evenly spaced times or closer poses"

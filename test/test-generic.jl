@@ -135,3 +135,20 @@ end
     @test d(0.8) ≈ 1 - cos(0.25)
   end
 end
+
+@testset "derivatives of splines" begin
+  poses(x) = [SE3(trexp(x[(6k-5):(6k)])) for k in 1:5]
+  times = [0, 1, 2.2, 3, 4]
+  generic = [0.3ξ6; 0.5ξ6; 0.2; 1; 2; 0.1; 0.9; 0.2; 1; 1; 1; -0.2; 0.4; 0.5; ξ6]
+  turning = reduce(vcat, [[0, 0, 0, 0, 0, 0.3k] for k in 1:5]) # constant rate about z
+  columns = (2, 6, 7, 17, 24, 28)
+  for c in (generic, turning, zeros(30))
+    @test ad_error(x -> BSplineSE3(poses(x))(0.375), c; columns) < 1e-9
+    @test ad_error(x -> derivative(BSplineSE3(poses(x)), 0.375), c; columns) < 1e-9
+    S(x) = InterpSplineSE3(eltype(x).(times), poses(x))
+    @test ad_error(x -> matrix(S(x)(1.375)), c; columns) < 1e-9
+    s = BSplineSE3(poses(c))
+    Ẋ = ForwardDiff.derivative(t -> matrix(s(t)), 0.375)
+    @test vexa(matrix(inv(s(0.375))) * Ẋ) ≈ vec(derivative(s, 0.375)) atol = 1e-12
+  end
+end
