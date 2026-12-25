@@ -1,6 +1,4 @@
 # Twists: elements of se(2) and se(3), stored as [v; ω].
-#
-# In this module the name `Vector` refers to the submodule, so arrays use `Base.Vector`.
 
 using .Transforms2D: _torad, tr2adjoint2, trexp2, trlog2
 using .Transforms3D: tr2adjoint, trexp, trlog
