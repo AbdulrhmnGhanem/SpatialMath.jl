@@ -160,3 +160,13 @@ end
     @test ForwardDiff.value(wrap(Dual(big(4.0), big(1.0)))) == wrap(big(4.0))
   end
 end
+
+@testset "integer axes keep the precision of the angle" begin
+  @test trexp([0, 0, 1], 0.3f0) isa SMatrix{3,3,Float32}
+  @test trexp([1, 2, 3, 0, 0, 1], 0.3f0) isa SMatrix{4,4,Float32}
+  @test rodrigues([0, 0, 1], 0.3f0) isa SMatrix{3,3,Float32}
+  @test from_angvec(SE3, 0.3f0, [1, 1, 0]) isa SE3{Float32}
+  third = big(1) / 3
+  R = angvec2r(third, [1, 1, 0])
+  @test tr(R) ≈ 1 + 2cos(third) rtol = 1e-70
+end

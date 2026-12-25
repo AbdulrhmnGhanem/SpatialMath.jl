@@ -74,6 +74,10 @@ function _lie_torad(θ, unit::Symbol)
   _badunit(unit)
 end
 
+"Convert the integers in `v` to floating point, to the precision of `θ` if that is a float."
+_floatlike(v::SVector, _) = float.(v)
+_floatlike(v::SVector{N,<:Integer}, ::T) where {N,T<:AbstractFloat} = T.(v)
+
 "Convert to an `SVector` of floating-point numbers, checking its length."
 _fsvec(n::Val, v) = float.(_svec(n, v))
 _throwsize(A) = throw(DimensionMismatch("expected a 3×3 or 4×4 matrix, got $(size(A))"))
@@ -112,7 +116,7 @@ Rotation matrix `exp(skew(w))` or `exp(skew(w) * θ)` by Rodrigues' formula. In 
 form `w` is normally a unit vector: the rotation axis.
 """
 rodrigues(w) = _expso3(_fsvec(Val(3), w))
-rodrigues(w, θ::Real) = _expso3(_fsvec(Val(3), w) * θ)
+rodrigues(w, θ::Real) = _expso3(_floatlike(_svec(Val(3), w), θ) * θ)
 
 export trexp
 
@@ -150,7 +154,7 @@ With `θ` the result is `exp(S * θ)`, and `S` must be a unit twist (or zero).
 `check` tests that a matrix `S` belongs to the algebra. Inverse of [`trlog`](@ref).
 """
 @inline trexp(S, θ::Union{Nothing,Real} = nothing; check::Bool = true) =
-  _trexp(_algvec(S, check), θ)
+  _trexp(_floatlike(_algvec(S, check), θ), θ)
 
 @inline _trexp(w::SVector{3}, ::Nothing) = _expso3(w)
 @inline _trexp(ξ::SVector{6}, ::Nothing) = _expse3(ξ)
@@ -168,8 +172,8 @@ end
 
 "Vector form of an element of so(3) or se(3) given as a vector or a matrix."
 @inline function _algvec(S, ::Bool)
-  length(S) == 3 && return _fsvec(Val(3), S)
-  length(S) == 6 && return _fsvec(Val(6), S)
+  length(S) == 3 && return _svec(Val(3), S)
+  length(S) == 6 && return _svec(Val(6), S)
   throw(DimensionMismatch("expected a 3- or 6-vector, got length $(length(S))"))
 end
 @inline function _algvec(S::AbstractMatrix, check::Bool)
@@ -283,7 +287,7 @@ A zero axis is allowed only if `θ` is zero.
 """
 function angvec2r(θ::Real, v; unit::Symbol = :rad)
   ϕ = _lie_torad(θ, unit)
-  axis = _fsvec(Val(3), v)
+  axis = _floatlike(_svec(Val(3), v), ϕ)
   n = norm(axis)
   if n < 20 * _lie_eps(typeof(n))
     abs(ϕ) < 20 * _lie_eps(typeof(ϕ)) || throw(DomainError(v, "rotation axis is zero"))
