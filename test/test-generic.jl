@@ -183,3 +183,10 @@ end
   @test !isunitvec(Float32[1.001, 0, 0])
   @test !iszerovec([1e-7, 0])
 end
+
+@testset "ctraj in other precisions" begin
+  X, Y = SE3(big.([0, 0, 0])), SE3(big.([1, 0, 0]))
+  # 9τ²/4 at τ = 1/6
+  @test translation(ctraj(X, Y, 7)[2])[1] ≈ 1 // big(16) rtol = 1e-70
+  @test ctraj(Rx(SE3, 0.1f0), Rx(SE3, 0.5f0), 4) isa Base.Vector{SE3{Float32}}
+end

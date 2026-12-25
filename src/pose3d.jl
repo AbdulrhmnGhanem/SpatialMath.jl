@@ -534,7 +534,8 @@ fraction of the path, from 0 to 1, at each point.
 """
 function ctraj(X::SE3, Y::SE3, n::Integer)
   n ≥ 2 || throw(ArgumentError("a trajectory needs at least 2 points, got $n"))
-  return ctraj(X, Y, _trapezoidal.(range(0, 1, n)))
+  T = promote_type(eltype(X), eltype(Y))
+  return ctraj(X, Y, [_trapezoidal(T(i) / (n - 1)) for i in 0:(n-1)])
 end
 ctraj(X::SE3, Y::SE3, s::AbstractVector{<:Real}) = interp.(X, Y, s)
 
