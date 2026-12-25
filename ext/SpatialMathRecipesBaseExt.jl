@@ -45,24 +45,31 @@ function frame_names(names, n::Integer)
   return names
 end
 
-"Annotations `(coordinates..., (text, colour))` for the frame names and axis labels."
+"Annotations `(coordinates..., (text, colour))` and padding points for frame names and labels."
 function frame_annotations(frames, names, labels, colors, N::Integer)
   annotations = Any[]
+  bounds = Vector{Float64}[]
   for (f, name) in zip(frames, names)
     axes = f.tips .- f.origin
+    shift = vec(sum(axes; dims = 2))
     if !isnothing(name)
       # just behind the origin, on the side away from all axes
-      p = f.origin - vec(sum(axes; dims = 2)) / 10
+      p = f.origin - shift / 10
       push!(annotations, (p..., string("{", name, "}")))
+      push!(bounds, Float64.(f.origin - shift / 5))
+    elseif !isnothing(labels)
+      # keep axis labels at the origin side clear of the axis spines
+      push!(bounds, Float64.(f.origin - shift / 10))
     end
     isnothing(labels) && continue
     for i = 1:N
       p = f.origin + 1.15 * axes[:, i]
       text = isnothing(name) ? string(labels[i]) : string(labels[i], "_", name)
       push!(annotations, (p..., (text, colors[i])))
+      push!(bounds, Float64.(f.origin + 1.25 * axes[:, i]))
     end
   end
-  return annotations
+  return annotations, bounds
 end
 
 @recipe function f(X::AbstractPose)
@@ -124,8 +131,21 @@ end
     end
   end
 
+  # Plots does not expand axis limits for annotations, which clips labels at the edges.
+  mine, bounds = frame_annotations(frames, names, labels, posecolors, N)
+  if !isempty(bounds) && isnothing(posedims)
+    @series begin
+      seriestype := (N == 3 ? :scatter3d : :scatter)
+      primary := false
+      label := ""
+      markersize := 0
+      markerstrokewidth := 0
+      markeralpha := 0
+      ntuple(d -> [b[d] for b in bounds], N)
+    end
+  end
+
   # Plots keeps the subplot attributes of the last series only, so annotations go here.
-  mine = frame_annotations(frames, names, labels, posecolors, N)
   if !isempty(mine)
     theirs = get(plotattributes, :annotations, [])
     annotations := vcat(theirs isa AbstractVector ? theirs : [theirs], mine)

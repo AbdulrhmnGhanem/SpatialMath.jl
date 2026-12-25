@@ -321,46 +321,60 @@ end
 
   @testset "SE3" begin
     s = series(T3)
-    @test length(s) == 4
-    @test attr.(s, :seriestype) == [:path3d, :path3d, :path3d, :scatter3d]
+    @test length(s) == 5
+    @test attr.(s, :seriestype) == [:path3d, :path3d, :path3d, :scatter3d, :scatter3d]
     @test attr.(s[1:3], :linecolor) == [:red, :green, :blue]
     @test all(attr.(s[1:3], :arrow))
     @test all(isequal.(s[1].args, ([1, 1, NaN], [2, 3, NaN], [3, 3, NaN])))
     @test all(isequal.(s[2].args, ([1, 0, NaN], [2, 2, NaN], [3, 3, NaN])))
-    @test s[4].args == ([1], [2], [3])
-    @test attr(s[4], :projection) == "3d"
-    @test [a[4] for a in attr(s[4], :annotations)] == [("X", :red), ("Y", :green), ("Z", :blue)]
-    @test collect(attr(s[4], :annotations)[1][1:3]) ≈ [1, 3.15, 3]
+    # invisible padding series keeps annotations inside auto axis limits
+    @test attr(s[4], :primary) == false
+    @test attr(s[4], :markersize) == 0
+    @test attr(s[4], :markeralpha) == 0
+    @test maximum(s[4].args[2]) ≈ 3.25
+    @test minimum(s[4].args[1]) ≈ -0.25
+    @test maximum(s[4].args[3]) ≈ 4.25
+    @test s[5].args == ([1], [2], [3])
+    @test attr(s[5], :projection) == "3d"
+    @test [a[4] for a in attr(s[5], :annotations)] == [("X", :red), ("Y", :green), ("Z", :blue)]
+    @test collect(attr(s[5], :annotations)[1][1:3]) ≈ [1, 3.15, 3]
     # annotations are on the last series only, and our own options are used up
-    @test !any(r -> haskey(r.plotattributes, :annotations), s[1:3])
-    @test !any(k -> startswith(string(k), "pose"), keys(s[4].plotattributes))
+    @test !any(r -> haskey(r.plotattributes, :annotations), s[1:4])
+    @test !any(k -> startswith(string(k), "pose"), keys(s[5].plotattributes))
   end
 
   @testset "SE2, SO2 and SO3" begin
     s = series(T2)
-    @test attr.(s, :seriestype) == [:path, :path, :scatter]
+    @test attr.(s, :seriestype) == [:path, :path, :scatter, :scatter]
     @test all(isequal.(s[2].args, ([1, 0, NaN], [2, 2, NaN])))
-    @test !haskey(s[3].plotattributes, :projection)
+    @test !haskey(s[4].plotattributes, :projection)
     s = series(SO2(rotation(T2)))
     @test all(isequal.(s[1].args, ([0, 0, NaN], [0, 1, NaN])))
     s = series(SO3(rotation(T3)))
-    @test s[4].args == ([0], [0], [0])
+    @test s[5].args == ([0], [0], [0])
   end
 
   @testset "options" begin
     s = series(T2; posename = "A", poselength = 2, posecolors = (:cyan, :black))
     @test attr.(s[1:2], :linecolor) == [:cyan, :black]
     @test all(isequal.(s[1].args, ([1, 1, NaN], [2, 4, NaN])))
-    a = attr(s[3], :annotations)
+    a = attr(s[4], :annotations)
     @test last.(a) == ["{A}", ("X_A", :cyan), ("Y_A", :black)]
     @test collect(a[1][1:2]) ≈ [1.2, 1.8]
+    # padding covers both the frame name and the axis labels
+    @test s[3].args[1][1] ≈ 1.4
+    @test s[3].args[2][1] ≈ 1.6
+    @test maximum(s[3].args[2]) ≈ 4.5
+    @test minimum(s[3].args[1]) ≈ -1.5
 
     s = series(T2; poselabels = ("N", "E"), arrow = false, posedims = 5)
+    @test length(s) == 3 # posedims suppresses the padding series
     @test last.(attr(s[3], :annotations)) == [("N", :red), ("E", :green)]
     @test !attr(s[1], :arrow)
     @test attr(s[1], :xlims) == attr(s[3], :ylims) == (-5, 5)
+    @test length(series(T2; poselabels = false)) == 3
     @test !haskey(series(T2; poselabels = false)[3].plotattributes, :annotations)
-    @test length(attr(series(T2; annotations = (0, 0, "hi"))[3], :annotations)) == 3
+    @test length(attr(series(T2; annotations = (0, 0, "hi"))[4], :annotations)) == 3
     @test_throws DimensionMismatch series(T2; poselabels = ("N",))
   end
 
@@ -378,7 +392,9 @@ end
     @test !haskey(s[5].plotattributes, :annotations)
 
     s = series([T2, T2]; posename = ["A", "B"])
-    @test last.(attr(s[4], :annotations)) == ["{A}", "{B}"]
+    @test length(s) == 5
+    @test attr(s[4], :primary) == false
+    @test last.(attr(s[5], :annotations)) == ["{A}", "{B}"]
     @test_throws DimensionMismatch series([T2, T2]; posename = ["A"])
 
     # orientations share one origin, so there is no path to draw
