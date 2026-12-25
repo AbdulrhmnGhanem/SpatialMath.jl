@@ -125,3 +125,13 @@ end
   Y(x) = UnitDualQuaternion(SE3(3, 2, 0) * _nearpose(HARD[2], x))
   @test ad_error(x -> SE3(interp(X(HARD[2], x[1:6]), Y(x[7:12]), 0.25)), zeros(12)) < 1e-9
 end
+
+@testset "derivative of angdist between equal rotations" begin
+  # 1 - cos(θ/2) is smooth, unlike the angle itself
+  for P in (SO3, SE3, UnitQuaternion)
+    d(θ) = angdist(Rx(P, θ), Rx(P, 0.3); metric = 0)
+    @test ForwardDiff.derivative(d, 0.3) ≈ 0 atol = 1e-15
+    @test ForwardDiff.derivative(d, 0.8) ≈ sin(0.25) / 2
+    @test d(0.8) ≈ 1 - cos(0.25)
+  end
+end

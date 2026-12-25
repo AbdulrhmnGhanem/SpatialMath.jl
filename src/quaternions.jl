@@ -445,6 +445,9 @@ function qangle(q1, q2)
   return 4 * atan(lo, hi)
 end
 
+# `1 - abs(dot(q1, q2))` for unit quaternions, accurate and smooth for small angles.
+_chorddist(q1, q2) = min(sum(abs2, q1 - q2), sum(abs2, q1 + q2)) / 2
+
 export q2str, qprint
 
 """

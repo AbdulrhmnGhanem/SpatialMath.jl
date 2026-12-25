@@ -490,8 +490,8 @@ unlike the default for `SO3` and `SE3`. All metrics are accurate for small angle
 """
 function angdist(p::UnitQuaternion, q::UnitQuaternion; metric::Integer = 3)
   metric in 0:4 || throw(ArgumentError("metric must be 0 to 4, got $metric"))
+  metric == 0 && return Quaternions._chorddist(vec(p), vec(q))
   θ = Quaternions.qangle(vec(p), vec(q))
-  metric == 0 && return 2 * sin(θ / 4)^2
   return metric == 4 ? θ : θ / 2
 end
 

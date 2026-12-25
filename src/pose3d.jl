@@ -572,8 +572,9 @@ function _angdist(A, B, metric)
   metric in 0:6 || throw(ArgumentError("metric must be from 0 to 6, got $metric"))
   metric == 5 && return TransformsND._length(A - B)
   metric == 6 && return TransformsND._length(trlog(A * B'; twist = true, check = false))
-  θ = Quaternions.qangle(r2q(A), r2q(B))
-  metric == 0 && return 2 * sin(θ / 4)^2
+  p, q = r2q(A), r2q(B)
+  metric == 0 && return Quaternions._chorddist(p, q)
+  θ = Quaternions.qangle(p, q)
   return metric == 4 ? θ : θ / 2
 end
 
