@@ -355,3 +355,15 @@ end
   @test eltype(qb) == BigFloat
   @test norm(qb - SA[big(1), 2, 3, 4] / sqrt(big(30))) < 1e-70
 end
+
+@testset "qslerp keeps unit length close to antipodal inputs" begin
+  a = SVector(0.5, 0.5, -0.5, 0.5)
+  for δ in (1e-3, 1e-6, 1e-8, 1e-10, 1e-12, 1e-14), s in (0.1, 0.5, 0.8)
+    b = -(a + δ * SVector(0.3, -0.2, 0.7, 0.4))
+    b /= norm(b)
+    q = qslerp(a, b, s)
+    @test norm(q) ≈ 1 atol = 1e-15
+    # moves by sθ from the start
+    @test 2 * atan(norm(q - a), norm(q + a)) ≈ s * 2 * atan(norm(b - a), norm(b + a))
+  end
+end

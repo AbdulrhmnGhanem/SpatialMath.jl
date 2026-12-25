@@ -116,3 +116,16 @@ using SpatialMath.Geometry2D
     @test_throws DomainError signed_distance(join_points((1, 2), (1, 2)), (3, 4))
   end
 end
+
+@testset "Line through close points far from the origin" begin
+  for (p, q) in (
+    ((527.1896010999657, 889.3246038697026), (526.145097672522, 888.8983970608861)),
+    ((593.7182428562712, 324.25981561489675), (593.7182411901226, 324.25981634486794)),
+    ((5e5 + 0.1, 4e6 + 0.3), (5e5 + 0.4, 4e6 + 0.7)),
+  )
+    l = join_points(p, q)
+    @test contains(l, p)
+    @test contains(l, q)
+    @test l ≈ join_points((p..., 1), (q..., 1))
+  end
+end

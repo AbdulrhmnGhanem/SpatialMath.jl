@@ -19,8 +19,11 @@ Wrap an angle, or each angle in a collection, to the range [0, 2π).
 """
 wrap_0_2pi(θ) = _wrap_0_2pi.(θ)
 _wrap_0_2pi(θ::Union{Integer,Rational}) = _wrap_0_2pi(float(θ))
-# Rounding for large θ can make the result slightly negative.
-_wrap_0_2pi(θ::AbstractFloat) = max(_wrap_2pi(θ), zero(θ))
+# Rounding can make the result slightly negative for large θ, or 2π for tiny negative θ.
+function _wrap_0_2pi(θ::AbstractFloat)
+  y = _wrap_2pi(θ)
+  return y < 0 || y >= 2 * _pi(θ) ? zero(θ) : y
+end
 _wrap_0_2pi(θ::Real) = _wrap_2pi(θ)
 _wrap_2pi(θ) = θ - 2 * _pi(θ) * floor(θ / (2 * _pi(θ)))
 

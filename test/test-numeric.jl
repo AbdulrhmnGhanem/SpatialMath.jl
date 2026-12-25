@@ -1,7 +1,11 @@
 using SpatialMath.Numeric
-using SpatialMath.Transforms3D: rotx, roty, rotz, rpy2r
 using LinearAlgebra: I
 using StaticArrays: SA, SArray, SMatrix, SVector
+
+numeric_rotx(θ) = SA[1 0 0; 0 cos(θ) -sin(θ); 0 sin(θ) cos(θ)]
+numeric_roty(θ) = SA[cos(θ) 0 sin(θ); 0 1 0; -sin(θ) 0 cos(θ)]
+numeric_rotz(θ) = SA[cos(θ) -sin(θ) 0; sin(θ) cos(θ) 0; 0 0 1]
+numeric_rpy2r(x) = numeric_rotz(x[3]) * numeric_roty(x[2]) * numeric_rotx(x[1])
 
 @testset "numjac" begin
   f(x) = SA[x[1]*x[2], sin(x[1]), exp(x[2])]
@@ -26,12 +30,12 @@ using StaticArrays: SA, SArray, SMatrix, SVector
   # scalar functions, scalar arguments and matrix values
   @test numjac(x -> x[1]^2 + x[2], [3.0, 1.0]) ≈ [6 1]
   @test numjac(sin, 0.5) ≈ [cos(0.5);;]
-  @test numjac(rotx, 0.0) ≈ [0; 0; 0; 0; 0; 1; 0; -1; 0;;]
+  @test numjac(numeric_rotx, 0.0) ≈ [0; 0; 0; 0; 0; 1; 0; -1; 0;;]
 end
 
 @testset "numjac on SO(n) and SE(n)" begin
-  @test numjac(rotx, 0.0; SO = 3) ≈ [1; 0; 0;;]
-  @test numjac(roty, 2.1; SO = 3) ≈ [0; 1; 0;;]
+  @test numjac(numeric_rotx, 0.0; SO = 3) ≈ [1; 0; 0;;]
+  @test numjac(numeric_roty, 2.1; SO = 3) ≈ [0; 1; 0;;]
 
   r, p, y = x = [0.1, 0.2, 0.3]
   J = [
@@ -39,10 +43,10 @@ end
     cos(p)*sin(y) cos(y) 0
     -sin(p) 0 1
   ]
-  @test numjac(rpy2r, x; SO = 3) ≈ J atol = 1e-9
-  @test numjac(rpy2r, SVector{3}(x); SO = 3) isa SMatrix{3,3,Float64}
+  @test numjac(numeric_rpy2r, x; SO = 3) ≈ J atol = 1e-9
+  @test numjac(numeric_rpy2r, SVector{3}(x); SO = 3) isa SMatrix{3,3,Float64}
 
-  T3(x) = [rpy2r((x[1], 0, x[2])) [x[1], 2x[2], x[1] * x[2]]; 0 0 0 1]
+  T3(x) = [numeric_rpy2r((x[1], 0, x[2])) [x[1], 2x[2], x[1] * x[2]]; 0 0 0 1]
   J = [1 0; 0 2; 0.2 0.1; cos(0.2) 0; sin(0.2) 0; 0 1]
   @test numjac(T3, [0.1, 0.2]; SE = 3) ≈ J atol = 1e-9
 
@@ -51,10 +55,10 @@ end
   R2(x) = T2((0, 0, x))[SA[1, 2], SA[1, 2]]
   @test numjac(R2, 0.4; SO = 2) ≈ [1;;]
 
-  @test_throws ArgumentError numjac(rpy2r, x; SO = 4)
-  @test_throws ArgumentError numjac(rpy2r, x; SE = 1)
-  @test_throws ArgumentError numjac(rpy2r, x; SO = 3, SE = 3)
-  @test_throws DimensionMismatch numjac(rpy2r, x; SE = 3)
+  @test_throws ArgumentError numjac(numeric_rpy2r, x; SO = 4)
+  @test_throws ArgumentError numjac(numeric_rpy2r, x; SE = 1)
+  @test_throws ArgumentError numjac(numeric_rpy2r, x; SO = 3, SE = 3)
+  @test_throws DimensionMismatch numjac(numeric_rpy2r, x; SE = 3)
 end
 
 @testset "numhess" begin

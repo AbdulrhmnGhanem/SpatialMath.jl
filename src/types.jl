@@ -96,11 +96,14 @@ end
 
 Test whether the matrix `A` belongs to the group `P` (`SO2`, `SE2`, `SO3` or `SE3`).
 """
-isvalid_pose(::Type{<:Union{SO2,SO3}}, A::AbstractMatrix) =
-  isR(A; tol = _validtol(A))
-function isvalid_pose(::Type{<:Union{SE2,SE3}}, A::AbstractMatrix)
-  n = size(A, 1)
-  return isR(t2r(A); tol = _validtol(A)) &&
+function isvalid_pose(::Type{P}, A::AbstractMatrix) where {P<:Union{SO2,SO3}}
+  n = P <: SO2 ? 2 : 3
+  return size(A) == (n, n) && isR(A; tol = _validtol(A))
+end
+function isvalid_pose(::Type{P}, A::AbstractMatrix) where {P<:Union{SE2,SE3}}
+  n = P <: SE2 ? 3 : 4
+  return size(A) == (n, n) &&
+         isR(t2r(A); tol = _validtol(A)) &&
          all(j -> iszero(A[n, j]), 1:(n-1)) &&
          isone(A[n, n])
 end

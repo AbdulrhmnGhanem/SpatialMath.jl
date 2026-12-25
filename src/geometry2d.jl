@@ -85,7 +85,13 @@ end
 
 Line through two points, each given in Euclidean or homogeneous coordinates.
 """
-join_points(p1, p2) = Line2(cross(_hom(p1), _hom(p2)))
+function join_points(p1, p2)
+  q1, q2 = _hom(p1), _hom(p2)
+  l = cross(q1, q2)
+  isone(q1[3]) && isone(q2[3]) || return Line2(l)
+  # x₁y₂ - x₂y₁ cancels if the points are close together but far from the origin.
+  return Line2(l[1], l[2], -(l[1] * q1[1] + l[2] * q1[2]))
+end
 
 """
     general_line(m, c)
@@ -351,14 +357,24 @@ end
 
 Area, never negative. The signed area is `moment(p, 0, 0)`.
 """
-area(p::Polygon2) = abs(moment(p, 0, 0))
+area(p::Polygon2) = abs(moment(first(_centred(p)), 0, 0))
+
+# Polygon shifted to have its first vertex at the origin, and that vertex. The terms of the
+# moments of a polygon far from the origin would nearly cancel.
+function _centred(p::Polygon2)
+  v = float.(_vertex(p, 1))
+  return Polygon2(p.vertices .- v), v
+end
 
 """
     centroid(p)
 
 Centre of area of a polygon.
 """
-centroid(p::Polygon2) = SVector(moment(p, 1, 0), moment(p, 0, 1)) / moment(p, 0, 0)
+function centroid(p::Polygon2)
+  q, v = _centred(p)
+  return v + SVector(moment(q, 1, 0), moment(q, 0, 1)) / moment(q, 0, 0)
+end
 
 """
     radius(p)

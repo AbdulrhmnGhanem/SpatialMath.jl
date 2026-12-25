@@ -65,6 +65,7 @@ for (V, Super, doc) in _SPATIAL_VECTORS
     end
 
     $V{T}(X::$V) where {T<:Real} = $V{T}(X.S, unchecked)
+    $V{T}(args...) where {T<:Real} = $V{T}($V(args...))
     $V(X::$V) = X
     Base.convert(::Type{$V{T}}, X::$V) where {T<:Real} = $V{T}(X)
     Base.promote_rule(::Type{$V{T}}, ::Type{$V{S}}) where {T,S} = $V{promote_type(T, S)}
@@ -73,6 +74,7 @@ end
 
 Base.eltype(::Type{<:SpatialVector{T}}) where {T} = T
 Base.broadcastable(X::SpatialVector) = Ref(X)
+Base.copy(X::SpatialVector) = X # immutable
 Base.vec(X::SpatialVector) = X.S
 
 """
@@ -104,6 +106,7 @@ for (V, _, _) in _SPATIAL_VECTORS
     Base.:/(X::$V, c::Real) = $V(X.S / c, unchecked)
 
     Base.:(==)(X::$V, Y::$V) = X.S == Y.S
+    Base.isequal(X::$V, Y::$V) = isequal(X.S, Y.S)
     Base.isapprox(X::$V, Y::$V; kwargs...) = isapprox(X.S, Y.S; kwargs...)
     Base.hash(X::$V, h::UInt) = hash(X.S, hash($(QuoteNode(V)), h))
   end
@@ -231,6 +234,8 @@ function _checksymmetric(A)
 end
 
 SpatialInertia{T}(X::SpatialInertia) where {T<:Real} = SpatialInertia{T}(X.A, unchecked)
+SpatialInertia{T}(args...; kwargs...) where {T<:Real} =
+  SpatialInertia{T}(SpatialInertia(args...; kwargs...))
 SpatialInertia(X::SpatialInertia) = X
 Base.convert(::Type{SpatialInertia{T}}, X::SpatialInertia) where {T<:Real} =
   SpatialInertia{T}(X)
@@ -239,6 +244,7 @@ Base.promote_rule(::Type{SpatialInertia{T}}, ::Type{SpatialInertia{S}}) where {T
 
 Base.eltype(::Type{SpatialInertia{T}}) where {T} = T
 Base.broadcastable(X::SpatialInertia) = Ref(X)
+Base.copy(X::SpatialInertia) = X # immutable
 matrix(X::SpatialInertia) = X.A
 
 Base.zero(::Type{SpatialInertia}) = zero(SpatialInertia{Float64})
@@ -247,6 +253,7 @@ Base.zero(::Type{SpatialInertia{T}}) where {T<:Real} =
 Base.zero(::SpatialInertia{T}) where {T} = zero(SpatialInertia{T})
 
 Base.:(==)(X::SpatialInertia, Y::SpatialInertia) = X.A == Y.A
+Base.isequal(X::SpatialInertia, Y::SpatialInertia) = isequal(X.A, Y.A)
 Base.isapprox(X::SpatialInertia, Y::SpatialInertia; kwargs...) =
   isapprox(X.A, Y.A; kwargs...)
 Base.hash(X::SpatialInertia, h::UInt) = hash(X.A, hash(:SpatialInertia, h))
