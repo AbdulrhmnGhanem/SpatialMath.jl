@@ -92,3 +92,16 @@ end
   s = SpatialMath.Geometry2D.LineSegment2((0.0, 0.0), (2.0, 0.0))
   @test v(SpatialMath.Geometry2D.distance(s, (1.0, Dual(0.0, 1.0)))) == 0
 end
+
+@testset "derivatives at gimbal lock" begin
+  # roll is zero there, so a changing yaw is seen as such
+  for order in (:zyx, :xyz, :yxz), pitch in (π / 2, -π / 2)
+    f(yaw) = tr2rpy(rpy2r(0, pitch, yaw; order); order)
+    @test ForwardDiff.derivative(f, 0.3) ≈ [0, 0, 1]
+  end
+  R = SA[0 0 1; 0 1 0; -1 0 0] # the elements are exactly zero
+  @test ForwardDiff.derivative(θ -> tr2rpy(rotz(θ) * R), 0.0) ≈ [0, 0, 1]
+  for θ in (0.0, Float64(π))
+    @test ForwardDiff.derivative(ψ -> tr2eul(eul2r(0, θ, ψ)), 0.3) ≈ [0, 0, 1]
+  end
+end
