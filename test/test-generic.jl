@@ -170,3 +170,16 @@ end
   R = angvec2r(third, [1, 1, 0])
   @test tr(R) ≈ 1 + 2cos(third) rtol = 1e-70
 end
+
+@testset "tolerances of vector tests for Float32" begin
+  for k in 1:20
+    v = Float32[k, 1, 3]
+    @test isunitvec(v / norm(v))
+    @test isunittwist(unittwist([v; reverse(v)]))
+    @test isunittwist2(unittwist2(v))
+  end
+  @test iszerovec(Float32[1.0f-7, 0])
+  @test removesmall(Float32[1, 1.0f-7]) == [1, 0]
+  @test !isunitvec(Float32[1.001, 0, 0])
+  @test !iszerovec([1e-7, 0])
+end
