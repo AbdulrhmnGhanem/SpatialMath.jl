@@ -195,12 +195,13 @@ These differences are deliberate:
 | `increment` | Changes the object | Returns a new one |
 | `numjac` | Forward differences, step `1e-8` | Central differences, which are more accurate. The step depends on `x` unless you give `dx` |
 | Velocity of a spline | `v` in the world frame with `ω` in the body frame | Both in the body frame, or in the world frame with `frame = :world` |
+| `angdist` of `UnitQuaternion` | Half the angle, `θ / 2` | The angle `θ`, as for `SO3` and `SE3`. Use `metric = 3` for `θ / 2` |
 | Angle of `rand(SO2)` and `rand(SE2)` | From 0 to 2π | From -π to π |
 | `X + Y`, `X * 2` | A plain matrix | An error. Use `matrix(X) + matrix(Y)` |
 | `X * p` for one point | A matrix with one column | A vector |
 | `conjugation` of an `SE3` | Takes a 4×4 matrix | Takes a 3×3 matrix and uses the rotation only |
 
-The defaults of `angdist` are the same as in Python: the angle `θ` for `SO3` and `SE3`, but `θ / 2` for `UnitQuaternion`. With `metric = 4` it is `θ` for all of them. `tr2jac` is also the same.
+`angdist` of `SO3` and `SE3`, and `tr2jac`, are the same as in Python.
 
 These are errors in the Python toolbox (checked with version 1.1.19) that the Julia package doesn't have, so the results are different:
 

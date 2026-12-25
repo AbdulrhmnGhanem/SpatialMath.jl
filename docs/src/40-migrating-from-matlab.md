@@ -124,7 +124,7 @@ These differences are deliberate, and most follow the Python toolbox:
 | `interp` of rotations | Can take the long way around | The shorter way, unless `shortest = false` |
 | `interp` outside 0 to 1 | An error | A `DomainError` |
 | `angdist` of `SO3` | The norm of `I - R1 * R2'`, or with method 2 the angle `θ` | The angle `θ` |
-| `angdist` of `UnitQuaternion` | `1 - abs(q1 ⋅ q2)`, or with method 2 `θ / 2` | `θ / 2`. Use `metric = 0` for the MATLAB default, and `metric = 4` for `θ` |
+| `angdist` of `UnitQuaternion` | `1 - abs(q1 ⋅ q2)`, or with method 2 `θ / 2` | The angle `θ`. Use `metric = 0` for the MATLAB default, and `metric = 3` for `θ / 2` |
 | `tr2jac(T)` | Maps from A to B, where `T` is the pose of B relative to A | Maps from B to A, so it is the transpose. With `samebody = true` it is the same as in MATLAB |
 | `pitch` of a twist | `w ⋅ v` | `w ⋅ v / w ⋅ w`, which is the translation per radian for any length of `w` |
 

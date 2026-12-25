@@ -61,7 +61,7 @@ julia> q ≈ -q, q == -q
 (true, false)
 ```
 
-[`angdist`](@ref) with its default metric gives the angle `θ` between two orientations or poses, but `θ / 2` between two unit quaternions, as in the Python toolbox. `metric = 4` gives `θ` for all of them:
+[`angdist`](@ref) gives the angle `θ` between two orientations, poses or unit quaternions. For unit quaternions the default of the Python toolbox is `θ / 2`, which is `metric = 3`:
 
 ```jldoctest conventions
 julia> X, Y = Rx(SO3, 0.5), one(SO3);
@@ -70,10 +70,10 @@ julia> round(angdist(X, Y); digits = 6)
 0.5
 
 julia> round(angdist(UnitQuaternion(X), UnitQuaternion(Y)); digits = 6)
-0.25
-
-julia> round(angdist(UnitQuaternion(X), UnitQuaternion(Y); metric = 4); digits = 6)
 0.5
+
+julia> round(angdist(UnitQuaternion(X), UnitQuaternion(Y); metric = 3); digits = 6)
+0.25
 ```
 
 ## Twists
