@@ -6,7 +6,7 @@ All functions accept any `AbstractMatrix`/vector/tuple and return `StaticArrays`
 module TransformsND
 
 using LinearAlgebra: LinearAlgebra, I, det, norm
-using StaticArrays: SMatrix, SVector, SA, StaticMatrix, StaticVector
+using StaticArrays: SMatrix, SOneTo, SVector, SA, StaticMatrix, StaticVector
 
 export r2t, t2r, tr2rt, rt2tr, Ab2M, isR, isskew, isskewa, iseye
 export skew, vex, skewa, vexa, h2e, e2h, homtrans
@@ -134,8 +134,12 @@ Test whether `S` is an augmented skew-symmetric matrix, i.e. an element of se(n)
 function isskewa(S::AbstractMatrix; tol::Real = 20)
   n = size(S, 1)
   (n == size(S, 2) && n > 1) || return false
-  return isskew(S[1:(n-1), 1:(n-1)]; tol) && all(iszero, S[n, :])
+  return isskew(_corner(S); tol) && all(iszero, S[n, :])
 end
+
+"All but the last row and column of a square matrix, static if the matrix is."
+_corner(S::AbstractMatrix) = S[1:(end-1), 1:(end-1)]
+_corner(S::StaticMatrix{N,N}) where {N} = S[SOneTo(N - 1), SOneTo(N - 1)]
 
 """
     iseye(S; tol = 20)

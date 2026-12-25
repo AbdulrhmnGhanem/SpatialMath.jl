@@ -48,3 +48,9 @@ end
   @test homtrans(T, [1 0; 0 1]) == [1 0; 3 2]
   @test_throws DimensionMismatch homtrans(T, [1, 2, 3])
 end
+
+@testset "checks of static matrices do not allocate" begin
+  allocs(f::F, args...) where {F} = (f(args...); @allocated f(args...))
+  @test allocs(isskewa, skewa(SA[1.0, 2.0, 3.0])) == 0
+  @test allocs(isskewa, skewa(SA[1.0, 2.0, 3.0, 4.0, 5.0, 6.0])) == 0
+end
