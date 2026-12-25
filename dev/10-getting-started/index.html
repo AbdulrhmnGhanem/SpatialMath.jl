@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Getting started · SpatialMath.jl</title><meta name="title" content="Getting started · SpatialMath.jl"/><meta property="og:title" content="Getting started · SpatialMath.jl"/><meta property="twitter:title" content="Getting started · SpatialMath.jl"/><meta name="description" content="Documentation for SpatialMath.jl."/><meta property="og:description" content="Documentation for SpatialMath.jl."/><meta property="twitter:description" content="Documentation for SpatialMath.jl."/><meta property="og:url" content="https://AbdulrhmnGhanem.github.io/SpatialMath.jl/10-getting-started/"/><meta property="twitter:url" content="https://AbdulrhmnGhanem.github.io/SpatialMath.jl/10-getting-started/"/><link rel="canonical" href="https://AbdulrhmnGhanem.github.io/SpatialMath.jl/10-getting-started/"/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">SpatialMath.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">SpatialMath</a></li><li class="is-active"><a class="tocitem" href>Getting started</a><ul class="internal"><li><a class="tocitem" href="#Installation"><span>Installation</span></a></li><li><a class="tocitem" href="#Making-a-pose"><span>Making a pose</span></a></li><li><a class="tocitem" href="#Composing-and-transforming"><span>Composing and transforming</span></a></li><li><a class="tocitem" href="#Getting-values-out"><span>Getting values out</span></a></li><li><a class="tocitem" href="#Many-poses"><span>Many poses</span></a></li><li><a class="tocitem" href="#Quaternions-and-twists"><span>Quaternions and twists</span></a></li><li><a class="tocitem" href="#Lines-and-planes"><span>Lines and planes</span></a></li><li><a class="tocitem" href="#Working-with-plain-matrices"><span>Working with plain matrices</span></a></li><li><a class="tocitem" href="#Plotting"><span>Plotting</span></a></li><li><a class="tocitem" href="#Where-to-go-next"><span>Where to go next</span></a></li></ul></li><li><a class="tocitem" href="../20-conventions/">Conventions</a></li><li><a class="tocitem" href="../30-migrating-from-python/">Migrating from Python</a></li><li><a class="tocitem" href="../40-migrating-from-matlab/">Migrating from MATLAB</a></li><li><a class="tocitem" href="../90-contributing/">Contributing guidelines</a></li><li><a class="tocitem" href="../91-developer/">Developer documentation</a></li><li><a class="tocitem" href="../95-reference/">Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Getting started</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Getting started</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/AbdulrhmnGhanem/SpatialMath.jl/blob/main/docs/src/10-getting-started.md#" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="getting_started"><a class="docs-heading-anchor" href="#getting_started">Getting started</a><a id="getting_started-1"></a><a class="docs-heading-anchor-permalink" href="#getting_started" title="Permalink"></a></h1><h2 id="Installation"><a class="docs-heading-anchor" href="#Installation">Installation</a><a id="Installation-1"></a><a class="docs-heading-anchor-permalink" href="#Installation" title="Permalink"></a></h2><p>SpatialMath.jl needs Julia 1.10 or later. It isn&#39;t in the General registry yet, so install it from its URL:</p><pre><code class="language-julia hljs">using Pkg
+Pkg.add(url = &quot;https://github.com/AbdulrhmnGhanem/SpatialMath.jl&quot;)</code></pre><h2 id="Making-a-pose"><a class="docs-heading-anchor" href="#Making-a-pose">Making a pose</a><a id="Making-a-pose-1"></a><a class="docs-heading-anchor-permalink" href="#Making-a-pose" title="Permalink"></a></h2><p>There are four types for orientation and pose:</p><table><tr><th style="text-align: right"></th><th style="text-align: right">2D</th><th style="text-align: right">3D</th></tr><tr><td style="text-align: right">Orientation</td><td style="text-align: right"><code>SO2</code></td><td style="text-align: right"><code>SO3</code></td></tr><tr><td style="text-align: right">Pose (orientation and position)</td><td style="text-align: right"><code>SE2</code></td><td style="text-align: right"><code>SE3</code></td></tr></table><p>Functions that build an object take the type you want as their first argument:</p><pre><code class="language-julia-repl hljs">julia&gt; using SpatialMath
+
+julia&gt; R = Rx(SO3, 0.3)                          # rotate by 0.3 rad about x
+SO3{Float64}:
+ 1.0  0.0                   0.0
+ 0.0  0.955336489125606    -0.29552020666133955
+ 0.0  0.29552020666133955   0.955336489125606
+
+julia&gt; T = Rx(SE3, 0.3)                          # the same rotation as a pose
+SE3{Float64}:
+ 1.0  0.0                   0.0                  0.0
+ 0.0  0.955336489125606    -0.29552020666133955  0.0
+ 0.0  0.29552020666133955   0.955336489125606    0.0
+ 0.0  0.0                   0.0                  1.0
+
+julia&gt; P = Trans(SE3, 1, 2, 3)                   # a pure translation
+SE3{Float64}:
+ 1.0  0.0  0.0  1.0
+ 0.0  1.0  0.0  2.0
+ 0.0  0.0  1.0  3.0
+ 0.0  0.0  0.0  1.0
+
+julia&gt; Q = from_rpy(SO3, 10, 20, 30; unit = :deg);       # from roll, pitch and yaw
+
+julia&gt; E = one(SE3)                              # the identity
+SE3{Float64}:
+ 1.0  0.0  0.0  0.0
+ 0.0  1.0  0.0  0.0
+ 0.0  0.0  1.0  0.0
+ 0.0  0.0  0.0  1.0</code></pre><p>You can also wrap a matrix that you already have. It is checked, so a matrix that isn&#39;t a rotation throws a <code>DomainError</code>:</p><pre><code class="language-julia-repl hljs">julia&gt; SO3([0 -1 0; 1 0 0; 0 0 1])
+SO3{Float64}:
+ 0.0  -1.0  0.0
+ 1.0   0.0  0.0
+ 0.0   0.0  1.0
+
+julia&gt; SO3([1 2 3; 4 5 6; 7 8 9])
+ERROR: DomainError with [1 2 3; 4 5 6; 7 8 9]:
+not a valid SO3 matrix
+Stacktrace:
+[...]</code></pre><p>Pass <code>check = false</code> to skip the test when you know that the matrix is valid. <code>isvalid_pose(SO3, A)</code> runs the test on its own.</p><h2 id="Composing-and-transforming"><a class="docs-heading-anchor" href="#Composing-and-transforming">Composing and transforming</a><a id="Composing-and-transforming-1"></a><a class="docs-heading-anchor-permalink" href="#Composing-and-transforming" title="Permalink"></a></h2><p><code>*</code> composes poses and transforms points, and <code>inv</code> gives the inverse:</p><pre><code class="language-julia-repl hljs">julia&gt; T = Trans(SE3, 1, 2, 3) * Rz(SE3, 90; unit = :deg)
+SE3{Float64}:
+ 0.0  -1.0  0.0  1.0
+ 1.0   0.0  0.0  2.0
+ 0.0   0.0  1.0  3.0
+ 0.0   0.0  0.0  1.0
+
+julia&gt; T * [1, 0, 0]
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+ 1.0
+ 3.0
+ 3.0
+
+julia&gt; inv(T) * T ≈ one(SE3)
+true</code></pre><p>Use <code>≈</code> rather than <code>==</code> to compare the results of calculations, because rounding makes exact equality unlikely.</p><h2 id="Getting-values-out"><a class="docs-heading-anchor" href="#Getting-values-out">Getting values out</a><a id="Getting-values-out-1"></a><a class="docs-heading-anchor-permalink" href="#Getting-values-out" title="Permalink"></a></h2><pre><code class="language-julia-repl hljs">julia&gt; matrix(T)                                 # 4×4 matrix
+4×4 StaticArraysCore.SMatrix{4, 4, Float64, 16} with indices SOneTo(4)×SOneTo(4):
+ 0.0  -1.0  0.0  1.0
+ 1.0   0.0  0.0  2.0
+ 0.0   0.0  1.0  3.0
+ 0.0   0.0  0.0  1.0
+
+julia&gt; rotation(T)                               # 3×3 rotation matrix
+3×3 StaticArraysCore.SMatrix{3, 3, Float64, 9} with indices SOneTo(3)×SOneTo(3):
+ 0.0  -1.0  0.0
+ 1.0   0.0  0.0
+ 0.0   0.0  1.0
+
+julia&gt; translation(T)                            # 3-vector
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+ 1.0
+ 2.0
+ 3.0
+
+julia&gt; rpy(T; unit = :deg)                       # roll, pitch, yaw
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+  0.0
+  0.0
+ 90.0
+
+julia&gt; euler(T; unit = :deg)                     # ZYZ Euler angles
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+  0.0
+  0.0
+ 90.0
+
+julia&gt; angvec(T; unit = :deg)                    # rotation angle and axis
+(90.0, [0.0, 0.0, 1.0])
+
+julia&gt; printline(T)                              # all on one line
+t = 1, 2, 3; rpy/zyx = 0°, 0°, 90°</code></pre><p>The matrices and vectors are static arrays. They work like ordinary arrays, except that you can&#39;t change their elements.</p><h2 id="Many-poses"><a class="docs-heading-anchor" href="#Many-poses">Many poses</a><a id="Many-poses-1"></a><a class="docs-heading-anchor-permalink" href="#Many-poses" title="Permalink"></a></h2><p>One object holds one value. For a sequence, use a vector and broadcasting:</p><pre><code class="language-julia-repl hljs">julia&gt; Ts = Tx.(SE3, 1:4);                       # four poses
+
+julia&gt; Ts .* Ref([1, 0, 0])                      # one point, transformed by each pose
+4-element Vector{StaticArraysCore.SVector{3, Float64}}:
+ [2.0, 0.0, 0.0]
+ [3.0, 0.0, 0.0]
+ [4.0, 0.0, 0.0]
+ [5.0, 0.0, 0.0]
+
+julia&gt; translation(prod(Ts))                     # compose them all
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+ 10.0
+  0.0
+  0.0
+
+julia&gt; inv.(Ts) .* Ts == fill(one(SE3), 4)       # element by element
+true</code></pre><p><code>Ref</code> stops broadcasting from running over the elements of the point.</p><p><code>interp</code> gives the poses between two others:</p><pre><code class="language-julia-repl hljs">julia&gt; translation.(interp.(Ts[1], Ts[end], range(0, 1, 3)))
+3-element Vector{StaticArraysCore.SVector{3, Float64}}:
+ [1.0, 0.0, 0.0]
+ [2.5, 0.0, 0.0]
+ [4.0, 0.0, 0.0]</code></pre><p>The fraction must be from 0 to 1. A value outside that range throws a <code>DomainError</code>.</p><h2 id="Quaternions-and-twists"><a class="docs-heading-anchor" href="#Quaternions-and-twists">Quaternions and twists</a><a id="Quaternions-and-twists-1"></a><a class="docs-heading-anchor-permalink" href="#Quaternions-and-twists" title="Permalink"></a></h2><p>A <code>UnitQuaternion</code> is another form of an orientation, and a twist is another form of a pose. The constructors convert between them:</p><pre><code class="language-julia-repl hljs">julia&gt; q = UnitQuaternion(T)
+UnitQuaternion{Float64}:  0.7071 &lt;&lt;  0.0000,  0.0000,  0.7071 &gt;&gt;
+
+julia&gt; q * [1, 0, 0] ≈ rotation(T) * [1, 0, 0]
+true
+
+julia&gt; S = Twist3(T);
+
+julia&gt; exp(S) ≈ T
+true</code></pre><p>A twist also describes the axis that a joint turns about. This one turns about the line through <code>(1, 0, 0)</code> along z:</p><pre><code class="language-julia-repl hljs">julia&gt; J = unit_revolute(Twist3, [0, 0, 1], [1, 0, 0]);
+
+julia&gt; exp(J, 90; unit = :deg)
+SE3{Float64}:
+ 0.0  -1.0  0.0   1.0
+ 1.0   0.0  0.0  -1.0
+ 0.0   0.0  1.0   0.0
+ 0.0   0.0  0.0   1.0</code></pre><h2 id="Lines-and-planes"><a class="docs-heading-anchor" href="#Lines-and-planes">Lines and planes</a><a id="Lines-and-planes-1"></a><a class="docs-heading-anchor-permalink" href="#Lines-and-planes" title="Permalink"></a></h2><p><code>Line3</code> and <code>Plane3</code> are the lines and planes in 3D. <code>*</code> moves them with a pose:</p><pre><code class="language-julia-repl hljs">julia&gt; L = from_point_direction(Line3, [1, 2, 0], [0, 0, 1]);
+
+julia&gt; π1 = from_point_normal(Plane3, [0, 0, 5], [0, 0, 1])
+Plane3(0.0, 0.0, 1.0, -5.0)
+
+julia&gt; intersect_plane(L, π1).p
+3-element StaticArraysCore.SVector{3, Float64} with indices SOneTo(3):
+ 1.0
+ 2.0
+ 5.0
+
+julia&gt; contains(T * L, T * [1, 2, 0])
+true</code></pre><p>The shapes in the plane are in <code>SpatialMath.Geometry2D</code>:</p><pre><code class="language-julia-repl hljs">julia&gt; using SpatialMath.Geometry2D: Polygon2, area, centroid
+
+julia&gt; square = Polygon2([0 1 1 0; 0 0 1 1]);
+
+julia&gt; area(square)
+1.0
+
+julia&gt; centroid(SE2(2, 3) * square)
+2-element StaticArraysCore.SVector{2, Float64} with indices SOneTo(2):
+ 2.5
+ 3.5</code></pre><h2 id="Working-with-plain-matrices"><a class="docs-heading-anchor" href="#Working-with-plain-matrices">Working with plain matrices</a><a id="Working-with-plain-matrices-1"></a><a class="docs-heading-anchor-permalink" href="#Working-with-plain-matrices" title="Permalink"></a></h2><p>The submodules hold functions on ordinary matrices and vectors, named as in the original toolboxes. Load the ones that you need:</p><pre><code class="language-julia-repl hljs">julia&gt; using SpatialMath.Transforms3D: rpy2tr, trlog
+
+julia&gt; A = rpy2tr(0.1, 0.2, 0.3)                 # 4×4 matrix
+4×4 StaticArraysCore.SMatrix{4, 4, Float64, 16} with indices SOneTo(4)×SOneTo(4):
+  0.936293  -0.275096    0.218351  0.0
+  0.289629   0.956425   -0.036957  0.0
+ -0.198669   0.0978434   0.97517   0.0
+  0.0        0.0         0.0       1.0
+
+julia&gt; trlog(A)
+4×4 StaticArraysCore.SMatrix{4, 4, Float64, 16} with indices SOneTo(4)×SOneTo(4):
+  0.0       -0.288749    0.213226   0.0
+  0.288749   0.0        -0.0689246  0.0
+ -0.213226   0.0689246   0.0        0.0
+  0.0        0.0         0.0        0.0</code></pre><h2 id="Plotting"><a class="docs-heading-anchor" href="#Plotting">Plotting</a><a id="Plotting-1"></a><a class="docs-heading-anchor-permalink" href="#Plotting" title="Permalink"></a></h2><p>The package has recipes for <a href="https://github.com/JuliaPlots/Plots.jl">Plots.jl</a>. They load by themselves when both packages are loaded:</p><pre><code class="language-julia hljs">using Plots, SpatialMath
+
+plot(Trans(SE3, 1, 2, 3) * Rx(SE3, 0.3))
+plot(ctraj(one(SE3), Trans(SE3, 1, 2, 3) * Rx(SE3, 2), 20); posestep = 5)</code></pre><p>The options are listed under <a href="../95-reference/#Plot-recipes">Plot recipes</a>. Functions such as <a href="../95-reference/#SpatialMath.sphere"><code>sphere</code></a>, <a href="../95-reference/#SpatialMath.circle"><code>circle</code></a> and <a href="../95-reference/#SpatialMath.frame_axes-Union{Tuple{AbstractPose{N}}, Tuple{N}} where N"><code>frame_axes</code></a> give the points of shapes for use with other plotting packages.</p><h2 id="Where-to-go-next"><a class="docs-heading-anchor" href="#Where-to-go-next">Where to go next</a><a id="Where-to-go-next-1"></a><a class="docs-heading-anchor-permalink" href="#Where-to-go-next" title="Permalink"></a></h2><ul><li><a href="../20-conventions/#conventions">Conventions</a> explains units, angle orders and the layout of twists.</li><li>If you know the original toolboxes, see <a href="../30-migrating-from-python/#migrating_python">Migrating from Python</a> or <a href="../40-migrating-from-matlab/#migrating_matlab">Migrating from MATLAB</a>.</li><li>The <a href="../95-reference/#reference">reference</a> lists every function.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../">« SpatialMath</a><a class="docs-footer-nextpage" href="../20-conventions/">Conventions »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 25 December 2026 16:46">Friday 25 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
