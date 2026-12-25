@@ -205,3 +205,12 @@ end
   @test isnan(angle_mean(Float64[]))
   @test isnan(angle_std(Float64[]))
 end
+
+@testset "wrap_0_2pi never returns 2π" begin
+  for θ in (-1e-300, -1e-17, -1e-16, -1.0f-9)
+    @test wrap_0_2pi(θ) === zero(θ)
+  end
+  @test wrap_0_2pi(-1e-15) ≈ 2π
+  @test wrap_0_2pi(-1e-15) < 2π
+  @test isnan(wrap_0_2pi(NaN))
+end
