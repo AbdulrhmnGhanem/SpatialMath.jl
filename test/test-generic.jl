@@ -114,3 +114,14 @@ end
     @test ad_error(x -> interp(q(x[1:3]), q(x[4:6]), 0.25), zeros(6)) < 1e-9
   end
 end
+
+@testset "derivatives of screw interpolation between equal poses" begin
+  X(R, x) = UnitDualQuaternion(_nearpose(R, x))
+  for R in HARD, s in (0, 0.25, 1)
+    @test ad_error(x -> SE3(interp(X(R, x), s)), zeros(6)) < 1e-9
+    @test ad_error(x -> SE3(interp(X(R, x[1:6]), X(R, x[7:12]), s)), zeros(12)) < 1e-9
+  end
+  # the same rotation, but another position
+  Y(x) = UnitDualQuaternion(SE3(3, 2, 0) * _nearpose(HARD[2], x))
+  @test ad_error(x -> SE3(interp(X(HARD[2], x[1:6]), Y(x[7:12]), 0.25)), zeros(12)) < 1e-9
+end

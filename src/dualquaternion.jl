@@ -301,9 +301,14 @@ function _screwpow(X::UnitDualQuaternion, s, shortest)
   shortest && X.real.s < 0 && return _screwpow(-X, s, false)
   t = translation(X)
   v = X.real.v
-  n = norm(v)
-  # Without a rotation the motion is a translation.
+  n = TransformsND._length(v)
+  # Without a rotation the motion is a translation. Terms of first order in v keep the
+  # derivatives, unless the rotation is 2π and its axis undefined.
   if n <= 20 * TransformsND._eps(typeof(n))
+    if X.real.s > 0
+      r = SA[one(s * n), (s * v)...]
+      return UnitDualQuaternion(_rt2parts(r, s * (t + (s - 1) * cross(v, t)))..., unchecked)
+    end
     return UnitDualQuaternion(_rt2parts(qeye(typeof(s * n)), s * t)..., unchecked)
   end
   l = v / n
