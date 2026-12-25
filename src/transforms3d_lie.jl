@@ -28,7 +28,7 @@ end
 
 "Sum the Taylor series `name` at `0 ≤ x < _XSMALL` to the precision of `T`."
 @inline function _taylor(name::Val, x::T) where {T<:Real}
-  eps(T) < eps(Float64) && return _taylor_wide(name, x)
+  (eps(T) < eps(Float64)) === true && return _taylor_wide(name, x)
   return evalpoly(x, map(c -> oftype(x, c), _taylor64(name)))
 end
 
@@ -44,9 +44,12 @@ end
   return evalpoly(x, coeffs)
 end
 
+# Symbolic numbers use the closed forms, as comparing them doesn't give a Bool.
+_useseries(x) = (x < _XSMALL) === true || iszero(x)
+
 "Coefficients `(A, B, C)` of the exponential map at `x = θ²`."
 @inline function _expcoeffs(x::Real)
-  if x < _XSMALL
+  if _useseries(x)
     return _taylor(Val(:A), x), _taylor(Val(:B), x), _taylor(Val(:C), x)
   end
   θ = sqrt(x)
@@ -56,7 +59,7 @@ end
 
 "Coefficient `D` of the inverse of `V` at `x = θ²`."
 @inline function _logcoeff(x::Real)
-  x < _XSMALL && return _taylor(Val(:E), x) / (2 * _taylor(Val(:B), x))
+  _useseries(x) && return _taylor(Val(:E), x) / (2 * _taylor(Val(:B), x))
   h = sqrt(x) / 2
   return (1 - h * cot(h)) / x
 end
@@ -91,6 +94,17 @@ export rodrigues
 end
 
 """
+Rotation matrix `exp([u]× θ)` for a unit vector `u`. A symbolic `θ` gives terms in `sin(θ)`
+and `cos(θ)` only.
+"""
+@inline function _expso3(u::SVector{3}, θ)
+  _issymbolic(θ) || return _expso3(u * θ)
+  S = skew(u)
+  return I + sin(θ) * S + (1 - cos(θ)) * (S * S)
+end
+_issymbolic(θ) = !((θ < 0) isa Bool)
+
+"""
     rodrigues(w)
     rodrigues(w, θ)
 
@@ -114,6 +128,14 @@ end
   return rt2tr(_expso3(w), _leftjac(w) * v)
 end
 
+"Homogeneous transform `exp([ξ] θ)` for a unit twist `ξ`."
+@inline function _expse3(ξ::SVector{6}, θ)
+  _issymbolic(θ) || return _expse3(ξ * θ)
+  v, w = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
+  S = skew(w)
+  return rt2tr(_expso3(w, θ), θ * v + (1 - cos(θ)) * (S * v) + (θ - sin(θ)) * (S * (S * v)))
+end
+
 _isunit(v) = abs(_length(v) - 1) < 20 * _lie_eps(eltype(v))
 
 """
@@ -134,14 +156,14 @@ With `θ` the result is `exp(S * θ)`, and `S` must be a unit twist (or zero).
 @inline _trexp(ξ::SVector{6}, ::Nothing) = _expse3(ξ)
 @inline function _trexp(w::SVector{3}, θ::Real)
   _isunit(w) || iszero(w) || throw(DomainError(w, "S must be a unit vector if θ is given"))
-  return _expso3(w * θ)
+  return _expso3(w, θ)
 end
 @inline function _trexp(ξ::SVector{6}, θ::Real)
   v, w = ξ[SA[1, 2, 3]], ξ[SA[4, 5, 6]]
   nw = _length(w)
   unit = _isunit(w) || (nw < 20 * _lie_eps(typeof(nw)) && _isunit(v))
   unit || iszero(ξ) || throw(DomainError(ξ, "S must be a unit twist if θ is given"))
-  return _expse3(ξ * θ)
+  return _expse3(ξ, θ)
 end
 
 "Vector form of an element of so(3) or se(3) given as a vector or a matrix."
@@ -267,7 +289,7 @@ function angvec2r(θ::Real, v; unit::Symbol = :rad)
     abs(ϕ) < 20 * _lie_eps(typeof(ϕ)) || throw(DomainError(v, "rotation axis is zero"))
     return one(SMatrix{3,3,promote_type(typeof(ϕ), typeof(n))})
   end
-  return _expso3(axis / n * ϕ)
+  return _expso3(axis / n, ϕ)
 end
 
 """
@@ -579,7 +601,7 @@ export rotvelxform_inv_dot
 
 "Derivative of the coefficient `D` with respect to `x = θ²`."
 @inline function _dlogcoeff(x::Real)
-  if x < _XSMALL
+  if _useseries(x)
     B, dB = _taylor(Val(:B), x), _taylor(Val(:dB), x)
     E, dE = _taylor(Val(:E), x), _taylor(Val(:dE), x)
     return (dE * B - E * dB) / (2 * B^2)

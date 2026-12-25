@@ -231,7 +231,8 @@ end
 
 # Below this squared angle, Taylor series replace divisions by the angle. This keeps
 # derivatives finite at zero.
-_smallsq(x) = x < sqrt(eps(typeof(float(x))))
+# Symbolic numbers use the closed forms, as comparing them doesn't give a Bool.
+_smallsq(x) = (x < sqrt(eps(typeof(float(x))))) === true || iszero(x)
 
 "`(cos(θ), sin(θ) / θ)` for `x = θ²`."
 function _cossinc(x::Real)

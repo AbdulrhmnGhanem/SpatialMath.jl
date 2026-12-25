@@ -165,7 +165,8 @@ end
 
 # Series are used while the first dropped term, below (θ/5)^10, is under one eps. This
 # avoids 0/0 at θ = 0 and keeps derivatives accurate for small angles.
-_issmall(θ::T) where {T} = (θ / 5)^10 < eps(T)
+# Symbolic numbers use the closed forms, as comparing them doesn't give a Bool.
+_issmall(θ::T) where {T} = ((θ / 5)^10 < eps(T)) === true || iszero(θ)
 
 "sin(θ)/θ and (1 - cos(θ))/θ"
 function _expcoeffs(θ)
